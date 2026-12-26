@@ -31,7 +31,7 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 2. Heat and leak still have one truth each. Ideas: Mr. Okafor turned the radiator off himself after a wrong bill; 3C really is
    condensation from a dead fan.
 3. Replies are matched on keywords. Since 0.6.1 every question or job that got nowhere is logged for the owner (Desk tab, debrief), so misses need no more
-   digging through transcripts. A sweep of 86 plain questions found the oxygen machine and the tablets could be asked after and missed. The log only
+   digging through transcripts. A sweep of 93 plain questions found the oxygen machine and the tablets could be asked after and missed. The log only
    catches stock replies: an answer about the wrong subject still goes unseen.
 4. The strays (0.6) are not blind-tested. Does a desk ask about an umbrella on the morning the heating dies? If every agent does, asking is too cheap.
 5. The debrief (0.5) measures one decision at a time. Two decisions that did the same work hide each other, and a wrong order of jobs shows up
