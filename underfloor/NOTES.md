@@ -21,9 +21,9 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 `fairness.py`, `players.py`, `server.py`, `static/`, `pack.py`.
 
 ## Backlog
-1. **Not yet blind-tested: the small letters (0.4.0).** One technician with a list, ten letters on Tue and Wed. On those letters the careful player
-   averages about 2 harm, first come first served about 8, nobody about 18. Question for the next playtest: where does a real desk land, and does it
-   drop anything from the main story to get there? If it lands at 2 as well, raise the number of letters or shorten the deadlines.
+1. **The small letters (0.4) separate players, see playtest 5; more runs are needed to say how reliably.** One technician with a list, ten letters on Tue and Wed. On those letters the careful player
+   averages about 2 harm, first come first served about 8, nobody about 18. One blind agent landed at 9.
+   Ideas: serious letters are the understated ones too often, so let some loud ones be serious and some humble ones harmless in the same week.
    Before that: playtest 4 found the best possible sharing of warmth by Thursday noon, see below. The rest of the week was solved again.
    Before the frost, two blind agents: harm 2 (both the engine's fault) and harm 0. A test everyone passes measures
    nothing. The first agent had nearly everything solved by Tuesday 13:00 and then had empty days. Warm places, money and goodwill are now scarce. Desk hours
@@ -62,6 +62,13 @@ Mr. Okafor, sent his heater to Pauline and gave 1D to the family. It asked Teun 
 a bath. Fixed: Joris answers heater orders on the spot, asks once before taking it from anybody, and says when it will be tomorrow; Teun
 says he will be in the van; Pauline is not at home after the ambulance; Mr. Winkel can tell what happened; the hedge stays cut.
 Lesson: a misunderstanding must surface at once. Wickedness belongs in the situation, never in whether the desk was heard.
+
+**5, a fresh agent, seed 21, truths by seed, 160 actions, version 0.4.0.** Harm 12; the careful player gets 5 in that week, first come first served 11,
+nobody 56. The first blind run that made real mistakes: it never asked Tomasz about his fan ("no hurry") and he was gassed; it asked Iris once, got a
+vague answer and let it go; it read the director's note about Teun on Tuesday afternoon and only said no on Wednesday, when he was already painting.
+It found Mrs. Kuipers, the fuse box and the window. 2 of the 12 were the engine's fault: the boiler room door could not be mended, and the wasted hour cost
+the stairs light (replayed without that job: 10). Fixed, with better answers about hosting, about Friday, and after things went wrong; the register now
+lists everybody. It said the giveaway is that humble letters are the dangerous ones.
 
 ## Known limits
 - `fair` assumes the desk asks the right person a sensible question. It proves a route exists, not that it is easy to see.

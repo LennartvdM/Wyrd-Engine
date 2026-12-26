@@ -105,7 +105,7 @@ def careful(session, ask_first=True):
                     do("visit", where="Quay Row 4")
             else:
                 name, flat, sign, advice = SMALL[m.sender]
-                said = ask(name, "What is it like exactly, and is anybody in danger?", sign, *(("clock", "Satie", "onions", "harbour", "rota", "push", "timed", "draught", "late for that"))) if ask_first else ""
+                said = ask(name, "What is it like exactly, and is anybody in danger?", sign, *(("clock", "Satie", "onions", "harbour", "rota", "push", "timed", "draught"))) if ask_first else ""
                 if sign in said:
                     do("call", to=name, stance="warn", text=advice)
                 if sign in said or not ask_first:

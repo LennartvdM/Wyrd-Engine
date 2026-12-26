@@ -121,6 +121,15 @@ def _is(k, *states):
     return lambda w: state(w, k) in states and w.s.get("small.sent." + k)
 
 
+# what they say when it is too late, each in their own way
+LATE = {"holt": "I'm all right. It's only smoke. I'll never like a clock again.", "bos": "NOW you ring.", "rooij": "Cor's asking who'll water the plants. He isn't asking about the door.", "menon": "I keep going to check the window. It's nailed shut now and I keep going to check.",
+        "lindgren": "She has a purple cast. She says it's for forte. I should have carried a lamp, I knew it was dark.", "wilk": "They say two days more in hospital. I wrote no hurry. I thought, no hurry.", "femi": "Jonah's okay. He's not funny at the moment, which is how you can tell.",
+        "lotte": "I'm staying at my sister's. I don't think I'm coming back to that house.", "kuipers": "I didn't like to shout, dear.", "dennis": "It was a good chair."}
+# the register knows everybody, and mostly nothing of use
+REGISTER = {"holt": "D. Holt, tenant since 1996. Repairs this year: none reported.", "femi": "O. Adeyemi and three others, student let since September. Deposit: paid in coins.", "rooij": "I. and C. van Rooij, tenants since 1979. Repairs this year: none reported.",
+            "wilk": "T. Wilk, tenant since June. Repairs this year: none reported.", "lindgren": "B. Lindgren, tenant since 2008. Permission to teach piano until 20:00.", "menon": "R. and S. Menon, tenants since 2022. Two children.", "bos": "A. Bos, tenant since 2020. Repairs this year: seven reported, seven done.",
+            "kuipers": "G. Kuipers, tenant since 1988. Lives alone. Next of kin: a sister.", "dennis": "J. and D. Brandt, tenants since 2001.", "lotte": "L. Vermeer, tenant since 2023. Former joint tenant removed from the lease in August."}
+
 CLUES, SITUATIONS, INSIGHT = [], {}, {}
 for _k, _e in SMALL.items():
     _lead = (f"from:{_e.get('sender', _e['pid'])}",)
@@ -128,6 +137,7 @@ for _k, _e in SMALL.items():
         if _e[_v]:
             CLUES.append(Clue(f"small.{_k}.{_v}", "small." + _k, "person:" + _e["pid"], (), _e[_v], _e["vague"] or None, _lead, when=_is(_k, _v)))
         CLUES.append(Clue(f"small.{_k}.see.{_v}", "small." + _k, "place:" + _e["flat"], (), _e["see_" + _v], None, _lead, when=_is(_k, _v, "held") if _v == "bad" else _is(_k, _v)))
+    CLUES.append(Clue(f"rec.small.{_k}", "small." + _k, "record:" + _e["flat"], (_e["flat"].lower(), *PEOPLE[_e["pid"]]["name"].lower().split()), REGISTER[_e["pid"]]))
     INSIGHT["small." + _k] = [(f"small.{_k}.{x}{v}",) for v in ("bad", "fine") for x in ("", "see.") if x or _e[v]]
     SITUATIONS["small." + _k] = dict(
         title=_e["title"], state=lambda w, k=_k: {"bad": "serious", "fine": "harmless", "held": "held by good advice", "mended": "dealt with", "late": "went wrong"}[state(w, k)],
@@ -182,7 +192,7 @@ def job(w, who, where, c):
     if state(w, k) == "fine":
         return e["nothing"], w.fact("small." + k, f"{who} goes to {where}. It was harmless all along.", [c, w.why["small.sent." + k]]), 1
     if state(w, k) == "late":
-        return f"been to {where}. bit late isnt it. made it safe", w.fact("small." + k, f"{who} makes {where} safe, after the fact.", [c, w.why["small." + k]]), 3
+        return f"been to {where}. bit late isnt it. made it safe" if who == "Teun" else f"{where} made safe. We'd rather have come sooner, love.", w.fact("small." + k, f"{who} makes {where} safe, after the fact.", [c, w.why["small." + k]]), 3
     return e["done"], _mend(w, k, f"{who} gets to {where} in time.", c), 1 if "kind" in e else 3
 
 
@@ -202,7 +212,7 @@ def talk(w, pid, stance, text, c):
     if st == "mended":
         return line(e["thanks"]) if stance == "ask" or "?" in text else None
     if st == "late":
-        return line("It's a bit late for that. But thank you for ringing.")
+        return line(LATE[pid])
     if st == "held":
         return line("We're doing as you said. Is somebody coming, though?")
     if st == "bad" and e["stop"] and has(text, *e["stop"]) and (stance != "ask" or f"small.{k}.bad" in w.learned or f"small.{k}.see.bad" in w.learned):

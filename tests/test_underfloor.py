@@ -555,3 +555,23 @@ def test_marsh_does_one_job_a_day_for_money():
     s = tuesday(minutes=1440 + 900)
     assert "Wednesday" in send(s, "Marsh & Daughter", "1B") and "Thursday" in send(s, "Marsh & Daughter", "4B")
     assert s.world.s["booked"] == 300
+
+
+def test_teun_can_mend_the_boiler_room_door_and_reads_what_must_wait():                                          # playtest 5
+    s = tuesday(minutes=1440 + 840)
+    send(s, "Teun Akkerman", "4C")
+    send(s, "Teun Akkerman", "boiler room", "The door does not close and there is a hole by the pipe")
+    assert "list is 1B, boiler room" in send(s, "Teun Akkerman", "1B", "URGENT, before the boiler room: the fuse box is warm").replace("4C, ", "")
+    s.world.advance(3 * 1440)
+    assert s.world.s.get("door_mended") or s.world.s["cat"] == "found"
+
+
+def test_a_warm_room_cannot_be_stretched_and_people_say_so():
+    s = thursday()
+    assert "ashamed" in ask(s, "Emeka Okafor", "Could somebody sleep on your sofa tonight?")
+    assert "my own chair" in ask(s, "Pauline Dreesen", "Will you go and sit with Mr. Okafor in 3B by the heater?", "offer")
+    ask(s, "Samira Aziz", "The guest flat, 1D, is yours tonight", "offer")
+    assert "already" in ask(s, "Samira Aziz", "Are you settled in 1D?")
+    assert "Noon tomorrow" in ask(s, "Dekker Heating", "When is the part here?")
+    s.world.advance(4 * 1440 + 540)
+    assert "Noon today" in ask(s, "Dekker Heating", "When is the part here?")
