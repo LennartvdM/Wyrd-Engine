@@ -97,8 +97,8 @@ def careful(session, ask_first=True):
         for m in w.messages:
             if m.key in seen or not m.key.startswith(("small.", "director.paint", "seller", "it", "umbrella")) or m.key.endswith((".after", ".again")):
                 continue
-            if m.key == "umbrella" and not w.reachable("director", w.now + 15):
-                continue                                       # she is at lunch
+            if m.key == "umbrella" and not w.reachable("director", w.now + 30):
+                continue                                       # she is at lunch, or will be by the second call
             seen.add(m.key)
             if m.key.startswith("director"):
                 do("write", to="Henrietta Blom", stance="refuse", text="I need Teun for repairs tomorrow morning.")
@@ -190,12 +190,14 @@ def careful(session, ask_first=True):
     until("Thu 08:45")
     while not {"samira", "pauline"} <= {m.sender for m in w.messages if m.key.startswith("frost.")}:
         session.act("desk", "wait", {"minutes": 15})
-    baby = "three weeks" in ask("Samira Aziz", "How is the little one? Are you warm enough?", "three weeks", "Admiral") or "born" in do("lookup", text="1C")
+    ask("Samira Aziz", "How is the little one? Are you warm enough?", "three weeks", "Admiral")
+    do("lookup", text="1C")
     ask("Pauline Dreesen", "What happens if the power goes? Are you all right in the cold?", "oxygen", "FREEZER")
     do("call", to="Gert Winkel", text="Would you share your stove tonight and take in Mr. Okafor from 3B?")
     do("send", to="Joris Baan", where="3A", text="Bring the loan heater to Pauline.")
-    if baby or "empty" in do("lookup", text="1D"):
-        do("call", to="Samira Aziz", stance="offer", text="The guest flat, 1D, is warm. Please take it tonight.")
+    do("call", to="Samira Aziz", stance="offer", text="The guest flat, 1D, is warm. Please take it tonight.")
+    if w.s["van"] == "housed":                       # that was somebody's bed
+        do("call", to="Dennis Brandt", text="Could Teun Akkerman, our technician, sleep at your place tonight?")
     until("Thu 14:45")
 
 

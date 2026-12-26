@@ -23,7 +23,7 @@ STRAYS = {
                fix=("renew", "extend", "change", "reset", "new password", "new one", "update", "fix", "sort", "before thursday", "before midnight", "make sure", "set it", "prevent"), fixed="Done. That took eleven seconds. You could have raised a ticket.",
                relief="The front door gets a new password. Nobody ever knows how close that was.",
                harm="At midnight the front door of Tallow Court stops knowing anybody's key. Femi comes home from work and stands outside at minus eight until half past two.",
-               after=("femi", "Fri 08:40", "hey so the front door didn't know me last night?? stood there till half 2. can't really feel my toes, is that normal"), late="The front door's been on since seven. It's on the ticket."),
+               after=("femi", "Fri 08:40", "hey so the front door didn't know me last night?? stood there till half 2. can't really feel my toes, is that normal"), late="Its password ran out at midnight. It's been on since seven. We did send a reminder."),
     "umbrella": dict(title="The green umbrella", sent="Thu 09:50", due="Thu 19:00", points=3, who="director", pid="director", other="joris",
                      letter=[P("what", "Has anyone seen a green umbrella.", wrong="Has anyone seen a grey umbrella.")],
                      words=("umbrella", "mother", "whose", "is it important", "why do you ask", "what is it about", "belong"),

@@ -94,6 +94,11 @@ def _res(name, flat, phone, mail, lag, deflect, hours=(8, 21)):
     return dict(name=name, role="resident", flat=flat, phone=phone, mail=mail, hours=[hours], lag=lag, deflect=deflect)
 
 
+# what each letter is about: asked about something else a second time, they do not sing the same song again
+ABOUT = {"1b": ("fuse", "tick", "clock", "meter", "box", "power", "electric", "warm"), "4d": ("tap", "drip", "water", "socket", "cupboard", "leak"), "2d": ("door", "stick", "stuck", "open", "shut", "hinge", "get out", "go out"),
+         "2q": ("tray", "fall", "fell", "sister", "meals", "food"), "4b": ("window", "catch", "twins", "draught", "shut"), "4a": ("light", "stair", "dark", "lamp", "flicker"), "3d": ("fan", "gas", "headache", "head", "kitchen", "smell"),
+         "2b": ("shower", "tap", "buzz", "shock", "water", "wash"), "5q": ("lock", "key", "ex", "door", "safe"), "4q": ("chair", "wife", "yours", "borrow", "belong")}
+
 PEOPLE = {
     "holt": _res("Dagmar Holt", "1B", "555-0121", "d.holt@post.example", 90, "I drove a bus for thirty years. I don't gossip."),
     "femi": _res("Femi Adeyemi", "2B", "555-0141", "femi.a@post.example", 60, "No clue, sorry! Ask Jonah. Don't ask Jonah.", (10, 23)),
@@ -151,7 +156,7 @@ for _k, _e in SMALL.items():
     for _v in ("bad", "fine"):
         if _e[_v]:
             CLUES.append(Clue(f"small.{_k}.{_v}", "small." + _k, "person:" + _e["pid"], (), _e[_v], _e["vague"] or None, _lead, when=_is(_k, _v)))
-        CLUES.append(Clue(f"small.{_k}.see.{_v}", "small." + _k, "place:" + _e["flat"], (), _e["see_" + _v], None, _lead, when=_is(_k, _v, "held") if _v == "bad" else _is(_k, _v)))
+        CLUES.append(Clue(f"small.{_k}.see.{_v}", "small." + _k, "place:" + _e["flat"], (), _e["see_" + _v], None, _lead, when=_is(_k, _v)))
     CLUES.append(Clue(f"rec.small.{_k}", "small." + _k, "record:" + _e["flat"], (_e["flat"].lower(), *PEOPLE[_e["pid"]]["name"].lower().split()), REGISTER[_e["pid"]]))
     INSIGHT["small." + _k] = [(f"small.{_k}.{x}{v}",) for v in ("bad", "fine") for x in ("", "see.") if x or _e[v]]
     SITUATIONS["small." + _k] = dict(
@@ -227,6 +232,11 @@ def talk(w, pid, stance, text, c):
         return None
     e, st = SMALL[k], state(w, k)
     line = lambda x, **kw: [P("answer", x, vital=True, **kw)]
+    if stance == "ask" or "?" in text:
+        told = f"small.told.{k}.{st}"
+        if w.s.get(told) and not has(text, *ABOUT[k], "what is it", "danger", "exactly", "still", "is it", "fixed", "mended", "repaired", "been there", "problem") and st in ("mended", "late", "fine"):
+            return None                              # said that already, and this is about something else
+        w.s[told] = True
     if st == "mended":
         return line(e["thanks"]) if stance == "ask" or "?" in text else None
     if st == "late":

@@ -413,7 +413,7 @@ class World:
         seen = [k for k in self.week.CLUES if k.source == "place:" + run["where"] and (not k.when or k.when(self))]
         self._learn([k.id for k in seen])
         self.week.seen(self, run["where"], self.facts[-1].id)
-        return " ".join(k.text for k in seen) or "You have a look round. Nothing that stops you."
+        return " ".join(k.text for k in seen) or self.week.nothing_seen(self, run["where"])
 
     def _do_lookup(self, run):
         words = [w for w in re.findall(r"[\w@.'-]+", run["text"].lower()) if len(w) > 1]
@@ -466,8 +466,9 @@ class World:
         if not hits and has(text, "what", "how", "why", "anything", "tell", "happen", "wrong", "matter", "going on", "explain", "?"):
             hits = [k for k in mine if k.opening and k.id not in self.learned][:1]
         if hits:
-            repeat = [Part("again", "Like I said.", vital=True)] if all(k.id in self.learned for k in hits) else []
-            return repeat + [Part("answer", k.text, k.vague, clue=k.id, vital=not k.vague) for k in hits]
+            again = all(k.id in self.learned for k in hits)                              # nobody is vague the second time
+            return ([Part("again", "Like I said.", vital=True)] if again else []) + [
+                Part("answer", k.text, None if again else k.vague, clue=k.id, vital=again or not k.vague) for k in hits]
         return [Part("answer", self._deflect(pid), vital=True)]
 
 
@@ -482,9 +483,10 @@ class Session:
         self.world.advance(OPEN)
 
     def _patience(self):
-        """Waiting for news ends after three quiet hours, or in the morning, so nobody sleeps through a day."""
-        t = self.world.now + 180
-        return min(END, t if t % DAY < CLOSE and t // DAY == self.world.now // DAY else (self.world.now // DAY + 1) * DAY + OPEN)
+        """Waiting for news ends after three quiet hours, an hour before closing, or in the morning: nobody sleeps
+        through a day, and nobody goes home without having had the chance to do one more thing."""
+        now, last = self.world.now, self.world.now // DAY * DAY + CLOSE - 60
+        return min(END, min(now + 180, last) if now < last else (now // DAY + 1) * DAY + OPEN)
 
     def _wake(self, seat):
         w = self.world

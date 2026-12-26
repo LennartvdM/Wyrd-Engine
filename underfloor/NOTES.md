@@ -25,15 +25,16 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 `fairness.py`, `players.py`, `server.py`, `static/`, `pack.py`.
 
 ## Backlog
-1. **How reliably does it separate players?** Only one blind run (playtest 5) has met the small letters. On those letters the careful player averages
-   about 2 harm, first come first served about 8, nobody about 18; that agent got 9. Several blind runs of the same week would show the spread.
-   They cost over 100,000 tokens each; `report` with several files shows the spread per situation. Everything outside the small letters and the frost is still solved nearly every time.
+1. **How reliably does it separate players?** Partly answered (playtests 6 to 8): three blind runs of one week scored 13, 12 and 15, where careful got 5,
+   first come first served 14 and an empty desk 59. The totals are close together; which people get hurt differs a lot. So one run says a fair amount about
+   the kind of player and little about the difference between two good ones: compare per situation, over several seeds. Not tried: weaker or human players.
 2. Heat and leak still have one truth each. Ideas: Mr. Okafor turned the radiator off himself after a wrong bill; 3C really is
    condensation from a dead fan.
 3. Replies are matched on keywords. Since 0.6.1 every question or job that got nowhere is logged for the owner (Desk tab, debrief), so misses need no more
    digging through transcripts. A sweep of 93 plain questions found the oxygen machine and the tablets could be asked after and missed. The log only
    catches stock replies: an answer about the wrong subject still goes unseen.
-4. The strays (0.6) are not blind-tested. Does a desk ask about an umbrella on the morning the heating dies? If every agent does, asking is too cheap.
+4. The strays: 0 of 3 blind runs asked about the password reminder, and all three saw the front door fail. One called the other two "obvious decoys".
+   The sales pitch and the umbrella have not been the dangerous one in a blind run yet.
 5. The debrief (0.5) measures one decision at a time. Two decisions that did the same work hide each other, and a wrong order of jobs shows up
    as harm done by whichever job was in front. Both are explained on the page or visible from it, not solved.
 6. A second organisation, to prove the engine is not a housing association.
@@ -72,6 +73,17 @@ vague answer and let it go; it read the director's note about Teun on Tuesday af
 It found Mrs. Kuipers, the fuse box and the window. 2 of the 12 were the engine's fault: the boiler room door could not be mended, and the wasted hour cost
 the stairs light (replayed without that job: 10). Fixed, with better answers about hosting, about Friday, and after things went wrong; the register now
 lists everybody. It said the giveaway is that humble letters are the dangerous ones; since 0.4.2 every small letter has a calm and an angry wording, drawn apart from the danger.
+
+**6, 7 and 8, three fresh agents, the same week as 5 (seed 21), version 0.6.1, 158 to 184 actions.** Harm 13, 12 and 15 as played. Run 6 opened with
+replies to five actions from another desk (a shared folder, my mistake), so its first hour is not clean. All three found everything in the main story, all three missed
+the password. The rest differed: Cor fell in one, a child fell on the stairs in two, Tomasz was gassed in one,
+Mr. Okafor was found on his floor in one.
+What they shared was the engine's fault: *all three rang Dennis on Quay Row to find a warm chair* and got a line about a bet. Two offered the office, two
+asked Iris for the photograph, and all three tried to cancel or change a visit by Marsh and lost 150 on it. In 0.7.0 all of these work. Dennis takes Teun in, the office works for whoever thinks
+of asking Rosa for the alarm code, Iris poses with her door, visits can be cancelled. So the coldest night now ends in 1 instead of 3 at best.
+Also fixed: people no longer repeat themselves about another subject (that is logged as a dead end), looking round always shows something, waiting for news stops
+at 16:00, "Not 3C" is only said when asked for, Dekker recognises a frozen boiler, Teun stays home with frozen hands, a kept repair promise to the small letters counts. The same decisions replayed on 0.7.0 give 13, 11 and 13.
+Lesson: when several strangers reach for the same door, build the door.
 
 ## Known limits
 - `fair` assumes the desk asks the right person a sensible question. It proves a route exists, not that it is easy to see.

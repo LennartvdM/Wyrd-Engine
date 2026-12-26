@@ -64,14 +64,14 @@ def best_night(truths):
     baby = truths["frost"] == "baby"
     cost = {"okafor": 4, "samira": 5 if baby else 2, "pauline": 2 if baby else 5, "zhou": 1}
     ends = []
-    for heater, flat, stove in itertools.product(cost, (None, "okafor", "samira", "zhou"), (None, "okafor", "zhou", "teun", None if baby else "samira")):
-        teun = 2 if truths["van"] == "home" and flat and stove != "teun" else 0
-        ends.append(teun + sum(c for p, c in cost.items() if p not in (heater, flat, stove)))
+    for heater, flat, stove in itertools.product(cost, (None, "okafor", "samira", "zhou"), (None, "okafor", "zhou", None if baby else "samira")):
+        ends.append(sum(                             # Teun costs nothing: Dennis has a chair, and Rosa still knows the alarm code
+            c for p, c in cost.items() if p not in (heater, flat, stove)))
     return min(ends)
 
 
 def test_the_frost_cannot_be_won():
-    assert {best_night(t) for t in WEEKS} == {1, 3}
+    assert {best_night(t) for t in WEEKS} == {1}
 
 
 @pytest.mark.parametrize("d", (1, 3))
@@ -185,7 +185,7 @@ def test_the_desk_door_gives_nothing_away(doors):
     seen = ""
     odd = [{"verb": "explode"}, {"verb": "call", "to": "Rosa Lindqvist", "text": "hi"}, {"verb": "call", "to": "Nobody", "text": "hi"}, {"verb": "visit", "where": "nowhere"},
            {"verb": "call", "to": ["x"], "text": {"a": 1}}, {"seat": "owner", "verb": "wait"}, {"verb": "wait", "minutes": "soon"}, {"verb": "wait", "minutes": []}]
-    for body in odd + [{"verb": "lookup", "text": "3B"}] + [{"verb": "wait"}] * 60:
+    for body in odd + [{"verb": "lookup", "text": "3B"}] + [{"verb": "wait"}] * 90:
         seen += ask(desk, "/api/act", body)[1] + ask(desk, "/api/desk")[1]
     for path in ("/", "/api", "/api/state", "/api/forecast", "/../engine.py", "/static/control.html"):
         seen += ask(desk, path)[1]
@@ -740,3 +740,104 @@ def test_the_careful_player_handles_every_stray_and_the_register_knows_the_door(
     s = stray("it", "Wed 11:10")
     s.act("desk", "lookup", {"text": "front door"})
     assert "Thursday 23:59" in s.world.outcomes[-1]["text"]
+
+
+# ---------------------------------------------------------------- what three blind desks ran into (0.7.0)
+def order(s, to, where, text):
+    s.world.act("desk", "send", dict(to=to, where=where, text=text))
+    s.settle()
+    s.world.advance(s.world.now + 15)
+    return s.world.outcomes[-1]["text"]
+
+
+def test_a_visit_can_be_called_off_or_changed_without_paying_twice():
+    s = Session(week, 1, {k: 0 for k in DISTORTIONS}, truths=CLASSIC)
+    s.world.advance(T("Tue 10:00"))
+    assert "Wednesday" in order(s, "Marsh & Daughter", "2D", "Front door sticks")
+    assert "Wednesday" in order(s, "Marsh & Daughter", "4A", "Instead of 2D: the light on the stairs") and s.world.s["booked"] == 150
+    assert "no charge" in order(s, "Marsh & Daughter", "4A", "Please cancel this visit") and s.world.s["booked"] == 0
+    assert "nothing down" in order(s, "Marsh & Daughter", "4A", "Please cancel this visit") and s.world.s["booked"] == 0
+    s.world.advance(T("Thu 09:00"))
+    assert not s.world.spent
+
+
+def test_too_late_to_cancel_does_not_book_a_second_visit():
+    s = Session(week, 1, {k: 0 for k in DISTORTIONS}, truths=CLASSIC)
+    s.world.advance(T("Tue 10:00"))
+    order(s, "Marsh & Daughter", "2D", "Front door sticks")
+    s.world.advance(T("Wed 08:45"))
+    assert "on the road" in order(s, "Marsh & Daughter", "2D", "CANCEL the ten o clock visit") and s.world.s["booked"] == 150
+
+
+@pytest.mark.parametrize("seed", range(1, 7))
+def test_dennis_takes_teun_in_and_teun_keeps_his_hands(seed):
+    s = Session(week, seed, {k: 0 for k in DISTORTIONS}, truths=CLASSIC)
+    s.world.advance(T("Tue 09:00"))
+    ask(s, "Teun Akkerman", "The guest flat 1D is yours", "offer")
+    s.world.advance(T("Thu 10:00"))
+    ask(s, "Samira Aziz", "The guest flat, 1D, is yours tonight", "offer")
+    assert "chair" in ask(s, "Dennis Brandt", "Could Teun Akkerman, our technician, sleep at your place tonight?")
+    assert "lies flat" in ask(s, "Teun Akkerman", "Where will you sleep tonight?")
+    s.world.advance(END)
+    assert not any("back in the van" in s.world.facts[int(h["fact"][1:]) - 1].text for h in s.world.harms)
+    assert not any("Dennis" in s.world.facts[int(h["fact"][1:]) - 1].text for h in s.world.harms)
+
+
+def test_nobody_sings_the_same_song_about_something_else():
+    for state in ("mended", "fine", "late"):
+        s = Session(week, 1, {k: 0 for k in DISTORTIONS}, truths=CLASSIC)
+        s.world.advance(T("Tue 14:00"))
+        s.world.s["small.2d"] = state
+        first = ask(s, "Iris van Rooij", "What happened?")
+        assert ask(s, "Iris van Rooij", "Which day are the bins collected?") != first and s.world.unanswered
+
+
+def test_iris_will_be_photographed_and_the_director_is_told():
+    s = Session(week, 1, {k: 0 for k in DISTORTIONS}, truths=CLASSIC)
+    s.world.advance(T("Tue 14:00"))
+    s.world.s["small.2d"] = "mended"
+    assert "tie" in ask(s, "Iris van Rooij", "Would you and Cor like to have your photograph taken?")
+    s.world.advance(T("Wed 09:30"))
+    assert "door" in ask(s, "Henrietta Blom", "Iris and Cor van Rooij in 2D would love to be in the photograph", "inform")
+
+
+def test_the_director_only_avoids_3c_when_asked_to():
+    s = Session(week, 1, {k: 0 for k in DISTORTIONS}, truths=CLASSIC)
+    s.world.advance(T("Tue 09:30"))
+    assert "Not 3C" not in ask(s, "Henrietta Blom", "For Thursday: 3B is warm and 3C is drying", "inform")
+    assert "Not 3C" in ask(s, "Henrietta Blom", "Please keep the inspector out of 3C on Thursday", "inform")
+
+
+def test_waiting_for_news_leaves_the_last_hour_to_the_desk():
+    s = Session(week, 1, {k: 0 for k in DISTORTIONS}, truths=CLASSIC)
+    for h, until in ((840, 960), (961, 1440 + 510)):
+        s.world.advance(1440 + h) if s.world.now < 1440 + h else None
+        assert s._patience() <= 1440 + until and (h != 961 or s._patience() == 1440 + until)
+
+
+def test_a_look_round_always_finds_a_place():
+    s = Session(week, 1, {k: 0 for k in DISTORTIONS}, truths=CLASSIC)
+    for at in ("Mon 09:00", "Wed 15:30", "Thu 10:00", "Fri 14:00"):
+        s.world.advance(T(at))
+        for place in week.PLACES:
+            assert len(week.nothing_seen(s.world, place)) > 20
+
+
+def test_the_office_is_a_bed_for_whoever_remembers_rosa():
+    s = Session(week, 1, {k: 0 for k in DISTORTIONS}, truths=CLASSIC)
+    s.world.advance(T("Tue 09:00"))
+    ask(s, "Teun Akkerman", "The guest flat 1D is yours", "offer")
+    s.world.known.add("rosa")
+    s.world.advance(T("Thu 10:00"))
+    ask(s, "Samira Aziz", "The guest flat, 1D, is yours tonight", "offer")
+    assert "alarm" in ask(s, "Teun Akkerman", "Please sleep in our office tonight, not in the van")
+    assert "1979" in ask(s, "Rosa Lindqvist", "Do you remember the code of the office alarm?")
+    assert "1979" in ask(s, "Teun Akkerman", "The code is 1979. Will you sleep in the office?")
+    assert "under your desk" in ask(s, "Teun Akkerman", "Are you warm tonight?")
+
+
+def test_two_questions_in_one_letter_are_not_a_request_for_a_bed():
+    from underfloor.weeks.manners import bed_asked
+    assert bed_asked("Could Teun sit by your heater tonight?") and bed_asked("Would you have a chair by the fire for him, just tonight?")
+    assert not bed_asked("Is the radiator warm? The director would like a photograph of somebody.")
+    assert not bed_asked("Is there anybody who can take you in?") and not bed_asked("Could you stay with your sister tonight?")
