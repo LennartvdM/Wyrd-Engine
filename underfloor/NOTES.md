@@ -18,7 +18,8 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 `fairness.py`, `players.py`, `server.py`, `static/`, `pack.py`.
 
 ## Backlog
-1. Too easy. The first agent had nearly everything solved by Tuesday 13:00 and then had empty days. Situations must compete for the
+1. **Too easy, and this now matters most.** Two blind agents: harm 2 (both the engine's fault) and harm 0. A test everyone passes measures
+   nothing. The first agent had nearly everything solved by Tuesday 13:00 and then had empty days. Situations must compete for the
    same hours, and the second half of the week needs its own trouble, partly caused by the desk's earlier fixes.
 2. Heat and leak still have one truth each. Ideas: Mr. Okafor turned the radiator off himself after a wrong bill; 3C really is
    condensation from a dead fan.
@@ -32,6 +33,12 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 a warning about the electric fire was read as a complaint about noise. Also found: people and records not noticing repairs, Halima
 answering about a parcel before there was one, old mail being "resent", one stock reply shared by everybody. All fixed, with tests.
 Replies to message ids could reach someone else in a what-if; fixed too.
+
+**2, a fresh agent, seed 9, all four truths flipped, 95 actions.** Harm 0, spent 880. It looked before it acted every time. It refused the
+driver before asking Halima, then recovered by telling her. Broken: contractors could not be rebooked, waiting for news skipped Friday,
+Halima had tablets half an hour after hearing of them, questions asked kindly got a stock reply, small matters (hedge, letterbox) went
+nowhere. Fixed. It also said what gives the puzzle away: everything starts on Saturday, each lookup returns exactly one decisive fact,
+the padding is obvious, and Friday is empty.
 
 ## Known limits
 - `fair` assumes the desk asks the right person a sensible question. It proves a route exists, not that it is easy to see.

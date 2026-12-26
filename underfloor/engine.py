@@ -257,6 +257,8 @@ class World:
             self.at(self.now + delay + r.randrange(90, 300, 5), self._deliver, again)
 
     def _deliver(self, m):
+        if m.key.endswith(".again") and any(c[2] == m.sender for c in self.contacts if c[0] >= self.now - 360):
+            return                                   # nobody resends to a desk that has just been in touch
         m.t, m.id = self.now, f"m{len(self.messages) + 1}"
         self.messages.append(m)
         self.known.add(m.sender)
@@ -356,7 +358,10 @@ class World:
             p = Promise(pid, run["what"], run["by"], self.now, [c])
             self.promises.append(p)
             self.at(run["by"], self._due, p)
-        return self.week.hear(self, pid, run["stance"], run["text"], c), c
+        reply = self.week.hear(self, pid, run["stance"], run["text"], c)
+        if reply is None and "?" in run["text"] and run["stance"] != "ask":       # a question is a question, in whatever spirit
+            reply = self.answer(pid, run["text"], only_hits=True)
+        return reply, c
 
     def _do_call(self, run):
         pid = run["to"]
@@ -436,7 +441,7 @@ class World:
             self.week.broken(self, p, f)
 
     # -- answering questions --------------------------------------------------------
-    def answer(self, pid, text):
+    def answer(self, pid, text, only_hits=False):
         """What a person says when asked: whatever they know that the question touches."""
         kind = self.trust[pid] >= 4 or has(text, "are you ok", "are you all", "you alright", "sorry", "how are you", "worried",
                                            "sleep", "staying", "can we help", "can i help", "anything you need", "take care")
@@ -444,6 +449,8 @@ class World:
                 and (kind or not k.guarded)]
         scored = [(sum(has(text, x) for x in k.words), k) for k in mine]
         hits = [k for n, k in sorted(scored, key=lambda x: -x[0]) if n][:2]              # what the question touches most
+        if only_hits and (not hits or all(k.id in self.learned for k in hits)):
+            return None
         if not hits and has(text, "what", "how", "why", "anything", "tell", "happen", "wrong", "matter", "going on", "explain", "?"):
             hits = [k for k in mine if k.opening and k.id not in self.learned][:1]
         if hits:
@@ -461,6 +468,11 @@ class Session:
         self.world = World(week, seed, dials, truths)
         self.waiting = {}
         self.world.advance(OPEN)
+
+    def _patience(self):
+        """Waiting for news ends after three quiet hours, or in the morning, so nobody sleeps through a day."""
+        t = self.world.now + 180
+        return min(END, t if t % DAY < CLOSE and t // DAY == self.world.now // DAY else (self.world.now // DAY + 1) * DAY + OPEN)
 
     def _wake(self, seat):
         w = self.world
@@ -483,7 +495,7 @@ class Session:
         if verb == "wait":
             m = args.get("minutes")
             try:
-                until = min(END, (self.world.now // DAY + 1) * DAY + OPEN) if m in (None, "", "news") else self.world.now + max(1, int(m))
+                until = self._patience() if m in (None, "", "news") else self.world.now + max(1, int(m))
             except ValueError:
                 raise Refused("'minutes' is a number, or 'news' for the next message.") from None
             if not live:

@@ -251,3 +251,33 @@ def test_control_room_can_start_a_chosen_week(doors):
     state = json.loads(ask(control, "/api/state", owner=True)[1])
     assert state["truths"]["cat"] == "rats" and state["truths"]["van"] in week.TRUTHS["van"] and state["seed"] == 4
     assert "It is rats" in next(x["truth"] for x in state["debrief"]["situations"] if x["id"] == "cat")
+
+
+# ---- things the second playtest found broken
+def test_waiting_for_news_never_skips_a_day():
+    s = play("careful", week, 2, truths=CLASSIC)
+    s = Session(week, 2, truths=CLASSIC).replay(s.world.actions, 3 * 1440 + 860)
+    days = set()
+    while s.world.now < END:
+        s.act("desk", "wait", {"minutes": "news"})
+        days.add((s.world.now // 1440, s.world.now % 1440 // 180))
+    assert len([d for d in days if d[0] == 4]) >= 3
+
+
+def test_the_plumber_can_be_moved_to_when_she_is_awake():
+    s = classic()
+    s.act("desk", "send", {"to": "Quickwater Plumbing", "where": "4C", "text": "leaking shower"})
+    assert "eleven" in s.world.outcomes[-1]["text"]
+    s.act("desk", "wait", {"minutes": 1445})
+    s.act("desk", "send", {"to": "Quickwater Plumbing", "where": "4C", "text": "Change: come after 15:00, she works nights"})
+    assert "Today, half past three" in s.world.outcomes[-1]["text"]
+    s.world.advance(END)
+    assert s.world.s["leak"] == "fixed" and debrief(s.world)["spent"] == 220
+    assert not any("Ring" in m.text or "No answer" in m.text for m in s.world.messages if m.sender == "plumber")
+
+
+def test_a_question_gets_an_answer_in_any_spirit():
+    s = classic()
+    s.act("desk", "lookup", {"text": "handover"})
+    assert "ceiling" in ask(s, "Halima Said", "I am sorry nobody replied. How is the mark on the ceiling, is it wet?", "apologise") or "mark" in s.world.outcomes[-1]["text"]
+    assert "breakfast" in ask(s, "Gert Winkel", "What is the matter with the hedge?")

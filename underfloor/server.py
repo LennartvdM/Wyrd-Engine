@@ -25,7 +25,7 @@ HELP = {
         "visit": "where. 40 minutes. You go and look.",
         "lookup": "text. 5 minutes. Searches the records.",
         "file": "title, messages (list of ids), text (your theory). Free. Your own notes on what belongs together.",
-        "wait": "minutes, or 'news' to wait for the next message, or the next morning if nothing comes.",
+        "wait": "minutes, or 'news' to wait for the next message, for at most three hours or until the next morning.",
     },
     "stances": STANCES, "promises": "stance promise also needs what (" + ", ".join(PROMISES) + ") and by ('Tue 14:00').",
     "to": "a name, phone number, email address, or the id of a message to answer its sender.",

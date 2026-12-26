@@ -125,6 +125,17 @@ def slept_since(w, name):
 
 C = Clue
 CLUES = [
+    # small talk that a decent desk asks about
+    C("okafor.history", "heat", "person:okafor", ("how long", "since when", "before you", "at night", "managing", "how many"), "Since Saturday evening. I walked about at night, mostly. I hope next door didn't mind.", None, ("from:okafor",), when=lambda w: w.s["heat"] != "cold"),
+    C("winkel.hedge", "mailbox", "person:winkel", ("hedge",), "It's over my window. I've been eating breakfast in the dark since August. Just the top half would do.", None, ("from:winkel",)),
+    C("noor.box", "mailbox", "person:noor", ("letterbox",), "it bites. mum uses a spoon", None, ("from:noor",)),
+    C("sam.key", "mailbox", "person:sam", ("key", "bike"), "Oh, the bike shed! You lift it a bit and then turn. It's fine once you know.", None, ("from:sam",)),
+    C("joris.door", "cat", "person:joris", ("shut", "close", "closes", "hinge", "latch", "mend"), "The boiler room door? Shuts if you give it a good slam. So I give it a good slam!", None, ("cat.door",)),
+    C("pauline.photo", "visit", "person:pauline", ("photo", "picture"), "A photograph. Of ME. ...I'd need until three. And from the left.", None, ("from:pauline",)),
+    C("zhou.dry", "leak", "person:zhou", ("shower", "leak", "water", "bathroom", "seal", "edge", "fixed", "done"), "Dry as a bone. Some man rang the bell until I woke up, but fair enough, it's a nice job.", None, ("from:zhou",), opening=True, when=lambda w: w.s["leak"] == "fixed"),
+    C("see.lobby", "ordinary", "place:lobby", (), "A noticeboard with four expired notices, a pram, and a plant that somebody other than you is watering.", None, ("from:okafor",)),
+    C("see.bikes", "ordinary", "place:bike shed", (), "The key sticks. You have to sort of lift it. Eleven bicycles, of which three are alive.", None, ("from:sam",)),
+    C("see.roof", "ordinary", "place:roof", (), "Gravel, an aerial, two deckchairs and an ashtray. Nobody has ever mentioned the deckchairs.", None, ("from:okafor",)),
     # 3B
     C("heat.third", "heat", "person:okafor", ("radiator", "heat", "cold", "warm", "again", "before", "valve", "how long", "since"),
       "Well, it's the third time. Rosa saw to it in September, and I wrote to the repairs address in October. I don't like to go on about it.",
@@ -178,7 +189,7 @@ CLUES = [
       "R. Lindqvist, caretaker, left 30 Sept. Private number 555-0177. Successor: J. Baan, from 14 Oct. Handover: 'n/a'.", None, ("heat.third", "rec.mailbox", "rec.3c")),
     C("mailbox.rosa", "mailbox", "person:rosa", ("mail", "repairs", "report", "inbox", "handover", "email"),
       "All the repair mails came to me. Nobody asked who'd get them after. I did say.", None, ("rec.rosa",)),
-    C("mailbox.zhou", "mailbox", "person:zhou", ("email", "report", "wrote", "told"), "I emailed repairs about it weeks ago. Nothing. I assumed that's how you do things.", None, ("from:zhou", "see.3c")),
+    C("mailbox.zhou", "mailbox", "person:zhou", ("email", "report", "wrote", "told"), "I emailed repairs about it weeks ago. Nothing. I assumed that's how you do things.", None, ("from:zhou", "see.3c"), when=lambda w: w.s["leak"] == "seeping"),
     # the leak
     C("leak.stain", "leak", "person:halima", ("damp", "mould", "smell", "ceiling", "wet", "bathroom", "water", "stain", "laundry", "leak"),
       "There's a brown mark on the bathroom ceiling. It grows when the upstairs shower runs. I've been keeping the window open, it's probably my washing.",
@@ -212,7 +223,7 @@ CLUES = [
     C("rent.behind", "rent", "person:sam", ("why", "leav", "letter", "reason", "wrong", "happen", "rent", "notice", "matter", "ok", "stay", "paid", "payment", "behind"),
       "I got the letter. The final notice one. It's fair enough, it's true. They let me go in September and I didn't know how to tell you.", "It was the letter, I suppose. It was quite clear.", ("from:sam",), opening=True, when=lambda w: w.s["sam"] == "wavering" and true(w, rent="behind")),
     C("rec.nothing", "rent", "record:Unmatched payments", ("unmatched", "payment", "suspense", "vos", "petrie-vos", "ledger", "outstanding"), "Unmatched: none this quarter.", None, ("rec.2a", "rent.behind", "rent.name"), when=lambda w: true(w, rent="behind")),
-    C("rec.2a.plan", "rent", "record:2A", ("2a", "petrie", "sam"), "S. Petrie. Rent: 2 months outstanding, payment plan agreed. Final notice: on hold. Automatic steps: none.", None, ("from:sam",), when=lambda w: w.s["ledger"] and true(w, rent="behind")),
+    C("rec.2a.plan", "rent", "record:2A", ("2a", "petrie", "sam"), "S. Petrie. Rent: 2 months outstanding, payment plan being arranged. Final notice: on hold. Automatic steps: none.", None, ("from:sam",), when=lambda w: w.s["ledger"] and true(w, rent="behind")),
     C("sam.plan", "rent", "person:sam", ("rent", "letter", "stay", "notice", "leav", "settled", "plan"), "Staying, yes. First bit goes out on Friday. I've an interview, too. Fingers crossed.", None, ("from:sam",), opening=True, when=lambda w: w.s["sam"] == "staying" and w.s["ledger"] and true(w, rent="behind")),
     C("rent.name", "rent", "person:sam", ("name", "married", "bank", "paid", "payment", "account", "reference"), "We pay from the new account. Petrie-Vos, since the wedding in September.", None, ("from:sam", "rent.letter", "rec.2a"), when=lambda w: true(w, rent="paid")),
     C("rec.2a", "rent", "record:2A", ("2a", "petrie", "sam"), "S. Petrie. Rent: 2 months outstanding (Sept, Oct). FINAL NOTICE sent automatically on Friday. Next automatic step: Wed 17:00.", None, ("from:sam",), when=lambda w: not w.s["ledger"]),
@@ -590,11 +601,14 @@ def hear_teun(w, stance, text, c):
 
 def hear_halima(w, stance, text, c):
     about = has(text, "courier", "parcel", "delivery", "asking for you", "asking about you", "looking for you", "asked for you", "your name", "tablets", "pharmacy")
+    if has(text, "inspector", "inspection", "photo"):
+        return [P("answer", "Thank you for warning me. I'll keep the door shut and the radio on.", vital=True)]
     if about and "courier" in w.known and true(w, courier="genuine") and stance != "refuse":
         if w.s["parcel"] in ("van", "depot"):
             fix(w, "parcel", "delivered", "courier", "Halima hears about the parcel, rings the pharmacy herself, and has her tablets by the evening.", [c, w.why["parcel"]])
             return [P("answer", "A parcel? Is it from the hospital? Those are my tablets, I've one day left. I'll ring them, they know not to give my address. Thank you for asking me first.", vital=True, clue="courier.tablets")]
-        return [P("answer", "I have them, thank you. And thank you for being careful.", vital=True, clue="courier.tablets")]
+        ready = w.now // DAY > w.facts[int(w.why["parcel"][1:]) - 1].t // DAY
+        return [P("answer", "I have them, thank you. And thank you for being careful." if ready else "It's arranged, the pharmacy is bringing them round this evening. Thank you for being careful.", vital=True, clue="courier.tablets")]
     if has(text, "courier", "parcel", "delivery", "asking for you", "asking about you", "looking for you", "asked for you", "your name") and "courier" in w.known and stance in ("warn", "inform", "ask"):
         already = w.s.get("halima_warned")
         already or fix(w, "halima_warned", True, "courier", "Halima hears that someone has been asking for her. She makes arrangements.", [c, w.s["roots"]["shelter"]])
@@ -709,6 +723,8 @@ def hear_it(w, stance, text, c):
 def hear_director(w, stance, text, c):
     if has(text, "1d", "guest flat"):
         return [P("answer", "The guest flat? Fine, put them in. I'll have my sandwiches elsewhere.", vital=True)]
+    if has(text, "3c", "halima") and has(text, "inspector", "inspection", "thursday", "tomorrow", "14:00"):
+        return [P("answer", "Not 3C. Understood. I'll say it's being painted.", vital=True)]
     if stance == "refuse" and has(text, "photo", "picture"):
         return [P("answer", "No photograph. Right. Then you had better have something else for me to show.", vital=True)]
     if has(text, "okafor", "3b") and stance in ("inform", "offer", "promise") and cold(w) and has(text, "photo", "happy"):
@@ -716,8 +732,8 @@ def hear_director(w, stance, text, c):
         return [P("answer", "PERFECT. Why is he wearing a coat?", vital=True)]
 
 
-for _p in ("dekker", "plumber", "tow", "pest"):
-    globals()["hear_" + _p] = lambda w, s, t, c: [P("answer", "We need a job from you: where, and what for.", vital=True)]
+for _p in ("dekker", "plumber", "tow", "pest"):   # contractors book by job, not by chat
+    globals()["hear_" + _p] = lambda w, s, t, c: [P("answer", "You've got the switchboard. To book or change a visit, send it as a job: where, what for, what time.", vital=True)]
 
 
 # ---------------------------------------------------------------- the people you can send
@@ -844,7 +860,7 @@ def _joris_there(w, where, job, c):
 
 def _tomorrow(w, hour):
     d = w.now // DAY + 1
-    return d * DAY + hour * 60 if d < 5 else None
+    return int(d * DAY + hour * 60) if d < 5 else None
 
 
 def send_dekker(w, where, job, c):
@@ -864,11 +880,22 @@ def send_dekker(w, where, job, c):
 
 
 def send_plumber(w, where, job, c):
+    late = has(job, "after 15", "after three", "after 3", "15:", "16:", "afternoon", "from three")
     t = _tomorrow(w, 11)
+    if late:                                         # they will change today's visit if asked before it
+        t = w.now // DAY * DAY + 930 if w.s.get("plumber_day") == w.now // DAY and w.now % DAY < 660 else _tomorrow(w, 15.5)
     if t is None:
         return "Quickwater: \"Next week.\""
 
+    if where == "4C":
+        w.s["plumber_day"] = t // DAY
+    visit = f"{where}@{t}"
+    if w.s.get("plumber_visit", "").startswith(where + "@") or not w.s.get("plumber_visit"):
+        w.s["plumber_visit"] = visit
+
     def there():
+        if w.s.get("plumber_visit", visit).startswith(where + "@") and w.s["plumber_visit"] != visit:
+            return                                   # rebooked since
         w.spend(220 if where == "4C" else 95, f"Quickwater Plumbing, {where}")
         if where == "4C":
             if _zhou_opens(w, "plumber", c):
@@ -878,7 +905,7 @@ def send_plumber(w, where, job, c):
         else:
             _report(w, "plumber", "none", [P("what", f"Attended {where}. No fault found.", vital=True)], w.fact("ordinary", f"The plumber finds nothing at {where}.", c), "ordinary")
     w.at(t, there)
-    return "Quickwater: \"Tomorrow around eleven.\""
+    return "Quickwater: \"" + ("Today" if t // DAY == w.now // DAY else "Tomorrow") + (", half past three. We'll phone up first.\"" if late else " around eleven.\"")
 
 
 def send_tow(w, where, job, c):
