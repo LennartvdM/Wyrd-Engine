@@ -14,7 +14,7 @@ END = 4 * DAY + CLOSE
 
 STANCES = ("ask", "inform", "apologise", "reassure", "promise", "offer", "warn", "refuse")
 PROMISES = ("callback", "visit", "repair", "answer")
-MINUTES = {"call": 10, "write": 5, "send": 5, "visit": 40, "lookup": 5, "file": 0}
+MINUTES = {"call": 15, "write": 10, "send": 10, "visit": 45, "lookup": 5, "file": 0}
 
 # Chance of each distortion at dial 1. Dials multiply these.
 DISTORTIONS = {
@@ -275,7 +275,7 @@ class World:
             if m.id == who:
                 return m.sender
         low = who.lower()
-        for pid in self.known:
+        for pid in sorted(self.known):
             p = self.week.PEOPLE[pid]
             if low in (p["name"].lower(), p["phone"], p["mail"].lower()):
                 return pid
@@ -509,6 +509,8 @@ class Session:
         s = Session(self.week, self.seed, self.dials, self.seats, self.world.truths)
         w = s.world
         for a in actions:
+            if a.t > until:
+                break
             w.advance(next_open(max(a.t, w.busy.get(a.seat, 0), w.now)))
             try:
                 w.act(a.seat, a.verb, a.args)
@@ -525,7 +527,12 @@ def debrief(w):
         mine = [h for h in w.harms if h["situation"] == sid]
         rows.append({"id": sid, "title": sit["title"], "truth": sit["truth"][w.truths[sid]] if sid in w.truths else sit["truth"], "harm": sum(h["points"] for h in mine),
                      "state": sit["state"](w), "first_harm": show(mine[0]["t"]) if mine else None})
-    return {"harm": sum(h["points"] for h in w.harms), "spent": sum(x["amount"] for x in w.spent),
+    people = {}
+    for h in w.harms:
+        people.setdefault(h["who"], []).append(h)
+    who = [{"who": w.week.PEOPLE.get(p, {}).get("name", p), "harm": sum(h["points"] for h in hs), "what": [w.facts[int(h["fact"][1:]) - 1].text for h in hs]}
+           for p, hs in sorted(people.items(), key=lambda x: -sum(h["points"] for h in x[1]))]
+    return {"harm": sum(h["points"] for h in w.harms), "who": who, "spent": sum(x["amount"] for x in w.spent),
             "promises": {k: sum(p.status == k for p in w.promises) for k in ("open", "kept", "broken")},
             "trust": {w._name(p): v for p, v in w.trust.items() if v != 3}, "situations": rows}
 

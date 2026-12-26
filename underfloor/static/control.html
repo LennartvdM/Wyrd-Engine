@@ -11,7 +11,7 @@ main{padding:1.2em 1.4em;max-width:1300px}table{border-collapse:collapse;width:1
 .fact{padding:.35em 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:8.5em 1fr;gap:.8em}.link{background:none;border:0;padding:0;color:var(--a);text-align:left}
 .chain{border-left:2px solid var(--a);margin-left:.4em;padding-left:1em}input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:.35em .5em;max-width:100%}.row{display:flex;gap:.6em;flex-wrap:wrap;align-items:end;margin-bottom:.8em}.row label{display:grid;gap:.2em;color:var(--dim);font-size:.9em}
 </style>
-<header><h1>Control room</h1><span class="k">clock <b id="clock"></b></span><span class="k">harm so far <b id="harm"></b></span><span class="k">if nobody acts again <b id="coming"></b></span><span class="k">spent <b id="spent"></b></span><span class="k">seed <b id="seed"></b></span></header>
+<header><h1>Control room</h1><span class="k">clock <b id="clock"></b></span><span class="k">harm so far <b id="harm"></b></span><span class="k">if nobody acts again <b id="coming"></b></span><span class="k">spent <b id="spent"></b></span><span class="k">same week: careful player <b id="careful"></b>, nobody <b id="absent"></b>, does as told <b id="obedient"></b></span><span class="k">seed <b id="seed"></b></span></header>
 <nav id="nav"></nav><main id="main"></main>
 <script>
 const token=new URLSearchParams(location.search).get("token")||"",$=i=>document.getElementById(i);let S,F,tab="Situations",trace=null,drop=new Set(),W=null,sig="";
@@ -25,7 +25,7 @@ function chain(id,done=new Set()){const f=factOf(id);if(!f||done.has(id))return 
 function why(ids){const b=el("button","link","why?");b.onclick=()=>{trace=ids;tab="Causes";draw()};return b}
 const views={
 Situations(){const r=S.debrief.situations.map((s,i)=>{const f=S.fairness[s.id],n=F.debrief.situations[i];return[el("td","",el("b","",s.title),el("div","dim",s.truth)),s.state,el("td",s.harm?"bad":"good",s.harm),el("td",n.harm>s.harm?"bad":"dim",n.harm+(n.state!=s.state?", "+n.state:"")),el("td",f.fair?"":"bad",f.from||"never",el("div","dim",f.route.join(" → "))),S.clues[s.id]||"not yet"]});
- return[table(["Situation, and what is really going on","Now","Harm","If nobody acts again","Could be known from","Desk has the clues since"],r)]},
+ return[table(["Situation, and what is really going on","Now","Harm","If nobody acts again","Could be known from","Desk has the clues since"],r),el("div","two",...[["Who has paid for it so far",S],["Who will have, if nobody acts again",F]].map(([h,x])=>el("div","box",el("h2","",h),...(x.debrief.who.length?x.debrief.who.map(p=>el("div","dist",el("b","bad",p.harm+"  "+p.who),...p.what.map(t=>el("div","dim",t)))):[el("p","dim","Nobody.")]))))]},
 Messages(){return[...S.messages].reverse().map(m=>el("div","box",el("div","dim",`${m.id}  ${m.at}  ${m.channel}  ${m.from}  `,why(m.because)),el("div","two",el("div","",el("h2","","The desk sees"),m.text),el("div","",el("h2","","What was meant"),m.plain)),...m.distortions.map(d=>el("div","dist",el("span","tag",d.name.replaceAll("_"," ")),el("s","",d.was)," ",d.became))))},
 Causes(){const out=[];if(trace){const c=el("button","","Show everything");c.onclick=()=>{trace=null;draw()};return[el("div","box",el("h2","","Traced back to where it began"),...trace.map(t=>chain(t)).filter(Boolean)),c]}
  const row=f=>{const b=el("button","link "+kind(f),f.text);b.onclick=()=>{trace=[f.id];draw()};return el("div","fact",el("span","dim",f.when),b)};
@@ -47,7 +47,7 @@ Dials(){const f=el("form");const seed=el("input");seed.name="seed";seed.type="nu
  f.append(el("button","","Start a new week with these"));f.onsubmit=async e=>{e.preventDefault();if(!confirm("This ends the current week and wipes the desk."))return;const d={},t={};new FormData(f).forEach((v,k)=>{if(k.startsWith("truth.")){if(v)t[k.slice(6)]=v}else if(k!="seed")d[k]=+v});await api("/api/new",{seed:+seed.value,dials:d,truths:t});W=null;drop.clear();trace=null;sig="";tab="Situations";load()};
  return[el("div","box",el("h2","","How jagged the desk's view is"),el("p","dim","0 is plain speech, 1 is normal, 4 is close to hopeless. The events underneath stay the same."),f)]}};
 async function what(b){try{W=await api("/api/whatif",b)}catch(e){W={error:e.message}}draw();scrollTo(0,0)}
-function draw(){$("clock").textContent=S.clock;$("harm").textContent=S.debrief.harm;$("coming").textContent=F.debrief.harm;$("spent").textContent=S.debrief.spent;$("seed").textContent=S.seed;
+function draw(){$("clock").textContent=S.clock;$("harm").textContent=S.debrief.harm;$("coming").textContent=F.debrief.harm;$("spent").textContent=S.debrief.spent;for(const k in S.others)$(k).textContent=S.others[k];$("seed").textContent=S.seed;
  $("nav").replaceChildren(...Object.keys(views).map(k=>{const b=el("button","",k);b.setAttribute("aria-pressed",k==tab);b.onclick=()=>{tab=k;draw()};return b}));$("main").replaceChildren(...views[tab]().filter(Boolean))}
 async function load(){try{const s=await api("/api/state"),n=s.clock+"|"+s.actions.length+"|"+s.seed+"|"+s.outcomes.length;if(n==sig)return;const f=await api("/api/forecast");S=s;F=f;if(sig&&["Decisions","Dials"].includes(tab)){sig=n;return}sig=n;draw()}catch(e){$("main").textContent=e.message}}
 load();setInterval(load,3000);

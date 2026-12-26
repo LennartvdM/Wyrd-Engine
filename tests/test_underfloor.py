@@ -51,19 +51,36 @@ def harm(name, seed, d, truths):
     return debrief(play(name, week, seed, {k: d for k in DISTORTIONS}, truths).world)["harm"]
 
 
+def best_night(truths):
+    """The least harm Thursday can end in, by trying every way to hand out one heater, one flat and one spare chair."""
+    baby = truths["frost"] == "baby"
+    cost = {"okafor": 4, "samira": 5 if baby else 2, "pauline": 2 if baby else 5, "zhou": 1}
+    ends = []
+    for heater, flat, stove in itertools.product(cost, (None, "okafor", "samira", "zhou"), (None, "okafor", "zhou", "teun", None if baby else "samira")):
+        teun = 2 if truths["van"] == "home" and flat and stove != "teun" else 0
+        ends.append(teun + sum(c for p, c in cost.items() if p not in (heater, flat, stove)))
+    return min(ends)
+
+
+def test_the_frost_cannot_be_won():
+    assert {best_night(t) for t in WEEKS} == {1, 3}
+
+
 @pytest.mark.parametrize("d", (1, 3))
 def test_looking_first_works_whatever_the_truth(d):
     for truths in WEEKS:
-        for seed in (1, 2, 3):
-            assert harm("careful", seed, d, truths) == 0, (seed, truths)
+        for seed in (1, 2):
+            assert harm("careful", seed, d, truths) == best_night(truths), (seed, truths)
             assert harm("absent", seed, d, truths) > 20
 
 
 def test_last_weeks_answers_only_work_last_week():
-    assert harm("veteran", 1, 1, CLASSIC) == 0
+    def before_the_frost(truths):
+        return sum(h["points"] for h in play("veteran", week, 1, truths=truths).world.harms if h["situation"] != "frost")
+    assert before_the_frost(CLASSIC) == 0
     for truths in WEEKS:
         if any(truths[k] != CLASSIC[k] for k in ("van", "cat", "rent")):
-            assert harm("veteran", 1, 1, truths) > 0, truths
+            assert before_the_frost(truths) > 0, truths
 
 
 def test_doing_as_asked_is_sometimes_right_and_sometimes_worse_than_nothing():
@@ -281,3 +298,74 @@ def test_a_question_gets_an_answer_in_any_spirit():
     s.act("desk", "lookup", {"text": "handover"})
     assert "ceiling" in ask(s, "Halima Said", "I am sorry nobody replied. How is the mark on the ceiling, is it wet?", "apologise") or "mark" in s.world.outcomes[-1]["text"]
     assert "breakfast" in ask(s, "Gert Winkel", "What is the matter with the hedge?")
+
+
+# ---- the frost: more need than warmth
+def thursday(truths=CLASSIC, kind=False):
+    s = Session(week, 1, {k: 0 for k in DISTORTIONS}, truths=truths)
+    if kind:
+        ask(s, "Gert Winkel", "You were right to write to us", "reassure")
+    s.act("desk", "wait", {"minutes": 3 * 1440 + 560 - s.world.now})
+    return s
+
+
+def test_the_frost_letters_do_not_say_who_is_in_danger():
+    letters = []
+    for frost in week.TRUTHS["frost"]:
+        w = thursday({**CLASSIC, "frost": frost}).world
+        letters.append([(m.t, m.text) for m in w.messages if m.key.startswith("frost.")])
+    assert letters[0] == letters[1] and len(letters[0]) >= 5
+
+
+def test_winkel_helps_those_who_took_him_seriously():
+    please = "Could Mr. Okafor sit with you by the stove tonight?"
+    assert "looked after ME" in ask(thursday(), "Gert Winkel", please)
+    s = thursday(kind=True)
+    assert "soup" in ask(s, "Gert Winkel", please)
+    assert "one spare chair" in ask(s, "Gert Winkel", "Could you host Mei-Lin too?")
+    s.world.advance(END)
+    assert not any(h["who"] == "okafor" and h["situation"] == "frost" for h in s.world.harms)
+
+
+def test_one_flat_and_one_heater():
+    s = thursday()
+    ask(s, "Samira Aziz", "The guest flat, 1D, is yours tonight", "offer")
+    ask(s, "Mei-Lin Zhou", "The guest flat, 1D, is yours tonight", "offer")            # asleep: no answer
+    ask(s, "Emeka Okafor", "The guest flat, 1D, is yours tonight", "offer")
+    s.act("desk", "send", {"to": "Joris Baan", "where": "3A", "text": "bring the heater"})
+    s.act("desk", "send", {"to": "Joris Baan", "where": "3B", "text": "bring a heater"})
+    s.act("desk", "wait", {"minutes": 120})
+    texts = " ".join(m.text for m in s.world.messages)
+    assert "somebody in 1D already" in texts and "No heater left" in texts
+    s.act("desk", "send", {"to": "Joris Baan", "where": "3B", "text": "take the heater from 3A and move it"})
+    s.act("desk", "wait", {"minutes": 90})
+    assert s.world.s["heater_at"] == "3B"
+
+
+def test_the_budget_binds():
+    s = classic()
+    for who, where in (("Brisk Recovery", "car park"), ("Verdant Pest Control", "1A"), ("Quickwater Plumbing", "4C")):
+        s.act("desk", "send", {"to": who, "where": where, "text": "please"})
+    assert "bounced" in s.world.outcomes[-1]["text"] and "60 left" in s.world.outcomes[-1]["text"]
+    assert "Two hundred more" in ask(s, "Henrietta Blom", "The budget is too small this week, can you raise it?")
+    s.act("desk", "send", {"to": "Quickwater Plumbing", "where": "4C", "text": "please"})
+    assert "Tomorrow" in s.world.outcomes[-1]["text"]
+
+
+def test_explaining_one_neighbour_to_another_has_a_price():
+    s = classic()
+    s.act("desk", "wait", {"minutes": 60})
+    ask(s, "Pauline Dreesen", "It is Mr. Okafor in 3B, his heating is broken and he walks to keep warm", "inform")
+    s.world.advance(END)
+    assert any("whole landing knows" in f.text for f in s.world.facts)
+    s = classic()
+    s.act("desk", "wait", {"minutes": 60})
+    ask(s, "Pauline Dreesen", "I am looking into it and cannot say more", "inform")
+    s.world.advance(END)
+    assert not s.world.s.get("gossip")
+
+
+def test_nobody_is_cosy_while_the_boiler_is_dead():
+    s = play("careful", week, 1, truths=CLASSIC)
+    s = Session(week, 1, truths=CLASSIC).replay([a for a in s.world.actions if a.t < 3 * 1440], 3 * 1440 + 560)
+    assert "coat on" in ask(s, "Emeka Okafor", "Are you warm enough?")

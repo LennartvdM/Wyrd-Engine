@@ -35,7 +35,15 @@ you trust). An agent running on the same machine with access to its files could 
 Four situations each have two possible truths. The first messages are word for word the same, so what was
 right in one week does harm in the next: towing the van, calling pest control, turning the courier away,
 telling Sam the letter was a mistake. The seed picks the truths, or you do, in the Dials tab or with
-`--truths cat=rats,van=abandoned`. That makes sixteen different weeks.
+`--truths cat=rats,van=abandoned`. A fifth truth decides who is in real danger on Thursday. That makes
+thirty-two different weeks.
+
+## Not everyone can be helped
+
+On Thursday the heating fails for a night, and there are fewer warm places than people who need one. The
+loudest letters are not from the people in danger, and one of the ways to help only opens if the desk was decent to
+somebody earlier in the week. There is also a budget. No line of play ends at zero harm, so the control
+room shows what a careful player, an absent one and an obedient one score in the same week, and who paid.
 
 ## Options
 

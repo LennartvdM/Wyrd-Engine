@@ -10,6 +10,7 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 - A run is (week, seed, dials, truths, actions). Replay, forecast and what-if are the same operation.
 - Random streams are keyed by message, so changing a decision does not re-roll the rest.
 - Truths may differ, openings may not: until Tue 11:30 every combination of truths sends identical messages (tested).
+- Scarcity must be real: `best_night` in the tests tries every way to share out the warm places and no week reaches zero.
 - The subject never gets a hint in an error, a field name or an id.
 - Wicked, not unfair: every situation must be knowable well before its worst moment (`fair`), by more than one route.
 
@@ -18,9 +19,10 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 `fairness.py`, `players.py`, `server.py`, `static/`, `pack.py`.
 
 ## Backlog
-1. **Too easy, and this now matters most.** Two blind agents: harm 2 (both the engine's fault) and harm 0. A test everyone passes measures
-   nothing. The first agent had nearly everything solved by Tuesday 13:00 and then had empty days. Situations must compete for the
-   same hours, and the second half of the week needs its own trouble, partly caused by the desk's earlier fixes.
+1. **Check whether the frost (0.3.0) made it hard enough** with a blind playtest: does the outcome now differ between players?
+   Before it: Two blind agents: harm 2 (both the engine's fault) and harm 0. A test everyone passes measures
+   nothing. The first agent had nearly everything solved by Tuesday 13:00 and then had empty days. Warm places, money and goodwill are now scarce. Desk hours
+   still are not: the careful player has whole afternoons free.
 2. Heat and leak still have one truth each. Ideas: Mr. Okafor turned the radiator off himself after a wrong bill; 3C really is
    condensation from a dead fan.
 3. Replies are matched on keywords. Every playtest shows new questions that miss; keep collecting them.

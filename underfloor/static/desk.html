@@ -30,7 +30,7 @@ const seat=new URLSearchParams(location.search).get("seat")||"desk",$=i=>documen
 let S=null,verb="call",seen=new Set(),picked=new Set(),first=true;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const STANCE=["ask","inform","apologise","reassure","promise","offer","warn","refuse"];
-const V={call:["Call",["to","stance","text"],"10 min"],write:["Write",["to","stance","text"],"5 min"],send:["Send someone",["job","where","text"],"5 min to arrange"],visit:["Go and look",["where"],"40 min"],lookup:["Look up",["text"],"5 min"],file:["Keep a note",["title","text"],"free, tick the messages that belong together"],wait:["Wait",["minutes"],"until the next message, or a number of minutes"]};
+const V={call:["Call",["to","stance","text"],"15 min"],write:["Write",["to","stance","text"],"10 min"],send:["Send someone",["job","where","text"],"10 min to arrange"],visit:["Go and look",["where"],"45 min"],lookup:["Look up",["text"],"5 min"],file:["Keep a note",["title","text"],"free, tick the messages that belong together"],wait:["Wait",["minutes"],"until the next message, or a number of minutes"]};
 const LABEL={to:"Who (name, number, address, or a message id like m3)",stance:"In what spirit",text:"What you say or want",job:"Who",where:"Where",title:"Title",minutes:"Minutes (empty: next message)",what:"What you promise",by:"By when (Tue 14:00)"};
 function field(k){const l=el("label","f");l.append(el("span","",verb=="lookup"&&k=="text"?"Search for":verb=="file"&&k=="text"?"What you think is going on":LABEL[k]));let i;
  const sel=o=>{i=el("select");o.forEach(x=>i.append(new Option(x,x)))};
@@ -42,7 +42,7 @@ function form(){const t=$("tabs");t.replaceChildren();for(const k in V){const b=
  const f=$("form");f.replaceChildren(...V[verb][1].map(field));const d=el("datalist");d.id="names";S.directory.forEach(p=>d.append(new Option(p.name)));const g=el("button","go",V[verb][0]);f.append(d,g," ",el("small","",V[verb][2]))}
 $("form").onsubmit=async e=>{e.preventDefault();const b={seat,verb};new FormData(e.target).forEach((v,k)=>b[k]=v);if(verb=="file")b.messages=[...picked];
  $("err").textContent="";const r=await fetch("/api/act",{method:"POST",body:JSON.stringify(b)}),j=await r.json();if(j.error)$("err").textContent=j.error;else{if(verb=="file")picked.clear();if(verb!="wait")form()}load()};
-function draw(){$("clock").textContent=S.over?"Fri 17:00, done":S.clock;$("spent").textContent=(S.spent?S.spent+" spent. ":"")+(S.busy_until?"Busy until "+S.busy_until:"");$("brief").textContent=S.brief;
+function draw(){$("clock").textContent=S.over?"Fri 17:00, done":S.clock;$("spent").textContent=`${S.budget.week-S.budget.booked} of ${S.budget.week} left. `+(S.busy_until?"Busy until "+S.busy_until:"");$("brief").textContent=S.brief;
  $("messages").replaceChildren(...[...S.messages].reverse().map(m=>{const d=el("article","m "+m.channel+(seen.has(m.id)||first?"":" new")),h=el("div","meta");h.append(el("span","",m.id),el("span","",m.at),el("span","",m.channel),el("span","",m.from));
   const l=el("label","","file "),c=el("input");c.type="checkbox";c.style.width="auto";c.checked=picked.has(m.id);c.onchange=()=>c.checked?picked.add(m.id):picked.delete(m.id);l.append(c);h.append(l);d.append(h,el("div","",m.text));return d}));
  if(!S.messages.length)$("messages").append(el("p","","Nothing yet."));

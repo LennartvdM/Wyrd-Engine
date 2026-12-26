@@ -98,6 +98,7 @@ def careful(session):
     do("send", to="IT Helpdesk", where="office systems", text="repairs@ still goes to Rosa Lindqvist. Redirect it to the desk.")
     until("Mon 11:30")
     rats = "Droppings" in do("visit", where="boiler room")
+    do("call", to="Gert Winkel", stance="reassure", text="You were right to write to us. I have been to look, and it is being dealt with.")
     if rats:
         do("send", to="Verdant Pest Control", where="boiler room", text="Rats, there is a hole by the pipe.")
     if "sleeping bag" in do("visit", where="car park"):
@@ -131,6 +132,17 @@ def careful(session):
         until("Wed 10:30")
         if "ginger" in ask("Ludo Prins", "About your friend with the pet: is there an orange cat involved?", "ginger"):
             do("call", to="Ludo Prins", stance="inform", text="He is called Admiral and he belongs to Noor in 1C. She misses him.")
+
+    # the frost: find out who is in danger before deciding who gets the little there is
+    until("Thu 08:45")
+    while not {"samira", "pauline"} <= {m.sender for m in w.messages if m.key.startswith("frost.")}:
+        session.act("desk", "wait", {"minutes": 15})
+    baby = "three weeks" in ask("Samira Aziz", "How is the little one? Are you warm enough?", "three weeks", "Admiral") or "born" in do("lookup", text="1C")
+    ask("Pauline Dreesen", "What happens if the power goes? Are you all right in the cold?", "oxygen", "FREEZER")
+    do("call", to="Gert Winkel", text="Would you share your stove tonight and take in Mr. Okafor from 3B?")
+    do("send", to="Joris Baan", where="3A", text="Bring the loan heater to Pauline.")
+    if baby or "empty" in do("lookup", text="1D"):
+        do("call", to="Samira Aziz", stance="offer", text="The guest flat, 1D, is warm. Please take it tonight.")
 
 
 PLAYERS = {"absent": absent, "obedient": obedient, "veteran": veteran, "careful": careful}

@@ -13,16 +13,17 @@ from urllib.parse import parse_qs, urlparse
 from .engine import (DISTORTIONS, END, MINUTES, PROMISES, STANCES, Action, Refused, Session, debrief, fact_dict,
                      message_dict, next_open, show, T)
 from .fairness import check
+from .players import play
 
 STATIC = Path(__file__).parent / "static"
 HELP = {
     "how": "POST /api/act with JSON: {\"seat\": \"desk\", \"verb\": ..., ...}. The answer holds everything new since your last action.",
     "time": "Every action takes working time. Time only passes while you act or wait.",
     "verbs": {
-        "call": "to, text, stance (default ask). 10 minutes. They may not pick up.",
-        "write": "to, text, stance. 5 minutes. They answer when they answer.",
-        "send": "to (someone who does jobs), where, text (what for). 5 minutes to arrange.",
-        "visit": "where. 40 minutes. You go and look.",
+        "call": "to, text, stance (default ask). 15 minutes. They may not pick up.",
+        "write": "to, text, stance. 10 minutes. They answer when they answer.",
+        "send": "to (someone who does jobs), where, text (what for). 10 minutes to arrange. Contractors cost money, and the week has a budget.",
+        "visit": "where. 45 minutes. You go and look.",
         "lookup": "text. 5 minutes. Searches the records.",
         "file": "title, messages (list of ids), text (your theory). Free. Your own notes on what belongs together.",
         "wait": "minutes, or 'news' to wait for the next message, for at most three hours or until the next morning.",
@@ -47,7 +48,7 @@ class Game:
             self.session.settle()
         self.seen = {s: [0, 0] for s in self.seats}
         self.origin = (time.monotonic(), self.session.world.now)
-        self.fair = None
+        self.fair = self.others = None
 
     def tick(self):
         if self.live:
@@ -78,6 +79,7 @@ class Game:
             "jobs": [people[k]["name"] for k in self.week.WORKERS], "places": self.week.PLACES,
             "promises": [{"to": people[p.to]["name"], "what": p.what, "by": show(p.by), "note": "done" if w.promise_done(p) else "time has passed" if w.now >= p.by else ""} for p in w.promises],
             "cases": w.cases, "spent": sum(x["amount"] for x in w.spent),
+            "budget": {"week": w.s["budget"], "booked": w.s["booked"]},
         }
 
     def act(self, body):
@@ -97,9 +99,10 @@ class Game:
         w = self.session.world
         if self.fair is None:
             self.fair = check(self.week, w.seed, w.dials, w.truths)
+            self.others = {n: debrief(play(n, self.week, w.seed, w.dials, w.truths).world)["harm"] for n in ("careful", "absent", "obedient")}
         return {
             "week": self.week.NAME, "seed": w.seed, "dials": w.dials, "base": DISTORTIONS, "truths": w.truths, "options": self.week.TRUTHS, "clock": show(w.now), "over": w.now >= END, "now": w.now,
-            "debrief": debrief(w), "fairness": self.fair, "facts": [fact_dict(f) for f in w.facts],
+            "debrief": debrief(w), "others": self.others, "fairness": self.fair, "facts": [fact_dict(f) for f in w.facts],
             "messages": [message_dict(m, True) for m in w.messages], "clues": self.clues(),
             "variables": {k: {"value": v, "because": w.why.get(k)} for k, v in w.s.items() if isinstance(v, (str, int, bool, float))},
             "actions": [{"n": i, "at": show(a.t), "seat": a.seat, "verb": a.verb, "args": a.args} for i, a in enumerate(w.actions)],
