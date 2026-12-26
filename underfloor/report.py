@@ -135,6 +135,12 @@ def _one(r):
         out.append(_table(["Harm", "When", "The desk did", "Without it"], [
             [_td(f"{d['change']:+d}", cls="n " + cls), _td(show(d["t"]), cls="n"), _td(_did(d)), _td(*[escape(("Does not happen: " if d["change"] > 0 else "") + x) for x in d["what"]] or ["The same things, with less or more harm."])] for d in some]) if some else f"<p>{none}</p>")
     out.append("<p class=dim>Each decision was left out on its own and the week replayed. If two decisions did the same work, neither shows up here.</p>")
+    lost = r["world"].unanswered
+    out.append("<h2>Questions and jobs that got nowhere</h2>")
+    out.append("<p class=dim>Read these before blaming the desk. Held back means somebody was hiding something. The rest is people who did not know, or a question this week had no answer to.</p>" if lost else "<p>None.</p>")
+    if lost:
+        out.append(_table(["When", "Who", "What the desk said", "What came back"], [
+            [_td(show(u["t"]), cls="n"), _td(escape(r["world"]._name(u["who"]))), _td(escape(u["text"][:300]) + ("…" if len(u["text"]) > 300 else "")), _td(("<b>Held back.</b> " if u["why"] == "held back" else "") + escape(u["said"]))] for u in lost]))
     out.append("<h2>Where the hours went</h2>")
     out.append(_table(["Day", "Busy", "On what"], [[_td(d, cls="n"), _td(f"{sum(v.values()) / 60:.1f} of 8.5 hours"), _td(escape(", ".join(f"{k} {m} min" for k, m in sorted(v.items(), key=lambda x: -x[1]) if m) or "nothing"))] for d, v in r["time"].items()]))
     return "".join(out)

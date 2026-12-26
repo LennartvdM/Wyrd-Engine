@@ -109,6 +109,7 @@ class Game:
             "variables": {k: {"value": v, "because": w.why.get(k)} for k, v in w.s.items() if isinstance(v, (str, int, bool, float))},
             "actions": [{"n": i, "at": show(a.t), "seat": a.seat, "verb": a.verb, "args": a.args} for i, a in enumerate(w.actions)],
             "outcomes": [{**self._outcome(o), "seat": o["seat"]} for o in w.outcomes], "cases": w.cases,
+            "unanswered": [{**u, "at": show(u["t"]), "who": w._name(u["who"])} for u in w.unanswered],
             "promises": [{"to": w._name(p.to), "what": p.what, "by": show(p.by), "status": p.status} for p in w.promises],
             "seats": self.seats, "verbs": list(MINUTES), "stances": STANCES, "people": sorted(p["name"] for p in self.week.PEOPLE.values()), "places": self.week.PLACES,
         }

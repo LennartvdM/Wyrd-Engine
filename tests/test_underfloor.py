@@ -192,7 +192,7 @@ def test_the_desk_door_gives_nothing_away(doors):
     over, crashed = '"over": true' in seen, "Something went wrong" in seen     # plain booleans: pytest is very slow at diffing megabytes
     assert over and not crashed
     # field names, not bare words: residents are allowed to say "because"
-    fields = ["distortions", "because", "situation", "plain", "seed", "dials", "harm", "trust", "clues", "fairness", "key", "sender"]
+    fields = ["distortions", "because", "situation", "plain", "seed", "dials", "harm", "trust", "clues", "fairness", "key", "sender", "unanswered"]
     leaks = [w for w in [f'"{f}"' for f in fields] + ["Traceback"] + [t for x in week.SITUATIONS.values() for t in (x["truth"].values() if isinstance(x["truth"], dict) else ["Serious, until", "Harmless", "It matters, until"] if callable(x["truth"]) else [x["truth"]])] if w in seen]
     assert leaks == []
     unknown = [json.loads(ask(desk, "/api/act", b)[1])["error"] for b in odd[1:3]]
@@ -567,7 +567,18 @@ def test_teun_can_mend_the_boiler_room_door_and_reads_what_must_wait():         
     send(s, "Teun Akkerman", "boiler room", "The door does not close and there is a hole by the pipe")
     assert "list is 1B, boiler room" in send(s, "Teun Akkerman", "1B", "URGENT, before the boiler room: the fuse box is warm").replace("4C, ", "")
     s.world.advance(3 * 1440)
-    assert s.world.s.get("door_mended") or s.world.s["cat"] == "found"
+
+
+def test_a_door_is_mended_once_and_a_second_order_costs_nobody_an_hour():
+    s = Session(week, 1, {k: 0 for k in DISTORTIONS}, truths={**CLASSIC, "cat": "rats"})
+    s.world.advance(T("Mon 11:30"))
+    send(s, "Verdant Pest Control", "boiler room", "Rats, there is a hole by the pipe")
+    ask(s, "Teun Akkerman", "You can have the guest flat, 1D", "offer")
+    s.world.advance(T("Tue 10:00"))
+    send(s, "Teun Akkerman", "boiler room", "The door does not close and there is a hole by the pipe")
+    s.world.advance(T("Tue 13:00"))
+    assert s.world.s["door_mended"]
+    assert "already" in send(s, "Teun Akkerman", "boiler room", "Please repair the door") and not s.world.s.get("teun_list")
 
 
 def test_a_warm_room_cannot_be_stretched_and_people_say_so():
@@ -622,6 +633,40 @@ def test_other_business_does_not_solve_a_stray_by_accident():
     ask(s, "Joris Baan", "Please fetch the heater from the lobby and take it to Quay Row 2", "inform")
     ask(s, "Henrietta Blom", "Joris is busy on Quay Row", "inform")
     assert s.world.s["stray.umbrella"] == "bad"
+
+
+@pytest.mark.parametrize("frost,sign", [("oxygen", "oxygen machine"), ("baby", "FREEZER")])
+@pytest.mark.parametrize("question", ["Do you have any medical equipment?", "Are you ill?", "Is there anybody who can take you in?", "Do you depend on the power for your health?"])
+def test_the_right_question_on_the_cold_day_gets_an_answer(frost, sign, question):
+    s = Session(week, 1, {k: 0 for k in DISTORTIONS}, truths={**CLASSIC, "frost": frost})
+    s.world.advance(T("Thu 09:00"))
+    assert sign in ask(s, "Pauline Dreesen", question) and not s.world.unanswered
+
+
+def test_a_question_does_not_carry_out_an_order():
+    s = Session(week, 1, {k: 0 for k in DISTORTIONS}, truths=CLASSIC)
+    s.world.advance(T("Mon 10:00"))
+    assert "lindqvist" in ask(s, "IT Helpdesk", "Who reads the repairs inbox?") and not s.world.s["mailbox"]
+    assert "Done" in ask(s, "IT Helpdesk", "Can you redirect the repairs mailbox to us?") and s.world.s["mailbox"]
+    assert "500" in ask(s, "Henrietta Blom", "What is our budget?") and s.world.s["budget"] == 500
+    assert "Two hundred more" in ask(s, "Henrietta Blom", "Can we have more money this week?")
+
+
+def test_what_got_nowhere_is_noted_for_the_owner_and_only_there():
+    s = Session(week, 1, {k: 0 for k in DISTORTIONS}, truths=CLASSIC)
+    s.world.advance(T("Mon 14:00"))
+    ask(s, "Teun Akkerman", "Is the van in bay 14 yours?")
+    ask(s, "Emeka Okafor", "Do you play chess?")
+    ask(s, "Emeka Okafor", "How long has the radiator been cold?")
+    ask(s, "Emeka Okafor", "Somebody is coming at three.", "inform")
+    send(s, "IT Helpdesk", "office systems", "The printer smells of toast")
+    assert [u["why"] for u in s.world.unanswered] == ["held back", "question", "job"]
+    assert "got nowhere" in report.page(week, [("ana", s.replay(s.world.actions).world)])
+
+
+def test_other_reference_players_never_hit_a_dead_end_with_a_real_question():
+    for seed in range(1, 9):
+        assert not [u for u in play("careful", week, seed).world.unanswered if u["why"] == "question"]
 
 
 def saved(s, **more):

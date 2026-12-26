@@ -27,7 +27,7 @@ you trust). An agent running on the same machine with access to its files could 
 | Messages | What the desk saw next to what was meant, with every distortion named |
 | Causes | Every event, traceable back to where it began |
 | Decisions | Replay the week without a decision, or with one added |
-| Desk | The subject's own theories next to the truth, promises kept and broken, who trusts them |
+| Desk | The subject's own theories next to the truth, promises kept and broken, who trusts them, and every question or job that got nowhere |
 | Dials | How much is left out, misremembered, garbled, late, sent twice, sent to the wrong place |
 
 **Printable debrief** opens one page to print or keep. For each harm it says how the desk let it happen: never looked into it, asked but

@@ -141,6 +141,7 @@ class World:
         self.dials = {k: float((dials or {}).get(k, 1)) for k in DISTORTIONS}
         self.now, self._n = 0, 0
         self.queue, self.facts, self.messages, self.outcomes, self.actions = [], [], [], [], []
+        self.unanswered = []                         # for the owner only: questions and jobs that got nowhere
         self.s, self.why = {}, {}                    # live variables, and the fact that last set each
         self.trust = {p: 3 for p in week.PEOPLE}
         self.known = {p for p, v in week.PEOPLE.items() if v.get("listed", True)}
@@ -361,7 +362,18 @@ class World:
         reply = self.week.hear(self, pid, run["stance"], run["text"], c)
         if reply is None and "?" in run["text"] and run["stance"] != "ask":       # a question is a question, in whatever spirit
             reply = self.answer(pid, run["text"], only_hits=True)
+        stock = self._deflect(pid)
+        if (run["stance"] == "ask" or "?" in run["text"]) and (reply is None or any(p.true == stock for p in reply)):
+            hiding = any(k.guarded and k.source == "person:" + pid and (not k.when or k.when(self)) and has(run["text"], *k.words) for k in self.week.CLUES)
+            self.missed("held back" if hiding else "question", pid, run["text"], stock if reply else "a polite nothing")
         return reply, c
+
+    def missed(self, why, who, text, said):
+        """Not an event: a note to the owner that the subject tried something and the week had no answer to it."""
+        self.unanswered.append({"t": self.now, "why": why, "who": who, "text": text, "said": said})
+
+    def _deflect(self, pid):
+        return self.week.PEOPLE[pid].get("deflect", "I don't know anything about that.")
 
     def _do_call(self, run):
         pid = run["to"]
@@ -444,19 +456,19 @@ class World:
     def answer(self, pid, text, only_hits=False):
         """What a person says when asked: whatever they know that the question touches."""
         kind = self.trust[pid] >= 4 or has(text, "are you ok", "are you all", "you alright", "sorry", "how are you", "worried",
-                                           "sleep", "staying", "can we help", "can i help", "anything you need", "take care")
+                                           "sleep", "staying", "feeling", "place to live", "somewhere to live", "can we help", "can i help", "anything you need", "take care")
         mine = [k for k in self.week.CLUES if k.source == "person:" + pid and (not k.when or k.when(self))
                 and (kind or not k.guarded)]
         scored = [(sum(has(text, x) for x in k.words), k) for k in mine]
         hits = [k for n, k in sorted(scored, key=lambda x: -x[0]) if n][:2]              # what the question touches most
-        if only_hits and (not hits or all(k.id in self.learned for k in hits)):
+        if only_hits and (not hits or all(k.id in self.learned for k in hits) and max(n for n, _ in scored) < 2):
             return None
         if not hits and has(text, "what", "how", "why", "anything", "tell", "happen", "wrong", "matter", "going on", "explain", "?"):
             hits = [k for k in mine if k.opening and k.id not in self.learned][:1]
         if hits:
             repeat = [Part("again", "Like I said.", vital=True)] if all(k.id in self.learned for k in hits) else []
             return repeat + [Part("answer", k.text, k.vague, clue=k.id, vital=not k.vague) for k in hits]
-        return [Part("answer", self.week.PEOPLE[pid].get("deflect", "I don't know anything about that."), vital=True)]
+        return [Part("answer", self._deflect(pid), vital=True)]
 
 
 class Session:
