@@ -19,8 +19,8 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 `fairness.py`, `players.py`, `server.py`, `static/`, `pack.py`.
 
 ## Backlog
-1. **Check whether the frost (0.3.0) made it hard enough** with a blind playtest: does the outcome now differ between players?
-   Before it: Two blind agents: harm 2 (both the engine's fault) and harm 0. A test everyone passes measures
+1. **Check whether the frost made it hard enough.** Playtest 3 could not say, see below.
+   Before the frost, two blind agents: harm 2 (both the engine's fault) and harm 0. A test everyone passes measures
    nothing. The first agent had nearly everything solved by Tuesday 13:00 and then had empty days. Warm places, money and goodwill are now scarce. Desk hours
    still are not: the careful player has whole afternoons free.
 2. Heat and leak still have one truth each. Ideas: Mr. Okafor turned the radiator off himself after a wrong bill; 3C really is
@@ -41,6 +41,14 @@ driver before asking Halima, then recovered by telling her. Broken: contractors 
 Halima had tablets half an hour after hearing of them, questions asked kindly got a stock reply, small matters (hedge, letterbox) went
 nowhere. Fixed. It also said what gives the puzzle away: everything starts on Saturday, each lookup returns exactly one decisive fact,
 the padding is obvious, and Friday is empty.
+
+**3, a fresh agent, seed 14, van home, rats, hunter, rent paid, oxygen, 138 actions, version 0.3.0.** Harm 7 where 3 was possible, but 4 of the 7
+were the engine's fault: "take one off something in stores" was read as an order to take the heater away from Mr. Okafor, and neither
+asking him, asking Joris nor visiting could reveal it. Everything before the frost was solved again. The number therefore says nothing about
+difficulty. Fixed in 0.3.1: a heater only leaves a flat on an order that names the flat, its people or "them"; people, visits and
+records say where the heater is; the spare is plainly scrap; Ngozi and the director answer what was said.
+It never asked Mr. Winkel to share his stove or offered anyone the guest flat. Lesson: when a keyword guess would take something
+away from somebody, ask back instead of guessing.
 
 ## Known limits
 - `fair` assumes the desk asks the right person a sensible question. It proves a route exists, not that it is easy to see.

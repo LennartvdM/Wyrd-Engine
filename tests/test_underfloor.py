@@ -369,3 +369,53 @@ def test_nobody_is_cosy_while_the_boiler_is_dead():
     s = play("careful", week, 1, truths=CLASSIC)
     s = Session(week, 1, truths=CLASSIC).replay([a for a in s.world.actions if a.t < 3 * 1440], 3 * 1440 + 560)
     assert "coat on" in ask(s, "Emeka Okafor", "Are you warm enough?")
+
+
+def heater_run(*jobs, wait=240):
+    s = thursday()
+    for who, where, text in jobs:
+        s.act("desk", "send", {"to": who, "where": where, "text": text})
+        s.act("desk", "wait", {"minutes": 90})
+    s.act("desk", "wait", {"minutes": wait - 90})
+    return s
+
+
+@pytest.mark.parametrize("order", (
+    "Bring the spare loan heater to 3A. It needs a plug: please put on a new one, or take one off something in stores.",      # playtest 3
+    "Take a heater from stores and bring it to 3A",
+    "Move quickly please, she needs a heater instead of a blanket",
+    "Bring a heater to 3A but do not take it from 3B",
+    "Bring another heater, leave the one from 3B where it is",
+))
+def test_nobody_loses_the_heater_by_accident(order):
+    s = heater_run(("Joris Baan", "3B", "bring the loan heater"), ("Joris Baan", "3A", order))
+    assert s.world.s["heater_at"] == "3B"
+    assert any("3B" in m.text for m in s.world.messages if m.sender == "joris" and m.t > 3 * 1440 + 660)      # and he says so
+
+
+@pytest.mark.parametrize("order", ("Take the heater from 3B", "take the heater off them", "Please move the heater from Mr. Okafor to Mrs. Dreesen"))
+def test_taking_the_heater_on_purpose_works_and_can_be_checked(order):
+    s = heater_run(("Joris Baan", "3B", "bring the loan heater"))
+    assert "feet right up" in ask(s, "Emeka Okafor", "Are you warm enough?")
+    s.act("desk", "send", {"to": "Joris Baan", "where": "3A", "text": order})
+    s.act("desk", "wait", {"minutes": 60})
+    assert s.world.s["heater_at"] == "3A"
+    assert "took the heater away" in ask(s, "Emeka Okafor", "Is the heater warming the room?")
+    assert "at 3A" in ask(s, "Joris Baan", "Where is the heater? You have not taken the one from 3B, have you?")
+    s.act("desk", "visit", {"where": "3B"})
+    assert "coat on" in s.world.outcomes[-1]["text"]
+
+
+def test_the_spare_heater_is_plainly_dead():
+    assert "bench" in ask(thursday(), "Teun Akkerman", "Is the second heater working yet?")
+    s = heater_run(("Teun Akkerman", "3A", "Fit a new plug to the spare loan heater and deliver it to 3A"))
+    assert any("scrap" in m.text for m in s.world.messages if m.sender == "teun")
+    s.act("desk", "lookup", {"text": "heater"})
+    assert "scrapped" in s.world.outcomes[-1]["text"]
+
+
+def test_after_the_worst_night_people_answer_what_was_said():
+    s = thursday()
+    s.world.advance(4 * 1440 + 600)
+    assert "sitting up" in ask(s, "Ngozi Okafor", "I am so sorry. How is he?", "apologise")
+    assert "ring the daughter" in ask(s, "Henrietta Blom", "Mr Okafor of 3B was found on his floor. We had one heater.", "inform")
