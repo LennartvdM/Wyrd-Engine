@@ -336,7 +336,7 @@ def test_one_flat_and_one_heater():
     s.act("desk", "send", {"to": "Joris Baan", "where": "3B", "text": "bring a heater"})
     s.act("desk", "wait", {"minutes": 120})
     texts = " ".join(m.text for m in s.world.messages)
-    assert "somebody in 1D already" in texts and "No heater left" in texts
+    assert "somebody in 1D already" in texts and "Take it off them?" in s.world.outcomes[-1]["text"]
     s.act("desk", "send", {"to": "Joris Baan", "where": "3B", "text": "take the heater from 3A and move it"})
     s.act("desk", "wait", {"minutes": 90})
     assert s.world.s["heater_at"] == "3B"
@@ -390,7 +390,48 @@ def heater_run(*jobs, wait=240):
 def test_nobody_loses_the_heater_by_accident(order):
     s = heater_run(("Joris Baan", "3B", "bring the loan heater"), ("Joris Baan", "3A", order))
     assert s.world.s["heater_at"] == "3B"
-    assert any("3B" in m.text for m in s.world.messages if m.sender == "joris" and m.t > 3 * 1440 + 660)      # and he says so
+    assert "3B" in [o for o in s.world.outcomes if o["verb"] == "send"][-1]["text"]                             # and he says so at once
+
+
+@pytest.mark.parametrize("where,order", (
+    ("3A", "Please help Emeka down with coat and slippers, then move the one working heater from 3B to Pauline Dreesen in 3A, now. It does NOT go to the lobby, whoever asks."),
+    ("3B", "Yes, take the loan heater out of 3B. Emeka has agreed and is going to Gert Winkel in 1A. Carry it across the landing to Pauline Dreesen in 3A and plug it in there."),
+    ("3A", "The second one is scrap. Take the good heater from 3B, he is not staying there tonight."),
+))
+def test_a_plain_order_is_obeyed_the_first_time(where, order):                                                  # playtest 4
+    s = heater_run(("Joris Baan", "3B", "bring the loan heater"), ("Joris Baan", where, order), wait=90)
+    assert s.world.s["heater_at"] == "3A"
+
+
+def test_joris_asks_once_and_says_when_it_will_be_tomorrow():
+    s = heater_run(("Joris Baan", "3B", "bring the loan heater"))
+    for _ in range(2):
+        s.act("desk", "send", {"to": "Joris Baan", "where": "3A", "text": "bring the heater"})
+    assert "Take it off them?" in s.world.outcomes[-2]["text"] and "From 3B to 3A" in s.world.outcomes[-1]["text"]
+    s = thursday()
+    s.world.advance(3 * 1440 + 1000)
+    s.act("desk", "send", {"to": "Joris Baan", "where": "3A", "text": "bring the heater"})
+    assert "tomorrow" in s.world.outcomes[-1]["text"]
+
+
+def test_plugging_in_is_not_the_broken_plug():
+    s = heater_run(("Joris Baan", "3A", "Bring the loan heater up and plug it in"))
+    assert s.world.s["heater_at"] == "3A"
+    s.act("desk", "send", {"to": "Joris Baan", "where": "3B", "text": "Bring the loan heater up and plug it in"})
+    assert "Take it off them?" in s.world.outcomes[-1]["text"]
+
+
+def test_teun_says_where_he_will_sleep_when_asked():
+    s = classic()
+    ask(s, "Teun Akkerman", "You can have the guest flat, 1D", "offer")
+    s.act("desk", "wait", {"minutes": 3 * 1440 + 560 - s.world.now})
+    assert "clear out" in ask(s, "Teun Akkerman", "Could you share 1D with a family tonight?")
+    ask(s, "Samira Aziz", "The guest flat, 1D, is yours tonight", "offer")
+    reply = ask(s, "Teun Akkerman", "You keep one room in 1D, or I pay for a hotel. Which?", "reassure")
+    assert "the van tonight" in reply and "all full" in reply
+    s.world.advance(4 * 1440 + 600)
+    s.act("desk", "visit", {"where": "car park"})
+    assert "ice on the inside" in s.world.outcomes[-1]["text"]
 
 
 @pytest.mark.parametrize("order", ("Take the heater from 3B", "take the heater off them", "Please move the heater from Mr. Okafor to Mrs. Dreesen"))

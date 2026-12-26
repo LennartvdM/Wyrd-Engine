@@ -19,7 +19,7 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 `fairness.py`, `players.py`, `server.py`, `static/`, `pack.py`.
 
 ## Backlog
-1. **Check whether the frost made it hard enough.** Playtest 3 could not say, see below.
+1. **Still too easy.** Playtest 4 found the best possible sharing of warmth by Thursday noon, see below. The rest of the week was solved again.
    Before the frost, two blind agents: harm 2 (both the engine's fault) and harm 0. A test everyone passes measures
    nothing. The first agent had nearly everything solved by Tuesday 13:00 and then had empty days. Warm places, money and goodwill are now scarce. Desk hours
    still are not: the careful player has whole afternoons free.
@@ -49,6 +49,14 @@ difficulty. Fixed in 0.3.1: a heater only leaves a flat on an order that names t
 records say where the heater is; the spare is plainly scrap; Ngozi and the director answer what was said.
 It never asked Mr. Winkel to share his stove or offered anyone the guest flat. Lesson: when a keyword guess would take something
 away from somebody, ask back instead of guessing.
+
+**4, a fresh agent, same week as 3, version 0.3.1, 144 actions.** Harm 8, of which 5 were the engine's fault, by over-correcting playtest 3:
+a clear order to move the heater from 3B to 3A was refused because it also said "it does NOT go to the lobby", and each misunderstanding
+took two hours to come back. Replaying the same decisions on 0.3.2 gives 3, the least possible (Mei-Lin and Teun). It got Mr. Winkel to host
+Mr. Okafor, sent his heater to Pauline and gave 1D to the family. It asked Teun three times where he would sleep and got a stock line about
+a bath. Fixed: Joris answers heater orders on the spot, asks once before taking it from anybody, and says when it will be tomorrow; Teun
+says he will be in the van; Pauline is not at home after the ambulance; Mr. Winkel can tell what happened; the hedge stays cut.
+Lesson: a misunderstanding must surface at once. Wickedness belongs in the situation, never in whether the desk was heard.
 
 ## Known limits
 - `fair` assumes the desk asks the right person a sensible question. It proves a route exists, not that it is easy to see.

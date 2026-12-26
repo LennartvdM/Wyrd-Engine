@@ -170,18 +170,23 @@ CLUES = [
     C("rec.3a", "frost", "record:3A", ("3a", "pauline", "dreesen"), "P. Dreesen, tenant since 1994. Complaints: 41.", None, ("frost.power",), when=lambda w: true(w, frost="baby")),
     C("see.1c", "frost", "place:1C", (), "Samira opens the door with a baby inside her coat, under two jumpers. The baby is very quiet. So is Samira.", None, ("frost.little",), when=lambda w: frozen(w) and true(w, frost="baby")),
     C("see.1c.fine", "frost", "place:1C", (), "Samira and Noor are building a tent out of duvets. It is cold, and quite a good tent.", None, ("frost.little",), when=lambda w: frozen(w) and true(w, frost="oxygen")),
-    C("see.3a", "frost", "place:3A", (), "Pauline opens the door four inches. Behind her something hums and clicks, and a thin plastic tube runs down the hall and up under her cardigan.", None, ("frost.power",), when=lambda w: true(w, frost="oxygen")),
+    C("see.3a", "frost", "place:3A", (), "Pauline opens the door four inches. Behind her something hums and clicks, and a thin plastic tube runs down the hall and up under her cardigan.", None, ("frost.power",), when=lambda w: true(w, frost="oxygen") and not w.s.get("hospital")),
+    C("see.3a.empty", "frost", "place:3A", (), "Nobody answers. Behind the door something is still humming and clicking.", None, ("frost.power",), when=lambda w: w.s.get("hospital") == "pauline"),
     C("see.3a.fine", "frost", "place:3A", (), "Pauline opens the door four inches. It smells of furniture polish. She has written down the time you came.", None, ("from:pauline",), when=lambda w: true(w, frost="baby")),
     C("see.3b.heater", "frost", "place:3B", (), "The loan heater is ticking in the middle of the room. Mr. Okafor has pulled his chair right up to it.", None, ("from:okafor",), when=lambda w: frozen(w) and w.s.get("heater_at") == "3B"),
     C("see.3b.frost", "frost", "place:3B", (), "You can see your breath. There is no heater. Mr. Okafor has his coat and a hat on, and says he is quite all right.", None, ("from:okafor",),
       when=lambda w: frozen(w) and not cold(w) and not _warm_tonight(w, "okafor") and not w.s.get("okafor_away")),
     C("see.3b.empty", "frost", "place:3B", (), "Nobody is home. A kitchen chair is lying on its side.", None, ("from:okafor",), when=lambda w: frozen(w) and w.s.get("okafor_away")),
-    C("see.3a.heater", "frost", "place:3A", (), "The loan heater is on in the hall behind her.", None, ("from:pauline",), when=lambda w: frozen(w) and w.s.get("heater_at") == "3A"),
+    C("see.3a.heater", "frost", "place:3A", (), "The loan heater is on in the hall behind her.", None, ("from:pauline",), when=lambda w: frozen(w) and w.s.get("heater_at") == "3A" and not w.s.get("hospital")),
+    C("see.1d.teun", "van", "place:1D", (), "A bed made with great care, and a row of tools on a towel.", None, ("from:teun",), when=lambda w: w.s["van"] == "housed" and not w.s.get("guest_for")),
+    C("see.1d.guest", "frost", "place:1D", (), "It is warm in here, and it is lived in. Somebody else's bags are by the door. Teun's tools are gone.", None, ("from:teun",), when=lambda w: w.s["van"] == "housed" and w.s.get("guest_for")),
+    C("see.van.back", "van", "place:car park", (), "Teun's van is at the far end, by the bins, with ice on the inside of the windows.", None, ("from:teun",), when=lambda w: w.s["van"] == "housed" and w.s.get("guest_for") and not w.s.get("night.teun")),
     C("see.1c.heater", "frost", "place:1C", (), "The loan heater is on, and everybody is in the room it is in.", None, ("frost.little",), when=lambda w: frozen(w) and w.s.get("heater_at") == "1C"),
     C("see.boiler.dead", "frost", "place:boiler room", (), "The boiler is cold to the touch. A note says WAITING FOR PART, FRI 12:00.", None, ("frost.dead",), when=frozen),
     # small talk that a decent desk asks about
     C("okafor.history", "heat", "person:okafor", ("how long", "since when", "before you", "at night", "managing", "how many"), "Since Saturday evening. I walked about at night, mostly. I hope next door didn't mind.", None, ("from:okafor",), when=lambda w: w.s["heat"] != "cold"),
-    C("winkel.hedge", "mailbox", "person:winkel", ("hedge",), "It's over my window. I've been eating breakfast in the dark since August. Just the top half would do.", None, ("from:winkel",)),
+    C("winkel.hedge", "mailbox", "person:winkel", ("hedge",), "It's over my window. I've been eating breakfast in the dark since August. Just the top half would do.", None, ("from:winkel",), when=lambda w: not w.s.get("hedge_cut")),
+    C("winkel.hedge.cut", "mailbox", "person:winkel", ("hedge", "breakfast"), "I had breakfast in daylight. I saw what I was eating. That was a mistake, but thank you.", None, ("from:winkel",), when=lambda w: w.s.get("hedge_cut")),
     C("noor.box", "mailbox", "person:noor", ("letterbox",), "it bites. mum uses a spoon", None, ("from:noor",)),
     C("sam.key", "mailbox", "person:sam", ("key", "bike"), "Oh, the bike shed! You lift it a bit and then turn. It's fine once you know.", None, ("from:sam",)),
     C("joris.door", "cat", "person:joris", ("shut", "close", "closes", "hinge", "latch", "mend"), "The boiler room door? Shuts if you give it a good slam. So I give it a good slam!", None, ("cat.door",)),
@@ -440,6 +445,9 @@ def frost_night(w):
             w.fact("frost", f"{PEOPLE[pid]['name']} is warm tonight" + (f", in {where}." if where else ", beside the loan heater."), [why, w.why.get(f"night.{pid}") or w.why["heater_at"]], "relief")
         elif not w.s.get(f"away:{pid}"):
             f = w.harm("frost", pid, points, text, [why])
+            if points == 5:
+                w.set("hospital", pid, f)
+                w.set("away:pauline", pid == "pauline", f)
             if pid == "okafor":
                 w.set("okafor_away", True, f)
                 w.set("away:okafor", True, f)
@@ -662,6 +670,10 @@ def fix(w, name, value, situation, text, because):
 def hear(w, pid, stance, text, c):
     if stance in ("apologise", "reassure", "promise", "offer"):
         w.mood(pid, 1)
+    if w.s.get("hospital") == "samira" and pid == "samira":
+        return [P("answer", "We're still on the ward. She's pink again. She's warm. I should have said.", vital=True)]
+    if w.s.get("hospital") == "pauline" and pid == "winkel" and has(text, "pauline", "dreesen", "3a", "ambulance", "happened"):
+        return [P("answer", "Half past four. Banging on the pipes, and blue in the face when I got up there. They had her out in five minutes. I held the door. She told me off for my slippers, so she'll live.", vital=True)]
     special = globals().get("hear_" + pid)
     reply = (frost_talk(w, pid, stance, text, c) if frozen(w) else None) or (special(w, stance, text, c) if special else None)
     if reply:
@@ -681,9 +693,16 @@ def frost_talk(w, pid, stance, text, c):
         return _winkel_hosts(w, text, c)
     if pid == "joris" and stance == "ask" and has(text, "heater"):
         at = w.s.get("heater_at")
-        return [P("answer", f"The good heater? It's at {at}!" if at else "One good heater in stores! Say where!", vital=True), P("spare", "The other one's dead, Teun looked!" if w.s.get("spare_dead") else "The other one's been waiting for a plug since March!", vital=True)]
+        return [P("answer", f"The good heater? It's at {at}!" if at else "One good heater in stores! Say where!", vital=True), P("spare", "The other one's dead, Teun looked!" if w.s.get("spare_dead") else "The other one's been waiting for a plug since March!", vital=True)] + ([P("go", "Send me and I'll carry it!", vital=True)] if at and _takes_from(text, at) else [])
     if pid == "teun" and stance == "ask" and has(text, "heater"):
         return [P("answer", "the spare ones scrap. elements burnt through. joris has the good one" if w.s.get("spare_dead") else "havent had it on the bench yet. send me if you want it looked at", vital=True)]
+    if pid == "teun" and w.s["van"] == "housed" and has(text, "1d", "tonight", "sleep", "share", "room", "warm", "van", "bed", "settled", "hotel", "guest flat"):
+        if w.s.get("night.teun"):
+            return [P("answer", "winkels spare chair. he snores, apparently so do i", vital=True)]
+        hotel = [P("hotel", "rang round for a room already. every pipe in town's frozen, all full", vital=True)] if has(text, "hotel", "b&b", "hostel", "pay", "paid", "budget") else []
+        if w.s.get("guest_for"):
+            return [P("answer", "1Ds got other people in it now. not kipping in there with them, wouldnt feel right for anyone. its the van tonight. its fine", vital=True, clue="van.home")] + hotel
+        return [P("answer", "im alright, 1Ds got its own heating. people can sit there in the day, sure. if someones sleeping there ill clear out, wouldnt feel right otherwise", vital=True)] + hotel
     if pid == "dekker":
         return [P("answer", "We know about Tallow Court. The part is on a lorry. Noon tomorrow, not before.", vital=True)]
     if pid == "ngozi" and not w.s.get("okafor_away"):
@@ -922,7 +941,8 @@ def hear_director(w, stance, text, c):
         return [P("answer", "I said that was my last word.", vital=True)]
     if frozen(w) and (has(text, "lobby") or stance == "refuse" and has(text, "heater")):
         return [P("answer", "Fine, a cold lobby. I shall tell him it's authentic.", vital=True)]
-    if has(text, "1d", "guest flat"):
+    if has(text, "1d", "guest flat") and not w.s.get("1d_said"):
+        w.set("1d_said", True, c)
         return [P("answer", "The guest flat? Fine, put them in. I'll have my sandwiches elsewhere.", vital=True)]
     if has(text, "3c", "halima") and has(text, "inspector", "inspection", "thursday", "tomorrow", "14:00"):
         return [P("answer", "Not 3C. Understood. I'll say it's being painted.", vital=True)]
@@ -1008,8 +1028,9 @@ def send_teun(w, where, job, c):
         return "Teun is off sick."
     if w.s["teun"] == "gone":
         return "Teun does not pick up."
-    w.at(_working(w.now, 1), lambda: _teun_there(w, where, job, c))
-    return "Teun says he'll get to it."
+    t = _working(w.now, 1)
+    w.at(t, lambda: _teun_there(w, where, job, c))
+    return "Teun says he'll get to it." if t // DAY == w.now // DAY else "Teun says tomorrow, first thing."
 
 
 def _teun_there(w, where, job, c):
@@ -1060,37 +1081,80 @@ def _cat_out(w, who, c):
 
 
 def send_joris(w, where, job, c):
-    w.at(_working(w.now, 1), lambda: _joris_there(w, where, job, c))
-    return "Joris: \"On it!\""
+    if has(job, "heater") and not has(job, "hedge"):
+        return _heater_order(w, where, job, c)
+    t = _working(w.now, 1)
+    w.at(t, lambda: _joris_there(w, where, job, c))
+    return "Joris: \"On it!\"" if t // DAY == w.now // DAY else "Joris: \"First thing tomorrow, I'm off home!\""
+
+
+MOVES = r"\b(take|move|fetch|bring|carry|get|collect|remove|deliver)\b"
+
+
+def _names_at(flat):
+    """Every way to say who or what is at this flat."""
+    pid = next((p for p in FROST if PEOPLE[p]["flat"] == flat), None)
+    return "|".join(re.escape(n) for n in (flat.lower(),) + NAMED.get(pid, ()))
 
 
 def _takes_from(job, at):
-    """Only an order that names where the heater is now, or 'them', takes it away from somebody. Anything less gets a question back."""
-    pid = next((p for p in FROST if PEOPLE[p]["flat"] == at), None)
-    names = "|".join(re.escape(n) for n in (at.lower(), "them", "him", "her") + NAMED.get(pid, ()))
+    return bool(re.search(rf"{MOVES}[^;!?]*\b(from|off|out of)\s+(the\s+)?(mrs?\.?\s+|ms\.?\s+)?(them|him|her|{_names_at(at)})\b", job.lower()))
+
+
+def _keeps(job, at):
+    """'Do not take it from 3B', 'leave the one in 3B'. Not: 'it does not go to the lobby'."""
     job = job.lower()
-    return not re.search(r"\b(not|never|leave|without)\b|n't\b", job) and bool(re.search(
-        rf"\b(take|move|fetch|bring|carry|get|collect|remove)\b[^;!?]*\b(from|off|out of)\s+(the\s+)?(mrs?\.?\s+|ms\.?\s+)?({names})\b", job))
+    return bool(re.search(rf"(\bnot|\bnever|\bwithout|n't|\bdont)\s+(\w+\s+)?(take|taking|move|moving|touch\w*|remov\w+)\s+(\w+\s+){{0,3}}?(it|heater|one|them|{_names_at(at)})\b", job)
+                or re.search(rf"\bleave\b[^.;,!?]*\b(where it is|{_names_at(at)})\b", job))
+
+
+def _headed_for(job, at):
+    """Where an order given at the heater's own flat wants it to go."""
+    found = set()
+    for part in re.split(r"[.;!?]", job):
+        if re.search(MOVES, part.lower()):
+            found |= {f for f in PLACES if f != at and re.search(rf"\b(to|into|in|at)\b[^,]*\b{re.escape(f.lower())}\b", part.lower())}
+    return found.pop() if len(found) == 1 else None
+
+
+def _heater_order(w, where, job, c):
+    """There is one working heater. Joris says at once what he will and will not do with it, so a misunderstanding costs minutes, not the day."""
+    at = w.s.get("heater_to")
+    its = at and ("at " if w.s.get("heater_at") == at else "going to ") + at
+    takes = at and _takes_from(job, at) and not _keeps(job, at)
+    if at == where:
+        where = _headed_for(job, at) if takes else None
+        if not where:
+            return f"Joris: \"The good heater's {its} already! " + ("Where should it go instead?\"" if takes else "All sorted!\"")
+    if not takes and has(job, "spare", "second", "a plug", "new plug", "broken") and (at or has(job, "a plug", "new plug")):
+        return "Joris: \"The spare one? Can't fix that, that's a Teun job!" + (f" The good one's {its}, I'm not touching it!\"" if at else " There's a good one in stores if you want that!\"")
+    if at and _keeps(job, at):
+        return f"Joris: \"There's only the one good heater, and it stays {its}! Nothing else to bring!\""
+    if at and not takes and w.s.get("heater_asked") != where:
+        w.set("heater_asked", where, w.fact("frost", f"Joris is asked for a heater for {where}. The only good one is {its}. He asks before taking it from anybody.", c))
+        return f"Joris: \"There's only the one good heater, and it's {its}! Take it off them? Say so and I will!\""
+    w.set("heater_to", where, c)
+    w.set("heater_asked", None, c)
+    t = _working(w.now, 1)
+    w.at(t, lambda: _heater_moves(w, where, c))
+    return "Joris: \"On it!" + (f" From {at} to {where}!" if at else "") + ("\"" if t // DAY == w.now // DAY else " First thing tomorrow, I'm off home!\"")
+
+
+def _heater_moves(w, where, c):
+    at = w.s.get("heater_at")
+    f = w.fact("heat" if where == "3B" else "frost", f"Joris carries the only working loan heater to {where}" + (f", away from {at}." if at else "."), [c] + ([w.why["heater_at"]] if at else []), "relief")
+    if at:
+        w.set("heater_lost", at, f)
+    w.set("heater_at", where, f)
+    _report(w, "joris", "heater", [P("what", f"Took the heater from {at} to {where}! It's the only one that works!" if at else f"Heater delivered to {where}! That was the only one with a plug!", vital=True, clue="rec.stores")] + ([P("detail", "Brr, it was cold in there. He'd been wearing a coat.", clue="heat.cold")] if where == "3B" else []), f, "heat" if where == "3B" else "frost")
 
 
 def _joris_there(w, where, job, c):
-    at = w.s.get("heater_at")
     if where == "1A" and has(job, "hedge"):
         w.mood("winkel", 1)
         f = w.fact("mailbox", "Joris takes the top off the hedge. Mr. Winkel has breakfast in daylight.", [c, w.s["roots"]["rosa"]], "relief")
+        w.set("hedge_cut", True, f)
         _report(w, "joris", "hedge", [P("what", "Hedge done! Mr. Winkel cried a bit! Or pollen!", vital=True)], f, "mailbox")
-    elif has(job, "heater") and at and at != where and has(job, "spare", "second", "plug", "broken"):
-        _report(w, "joris", "spare", [P("what", f"Can't fix the spare one, that's a Teun job! Haven't touched the one at {at}!", vital=True)], w.fact("frost", f"Joris looks at the broken heater and puts it back. The working one stays at {at}.", [c, w.why["heater_at"]]), "frost")
-    elif has(job, "heater") and at and at != where and not _takes_from(job, at):
-        _report(w, "joris", "noheater", [P("what", f"No heater left! The good one's at {at}! Say if I should take it off them!", vital=True)], w.fact("frost", "There is one working heater, and it is somewhere else.", [c, w.why["heater_at"]]), "frost")
-    elif has(job, "heater") and at == where:
-        _report(w, "joris", "there", [P("what", f"Heater's already at {where}!", vital=True)], w.fact("ordinary", "The heater is already there.", c), "ordinary")
-    elif has(job, "heater"):
-        f = w.fact("heat" if where == "3B" else "frost", f"Joris carries the only working loan heater to {where}" + (f", away from {at}." if at else "."), [c] + ([w.why["heater_at"]] if at else []), "relief")
-        if at:
-            w.set("heater_lost", at, f)
-        w.set("heater_at", where, f)
-        _report(w, "joris", "heater", [P("what", f"Took the heater from {at} to {where}! It's the only one that works!" if at else f"Heater delivered to {where}! That was the only one with a plug!", vital=True, clue="rec.stores")] + ([P("detail", "Brr, it was cold in there. He'd been wearing a coat.", clue="heat.cold")] if where == "3B" else []), f, "heat" if where == "3B" else "frost")
     elif where == "boiler room" and has(job, "cat", "open", "noise", "scratch", "check inside", "look inside", "unlock", "animal", "rat"):
         _rats_seen(w, "joris", c) if w.s["rats"] == "in" else _cat_out(w, "joris", c)
     else:
