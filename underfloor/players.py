@@ -81,6 +81,9 @@ SMALL = {
 }
 
 
+SENDERS = {"seller": "FlowDesk Solutions", "it": "IT Helpdesk", "umbrella": "Henrietta Blom"}
+
+
 def prompt(session):
     careful(session, ask_first=False)
 
@@ -92,11 +95,19 @@ def careful(session, ask_first=True):
     def tend():
         """Deal with one small letter, if there is one. Returns whether there was."""
         for m in w.messages:
-            if m.key in seen or not m.key.startswith(("small.", "director.paint")) or m.key.endswith((".after", ".again")):
+            if m.key in seen or not m.key.startswith(("small.", "director.paint", "seller", "it", "umbrella")) or m.key.endswith((".after", ".again")):
                 continue
+            if m.key == "umbrella" and not w.reachable("director", w.now + 15):
+                continue                                       # she is at lunch
             seen.add(m.key)
-            if m.sender == "director":
+            if m.key.startswith("director"):
                 do("write", to="Henrietta Blom", stance="refuse", text="I need Teun for repairs tomorrow morning.")
+            elif m.key in ("seller", "it", "umbrella"):
+                sign, after = {"seller": ("takes over", "Please cancel it. We do not want this."), "it": ("front door's", "Please renew it before midnight."),
+                               "umbrella": ("mother", "Ring the police now, and we will all look for her.")}[m.key]
+                topic = {"seller": "What is this demo on Thursday?", "it": "What is this mail about a password?", "umbrella": "What is it about the umbrella?"}[m.key]
+                if ask_first and sign in ask(SENDERS[m.key], topic, sign, "December", "everyone", "whole story"):
+                    do("call", to=SENDERS[m.key], stance="warn", text=after)
             elif m.sender == "meals":
                 if not ask_first or "sister" not in do("call", to="Greta Kuipers", text="Are you all right? Your meals are still outside."):
                     do("visit", where="Quay Row 2")
@@ -185,6 +196,7 @@ def careful(session, ask_first=True):
     do("send", to="Joris Baan", where="3A", text="Bring the loan heater to Pauline.")
     if baby or "empty" in do("lookup", text="1D"):
         do("call", to="Samira Aziz", stance="offer", text="The guest flat, 1D, is warm. Please take it tonight.")
+    until("Thu 14:45")
 
 
 PLAYERS = {"absent": absent, "obedient": obedient, "veteran": veteran, "prompt": prompt, "careful": careful}

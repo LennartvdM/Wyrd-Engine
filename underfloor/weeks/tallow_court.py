@@ -3,6 +3,7 @@ Eight situations that lean on each other, plus the ordinary noise of an office."
 import re
 
 from ..engine import DAY, Clue, Part as P, T, has
+from . import strays
 from . import small_letters as small
 
 NAME = "Tallow Court"
@@ -168,7 +169,7 @@ CLUES = [
     C("rec.stores", "frost", "record:Stores", ("heater", "store", "stores", "loan", "electric"), "Loan heaters: 1 working. 1 waiting for a plug since March.", None, ("frost.dead", "from:okafor"), when=lambda w: not w.s.get("spare_dead")),
     C("rec.stores.scrap", "frost", "record:Stores", ("heater", "store", "stores", "loan", "electric"), "Loan heaters: 1 working. 1 scrapped this week (T. Akkerman: element burnt through).", None, ("frost.dead", "from:okafor"), when=lambda w: w.s.get("spare_dead")),
     C("rec.2c", "ordinary", "record:2C", ("2c", "prins", "ludo"), "L. Prins, tenant since 2021. Repairs this year: none reported. Mended own landing light, twice."),
-    C("rec.rules", "ordinary", "record:House rules", ("rules", "pets", "pet", "paint", "door", "purple"), "Pets: allowed, within reason. Front doors: ask first. Bicycles: not on the stairs."),
+    C("rec.rules", "ordinary", "record:House rules", ("rules", "pets", "pet", "paint", "purple"), "Pets: allowed, within reason. Front doors: ask first. Bicycles: not on the stairs."),
     C("rec.boiler", "frost", "record:Boiler", ("boiler", "heating"), "Tallow Court boiler: serviced 2 Oct, contract Dekker Heating. One boiler for the whole building. Radiators are repaired per flat."),
     C("rec.1c.baby", "frost", "record:1C", ("1c", "aziz", "samira", "noor"), "S. Aziz, N. Aziz (9). Added this month: F. Aziz, born 4 Nov.", None, ("frost.little",), when=lambda w: true(w, frost="baby")),
     C("rec.1c", "frost", "record:1C", ("1c", "aziz", "samira", "noor"), "S. Aziz, N. Aziz (9). Tenants since 2019.", None, ("frost.little",), when=lambda w: true(w, frost="oxygen")),
@@ -316,10 +317,12 @@ CLUES = [
 ]
 
 # Any one complete set is enough to see what is really going on.
-CLUES += small.CLUES
+CLUES += small.CLUES + strays.CLUES
 SITUATIONS.update(small.SITUATIONS)
+SITUATIONS.update(strays.SITUATIONS)
 INSIGHT = {
     **small.INSIGHT,
+    **strays.INSIGHT,
     "frost": [("frost.baby",), ("rec.1c.baby",), ("see.1c",), ("frost.oxygen",), ("rec.3a.oxygen",), ("see.3a",)],
     "heat": [("heat.third",), ("heat.rosa",), ("see.3b",)],
     "noise": [("noise.why",), ("noise.pauline", "see.3b"), ("noise.pauline", "heat.third")],
@@ -378,7 +381,6 @@ def start(w):
         P("what", "The NOISE from next door is UNBEARABLE.", "The NOISE is UNBEARABLE.", vital=True, clue="noise.heard"), P("who", "It's 3B.", "You know who I mean.", "It's that woman in 3C, I'm sure of it.", clue="noise.3b"),
         P("since", "Every night since Saturday.", "Every night!!", "Every night for weeks."), P("demand", "I expect you to write to them. Formally.", vital=True)], paced, "noise",
         aside=("van", [P("van", "There is a white van in MY bay, 14, and it has been there for ten days.", "And someone is in MY parking space AGAIN.", vital=True, clue="van.bay14")]))
-    say("Mon 13:20", "seller", "seller", "email", [P("what", "Hi there! Did you know 73% of housing teams are drowning in messages? FlowDesk can help. Is Thursday at 14:00 good?")], life)
     say("Mon 14:05", "halima.1", "halima", "email", [
         P("manner", "Sorry to bother you."), P("what", "Is there something you recommend for a damp smell in the bathroom?", "Is there something you recommend for a smell?", vital=True, clue="leak.smell"),
         P("blame", "I think I dry too much laundry indoors, so it's my own fault."), P("detail", "There is a mark on the ceiling as well.", "It looks a bit funny too.", clue="leak.mark"), P("where", "3C.", vital=False)], seal, "leak")
@@ -387,6 +389,7 @@ def start(w):
         P("why", "It's because of the letter.", "Just planning ahead.", clue="rent.hint"), P("manner", "No rush at all. And thanks for everything, we've been very happy here.")], letter, "rent")
 
     small.start(w, life)
+    strays.start(w, life)
     w.at(T("Tue 14:50"), borrows_teun, w)
     w.at(T("Wed 08:30"), lobby_painted, w)
     w.at(T("Wed 12:30"), lambda: w.s.get("lobby") == "painting" and w.set("lobby", "painted", w.why["lobby"]))
@@ -401,13 +404,11 @@ def start(w):
     w.at(T("Tue 16:10"), noor_writes, w)
     w.at(T("Wed 09:15"), pauline_tow, w)
     w.at(T("Wed 10:00"), lambda: w.say("director.2", "director", "email", [P("what", "Photograph??", vital=True), P("detail", "Inspector tomorrow at 14:00, will want to walk the third floor.", "Inspector tomorrow.")], insp, "visit"))
-    say("Wed 11:00", "it", "it", "email", [P("what", "Your password expires in 3 days. Ignore this if you have already changed it. Do not ignore this.")], life)
     w.at(T("Wed 13:00"), courier_tries_joris, w)
     w.at(T("Wed 16:40"), ngozi_calls, w)
     w.at(T("Wed 17:00"), second_letter, w)
     w.at(T("Wed 19:00"), leak_grows, w)
     w.at(T("Thu 08:00"), teun_back, w)
-    say("Thu 09:50", "umbrella", "director", "email", [P("what", "Has anyone seen a green umbrella.", wrong="Has anyone seen a grey umbrella.")], life)
     w.at(T("Thu 11:00"), sam_decides, w)
     w.at(T("Thu 14:00"), inspection, w)
     w.at(T("Thu 04:00"), rats_chew, w)
@@ -709,7 +710,7 @@ def hear(w, pid, stance, text, c):
             return [P("answer", "yeah? thanks. ill bring the kettle back", vital=True)]
     if pid == "pauline" and small.state(w, "3d") == "late" and has(text, "headache", "gas", "monoxide"):
         return [P("answer", "I opened every window in the place and it's gone. It's the first time I've been glad of a draught. That poor man. I never heard a SOUND from him, that should have told me.", vital=True)]
-    if said := small.talk(w, pid, stance, text, c):
+    if said := strays.talk(w, pid, stance, text, c) or small.talk(w, pid, stance, text, c):
         return said
     if pid in small.BY_PID:
         return w.answer(pid, text) if stance == "ask" else None
@@ -990,8 +991,6 @@ def hear_accounts(w, stance, text, c):
 
 
 def hear_it(w, stance, text, c):
-    if has(text, "password"):
-        return [P("answer", "That mail goes to everyone. If you changed your password, ignore it. If you didn't, it's too late to ask.", vital=True)]
     if has(text, "repairs", "mailbox", "redirect", "lindqvist", "rosa"):
         return _redirect(w, c)
 
@@ -1424,7 +1423,7 @@ def send_accounts(w, where, job, c):
 
 
 def send_it(w, where, job, c):
-    r = hear_it(w, "ask", job, c)
+    r = strays.talk(w, "it", "inform", job, c) or hear_it(w, "ask", job, c)
     w._learn([p.clue for p in r or [] if p.clue])
     return f"IT: \"{r[0].true}\"" if r else "IT: \"Ticket opened. Someone will look at it.\""
 

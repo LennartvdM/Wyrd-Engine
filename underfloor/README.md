@@ -52,6 +52,9 @@ sensible advice over the phone and a dear contractor all help, and all cost time
 "first come first served" is a player who does everything well except ask first; the distance to "careful" is what
 asking was worth.
 
+Three messages look like pure noise: a sales pitch, a password reminder and the director's lost umbrella. Every week exactly one of them
+matters, in the same words, and one question is enough to find out. A desk that skips noise is right twice and wrong once.
+
 ## Not everyone can be helped
 
 On Thursday the heating fails for a night, and there are fewer warm places than people who need one. The

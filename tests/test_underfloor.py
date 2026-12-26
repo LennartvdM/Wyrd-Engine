@@ -14,7 +14,7 @@ from underfloor.fairness import check
 from underfloor.pack import build
 from underfloor.players import PLAYERS, play
 from underfloor.server import Game, servers
-from underfloor.weeks import small_letters, tallow_court as week
+from underfloor.weeks import small_letters, strays, tallow_court as week
 
 SEEDS = range(1, 13)
 CLASSIC = {k: v[0] for k, v in week.TRUTHS.items()}
@@ -56,7 +56,7 @@ def harm(name, seed, d, truths):
 
 
 def small(w):
-    return sum(h["points"] for h in w.harms if h["situation"].startswith("small."))
+    return sum(h["points"] for h in w.harms if h["situation"].startswith(("small.", "stray.")))
 
 
 def best_night(truths):
@@ -84,7 +84,7 @@ def test_looking_first_works_whatever_the_truth(d):
 
 def test_last_weeks_answers_only_work_last_week():
     def before_the_frost(truths):
-        return sum(h["points"] for h in play("veteran", week, 1, truths=truths).world.harms if h["situation"] != "frost" and not h["situation"].startswith("small."))
+        return sum(h["points"] for h in play("veteran", week, 1, truths=truths).world.harms if h["situation"] != "frost" and not h["situation"].startswith(("small.", "stray.")))
     assert before_the_frost(CLASSIC) == 0
     for truths in WEEKS:
         if any(truths[k] != CLASSIC[k] for k in ("van", "cat", "rent")):
@@ -193,7 +193,7 @@ def test_the_desk_door_gives_nothing_away(doors):
     assert over and not crashed
     # field names, not bare words: residents are allowed to say "because"
     fields = ["distortions", "because", "situation", "plain", "seed", "dials", "harm", "trust", "clues", "fairness", "key", "sender"]
-    leaks = [w for w in [f'"{f}"' for f in fields] + ["Traceback"] + [t for x in week.SITUATIONS.values() for t in (x["truth"].values() if isinstance(x["truth"], dict) else ["Serious, until", "Harmless: "] if callable(x["truth"]) else [x["truth"]])] if w in seen]
+    leaks = [w for w in [f'"{f}"' for f in fields] + ["Traceback"] + [t for x in week.SITUATIONS.values() for t in (x["truth"].values() if isinstance(x["truth"], dict) else ["Serious, until", "Harmless", "It matters, until"] if callable(x["truth"]) else [x["truth"]])] if w in seen]
     assert leaks == []
     unknown = [json.loads(ask(desk, "/api/act", b)[1])["error"] for b in odd[1:3]]
     assert all(e.startswith(("No contact details", "The week is over")) for e in unknown)
@@ -581,6 +581,49 @@ def test_a_warm_room_cannot_be_stretched_and_people_say_so():
     assert "Noon today" in ask(s, "Dekker Heating", "When is the part here?")
 
 
+def stray(which, at, seeds=range(1, 40)):
+    seed = next(s for s in seeds if Session(week, s).world.s["stray.which"] == which)
+    s = Session(week, seed, {k: 0 for k in DISTORTIONS})
+    s.world.advance(T(at))
+    return s
+
+
+def test_one_throwaway_message_matters_and_the_words_do_not_say_which():
+    told, which = {}, set()
+    for seed in range(1, 25):
+        w = Session(week, seed, {k: 0 for k in DISTORTIONS}).world
+        which.add(w.s["stray.which"])
+        w.advance(END)
+        assert sorted(w.s["stray." + k] for k in strays.STRAYS) == ["fine", "fine", "late"]
+        for m in w.messages:
+            if m.key in strays.STRAYS:
+                told.setdefault(m.key, set()).add((m.t, m.text))
+    assert which == set(strays.STRAYS) and all(len(x) == 1 for x in told.values()) and len(told) == 3
+
+
+@pytest.mark.parametrize("which,at,steps", [
+    ("seller", "Mon 14:10", [("FlowDesk Solutions", "refuse", "No thank you.", "already said yes"), ("FlowDesk Solutions", "refuse", "No. Cancel it.", "Cancelled")]),
+    ("seller", "Mon 14:10", [("Henrietta Blom", "ask", "Did you agree to something with FlowDesk?", "stop talking"), ("Henrietta Blom", "inform", "Please tell FlowDesk no.", "Consider him told")]),
+    ("it", "Wed 11:10", [("IT Helpdesk", "ask", "Which account is this email about?", "front door's"), ("IT Helpdesk", "ask", "Can you renew it today?", "eleven seconds")]),
+    ("umbrella", "Thu 10:00", [("Henrietta Blom", "ask", "Is it important?", "My mother has it"), ("Henrietta Blom", "warn", "Ring the police now, 112", "getting my coat")]),
+    ("umbrella", "Thu 10:00", [("Joris Baan", "ask", "Have you seen a green umbrella?", "tram shelter"), ("Joris Baan", "inform", "Please bring her to the office", "biscuit")]),
+])
+def test_a_question_and_an_answer_are_enough(which, at, steps):
+    s = stray(which, at)
+    for who, stance, text, reply in steps:
+        assert reply in ask(s, who, text, stance)
+    s.world.advance(END)
+    assert s.world.s["stray." + which] == "mended" and not [h for h in s.world.harms if h["situation"].startswith("stray.")]
+
+
+def test_other_business_does_not_solve_a_stray_by_accident():
+    s = stray("umbrella", "Thu 10:00")
+    ask(s, "Henrietta Blom", "Whose umbrella is it?")
+    ask(s, "Joris Baan", "Please fetch the heater from the lobby and take it to Quay Row 2", "inform")
+    ask(s, "Henrietta Blom", "Joris is busy on Quay Row", "inform")
+    assert s.world.s["stray.umbrella"] == "bad"
+
+
 def saved(s, **more):
     w = s.world
     return {"version": VERSION, "seed": w.seed, "dials": w.dials, "truths": w.truths, "seats": ["desk"], "actions": [asdict(a) for a in w.actions], **more}
@@ -645,3 +688,10 @@ def test_debrief_is_for_the_owner_only():
         for x in (desk, control):
             x.shutdown()
             x.server_close()
+
+
+def test_the_careful_player_handles_every_stray_and_the_register_knows_the_door():
+    assert all(not [h for h in play("careful", week, s).world.harms if h["situation"].startswith("stray.")] for s in range(1, 25))
+    s = stray("it", "Wed 11:10")
+    s.act("desk", "lookup", {"text": "front door"})
+    assert "Thursday 23:59" in s.world.outcomes[-1]["text"]
