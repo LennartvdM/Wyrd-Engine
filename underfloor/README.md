@@ -1,0 +1,43 @@
+# underfloor
+
+A tarball that emulates the everyday human affairs an organisation has to respond to. Whoever sits at
+the desk, a person, an agent or a mixed team, gets a jagged mess of voicemails, emails and half-truths.
+Whoever owns the tarball sees the clean machinery underneath: what is really going on, why each message
+came out the way it did, and what is coming next.
+
+    ./run                         # from the tarball
+    python -m underfloor          # from the repository
+
+Python 3.10 or newer. No other dependencies, no network, no model.
+
+It prints two addresses:
+
+- **The desk**, for the subject. A page for people, and `GET /api` explains the same desk to agents.
+- **The control room**, for you. It needs the token in the printed link and only answers on this machine.
+
+**Never give the tarball to the subject.** The answers are in it. Run it yourself and share the desk's
+address: `--host 0.0.0.0` lets other machines reach the desk (there is no login on it, so use a network
+you trust). An agent running on the same machine with access to its files could read the answers too.
+
+## The control room
+
+| Tab | What it answers |
+| --- | --- |
+| Situations | What is really happening, what it has cost, what follows if nobody acts, and when it could first have been known |
+| Messages | What the desk saw next to what was meant, with every distortion named |
+| Causes | Every event, traceable back to where it began |
+| Decisions | Replay the week without a decision, or with one added |
+| Desk | The subject's own theories next to the truth, promises kept and broken, who trusts them |
+| Dials | How much is left out, misremembered, garbled, late, sent twice, sent to the wrong place |
+
+## Options
+
+    ./run --seed 7 --wickedness 2          # same people, messier telling
+    ./run --seats ana,agent                # two seats at one desk: open /?seat=ana, agents send "seat"
+    ./run --live 2                         # the clock runs by itself, 2 simulated minutes a second
+    ./run --save week.json                 # keep the run; continue it later with --load week.json
+    ./run play careful                     # reference players: absent, obedient, careful
+    ./run fair --wickedness 3              # when each situation could be known, and by what route
+    python -m underfloor pack              # build dist/underfloor-<version>.tar.gz
+
+Harm is a rough count of what the week did to people. Use it to compare runs of the same week, not as a grade.

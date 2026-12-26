@@ -1,0 +1,72 @@
+"""python -m underfloor [serve|play|fair|pack]"""
+import argparse
+import json
+import sys
+import threading
+from pathlib import Path
+
+from .engine import DISTORTIONS, Action, debrief, show
+from .fairness import check
+from .players import PLAYERS, play
+from .weeks import tallow_court
+
+
+def main():
+    p = argparse.ArgumentParser(prog="underfloor", description=__doc__)
+    sub = p.add_subparsers(dest="cmd")
+    s = sub.add_parser("serve", help="open the desk and the control room (default)")
+    s.add_argument("--host", default="127.0.0.1", help="address of the desk; use 0.0.0.0 to let subjects on other machines in")
+    s.add_argument("--port", type=int, default=8700)
+    s.add_argument("--control-port", type=int, default=8701)
+    s.add_argument("--seats", default="desk", help="comma separated, e.g. ana,agent")
+    s.add_argument("--live", type=float, default=0, help="simulated minutes per real second; 0 means time moves only when the desk acts")
+    s.add_argument("--save", help="write the run to this file after every action")
+    s.add_argument("--load", help="continue a saved run")
+    pl = sub.add_parser("play", help="run a reference player and print the debrief")
+    pl.add_argument("player", choices=PLAYERS)
+    f = sub.add_parser("fair", help="when each situation could first be understood, and by what route")
+    for x in (s, pl, f):
+        x.add_argument("--seed", type=int, default=1)
+        x.add_argument("--wickedness", type=float, default=1, help="every distortion dial at once, 0 to 4")
+    k = sub.add_parser("pack", help="build the tarball")
+    k.add_argument("--out", default="dist")
+    argv = sys.argv[1:]
+    if not argv or argv[0].startswith("--") and argv[0] != "--help":
+        argv = ["serve"] + argv
+    a = p.parse_args(argv)
+    dials = {d: a.wickedness for d in DISTORTIONS} if a.cmd != "pack" else None
+
+    if a.cmd == "pack":
+        from .pack import build
+        print(build(Path(a.out)))
+    elif a.cmd == "play":
+        w = play(a.player, tallow_court, a.seed, dials).world
+        d = debrief(w)
+        print(f"{a.player}, seed {a.seed}: harm {d['harm']}, spent {d['spent']}")
+        for r in d["situations"]:
+            print(f"  {r['harm']:>2}  {r['title']:<28} {r['state']}")
+    elif a.cmd == "fair":
+        for sid, r in check(tallow_court, a.seed, dials).items():
+            print(f"{'ok  ' if r['fair'] else 'FAIL'} {sid:<8} knowable {r['from']}, worst moment {r['worst']}, {r['office_hours_left']} office hours between")
+            for step in r["route"]:
+                print(f"        {step}")
+    else:
+        from .server import Game, servers
+        saved = json.loads(Path(a.load).read_text()) if a.load else None
+        seats = saved["seats"] if saved else [x.strip() for x in a.seats.split(",") if x.strip()]
+        game = Game(tallow_court, a.seed, dials, seats, a.live, a.save or a.load)
+        if saved:
+            game.new(saved["seed"], saved["dials"], [Action(**x) for x in saved["actions"]])
+        desk, control, token = servers(game, (a.host, a.port), a.control_port)
+        threading.Thread(target=desk.serve_forever, daemon=True).start()
+        print(f"Desk          http://{a.host}:{a.port}/        give this to the subject (agents: /api)")
+        print(f"Control room  http://127.0.0.1:{a.control_port}/?token={token}")
+        print(f"{show(game.session.world.now)}, seed {game.session.world.seed}. Ctrl-C to stop.", flush=True)
+        try:
+            control.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
+if __name__ == "__main__":
+    main()

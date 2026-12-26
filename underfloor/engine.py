@@ -1,0 +1,510 @@
+"""The engine. Everything that happens is a Fact with its causes; everything the desk sees is a
+Message made from true parts and a list of named distortions. A run is fully determined by
+(week, seed, dials, actions), so replaying, forecasting and forking are all the same operation."""
+import hashlib
+import heapq
+import random
+import re
+from dataclasses import asdict, dataclass
+
+DAY = 1440
+DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+OPEN, CLOSE = 8 * 60 + 30, 17 * 60
+END = 4 * DAY + CLOSE
+
+STANCES = ("ask", "inform", "apologise", "reassure", "promise", "offer", "warn", "refuse")
+PROMISES = ("callback", "visit", "repair", "answer")
+MINUTES = {"call": 10, "write": 5, "send": 5, "visit": 40, "lookup": 5, "file": 0}
+
+# Chance of each distortion at dial 1. Dials multiply these.
+DISTORTIONS = {
+    "left_out": .22, "vague": .35, "misremembered": .25, "garbled": .6, "late": .18,
+    "twice": .12, "wrong_channel": .18, "two_grievances": .6,
+}
+GARBLE = {"radiator": "radio later", "valve": "valley", "3B": "free bee", "heating": "eating",
+          "caretaker": "care taker", "Okafor": "oak afar", "Halima": "Helena", "parcel": "partial",
+          "boiler": "broiler", "daughter": "door to", "freezing": "breezing"}
+
+
+def stream(seed, *labels):
+    """An independent random stream per label: a changed decision never re-rolls anything else."""
+    key = f"{seed}|" + "|".join(map(str, labels))
+    return random.Random(int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], "big"))
+
+
+def T(text):
+    """'Tue 09:05' -> minutes since Monday 00:00."""
+    m = re.fullmatch(r"\s*(mon|tue|wed|thu|fri)[a-z]*\s+(\d{1,2}):(\d\d)\s*", str(text), re.I)
+    if not m or int(m[2]) > 23 or int(m[3]) > 59:
+        raise Refused("Times look like 'Tue 14:30', Mon to Fri.")
+    return [d.lower() for d in DAYS].index(m[1].lower()) * DAY + int(m[2]) * 60 + int(m[3])
+
+
+def show(t):
+    before = "last " if t < 0 else ""
+    return f"{before}{DAYS[t // DAY % 7]} {t % DAY // 60:02d}:{t % 60:02d}"
+
+
+def has(text, *words):
+    """True if any word starts a word in the text."""
+    return any(re.search(r"(?<!\w)" + re.escape(w.lower()), text.lower()) for w in words)
+
+
+def next_open(t):
+    if t % DAY < OPEN:
+        return t - t % DAY + OPEN
+    return t if t % DAY < CLOSE else (t // DAY + 1) * DAY + OPEN
+
+
+class Refused(Exception):
+    """The desk asked for something that cannot be done. The text is shown to the subject,
+    so it must never say more than the subject already knows."""
+
+
+@dataclass
+class Fact:
+    id: str
+    t: int
+    situation: str
+    text: str
+    because: list
+    kind: str = "event"          # root, event, choice, harm, relief
+    label: str = ""
+
+
+@dataclass
+class Part:
+    slot: str                    # what this piece of the message is about: who, where, since, ...
+    true: str
+    vague: str = None
+    wrong: str = None
+    clue: str = None
+    vital: bool = False          # never left out or made wrong
+
+
+@dataclass
+class Clue:
+    id: str
+    situation: str
+    source: str                  # person:<id>, place:<name>, record:<title>
+    words: tuple
+    text: str
+    vague: str = None
+    lead: tuple = ()             # any one of these points here
+    when: object = None          # condition on the world
+    opening: bool = False        # offered to an open question
+    guarded: bool = False        # only told to someone kind, or trusted
+
+
+@dataclass
+class Message:
+    key: str
+    t: int
+    channel: str
+    sender: str
+    from_label: str
+    text: str
+    plain: str
+    situation: str
+    because: list
+    distortions: list
+    clues: list
+    id: str = ""
+
+
+@dataclass
+class Action:
+    t: int
+    seat: str
+    verb: str
+    args: dict
+
+
+@dataclass
+class Promise:
+    to: str
+    what: str
+    by: int
+    made: int
+    because: list
+    status: str = "open"
+
+
+class World:
+    def __init__(self, week, seed=1, dials=None):
+        self.week, self.seed = week, seed
+        self.dials = {k: float((dials or {}).get(k, 1)) for k in DISTORTIONS}
+        self.now, self._n = 0, 0
+        self.queue, self.facts, self.messages, self.outcomes, self.actions = [], [], [], [], []
+        self.s, self.why = {}, {}                    # live variables, and the fact that last set each
+        self.trust = {p: 3 for p in week.PEOPLE}
+        self.known = {p for p, v in week.PEOPLE.items() if v.get("listed", True)}
+        self.learned, self.harms, self.promises, self.cases, self.spent = {}, [], [], [], []
+        self.contacts = []                           # (t, verb, person or place, stance)
+        self.busy = {}
+        self._said = {}
+        week.start(self)
+        self.advance(0)
+
+    # -- time -----------------------------------------------------------------
+    def at(self, t, fn, *args):
+        self._n += 1
+        heapq.heappush(self.queue, (max(int(t), self.now), self._n, fn, args))
+
+    def next_event(self):
+        return self.queue[0][0] if self.queue else END + 1
+
+    def advance(self, t):
+        t = min(t, END)
+        while self.queue and self.queue[0][0] <= t:
+            when, _, fn, args = heapq.heappop(self.queue)
+            self.now = max(self.now, when)
+            fn(*args)
+        self.now = max(self.now, t)
+
+    # -- the clean side ---------------------------------------------------------
+    def fact(self, situation, text, because=(), kind="event", t=None, label=""):
+        because = [because] if isinstance(because, str) else [b for b in because if b]
+        f = Fact(f"F{len(self.facts) + 1}", self.now if t is None else t, situation, text, because, kind, label)
+        self.facts.append(f)
+        return f.id
+
+    def set(self, name, value, because):
+        self.s[name], self.why[name] = value, because
+
+    def harm(self, situation, who, points, text, because):
+        f = self.fact(situation, text, because, "harm")
+        self.harms.append({"t": self.now, "situation": situation, "who": who, "points": points, "fact": f})
+        return f
+
+    def mood(self, person, change):
+        self.trust[person] = max(0, min(5, self.trust[person] + change))
+
+    def spend(self, amount, what):
+        self.spent.append({"t": self.now, "amount": amount, "what": what})
+
+    # -- the jagged side --------------------------------------------------------
+    def _roll(self, r, name):
+        return r.random() < min(.95, DISTORTIONS[name] * self.dials[name])
+
+    def _bend(self, r, parts):
+        out, applied, clues = [], [], []
+        for p in parts:
+            omit, vague, wrong = (self._roll(r, n) for n in ("left_out", "vague", "misremembered"))
+            if omit and not p.vital and len(parts) > 1:
+                applied.append({"name": "left_out", "slot": p.slot, "was": p.true, "became": ""})
+            elif wrong and p.wrong and not p.vital:
+                out.append(p.wrong)
+                applied.append({"name": "misremembered", "slot": p.slot, "was": p.true, "became": p.wrong})
+            elif vague and p.vague:
+                out.append(p.vague)
+                applied.append({"name": "vague", "slot": p.slot, "was": p.true, "became": p.vague})
+                if p.vital and p.clue:
+                    clues.append(p.clue)
+            else:
+                out.append(p.true)
+                if p.clue:
+                    clues.append(p.clue)
+        return " ".join(out), applied, clues
+
+    def say(self, key, sender, channel, parts, because, situation="ordinary", aside=None):
+        """Someone sends the desk something. `aside` is a second, unrelated grievance."""
+        r = stream(self.seed, "message", key)
+        because = [because] if isinstance(because, str) else list(because)
+        parts, applied_first, plain = list(parts), [], " ".join(p.true for p in parts)
+        if aside:
+            about, extra = aside
+            if self._roll(r, "two_grievances"):
+                parts[1:1] = extra
+                plain += " / Separately: " + " ".join(p.true for p in extra)
+                applied_first.append({"name": "two_grievances", "slot": "message", "was": "two messages",
+                                      "became": f"mixed with '{about}'"})
+            else:
+                self.at(self.now + 35, self.say, key + ".second", sender, channel, extra, because, about)
+        text, applied, clues = self._bend(r, parts)
+        applied = applied_first + applied
+        person, delay = self.week.PEOPLE[sender], 0
+        label = person["mail"] if channel in ("email", "text") else person["phone"]
+        if channel == "text":
+            label = person["phone"]
+        if channel == "voicemail" and self._roll(r, "garbled"):
+            for word, heard in GARBLE.items():
+                if word in text and r.random() < .7:
+                    text = text.replace(word, heard)
+                    applied.append({"name": "garbled", "slot": word, "was": word, "became": heard})
+        if channel in ("email", "voicemail") and not person.get("colleague") and self._roll(r, "wrong_channel"):
+            applied.append({"name": "wrong_channel", "slot": "channel", "was": channel, "became": "passed on by Accounts"})
+            text = "Not sure whose this is, came to Accounts. Yours? >> " + text
+            channel, label, delay = "forwarded", f"Accounts, originally from {label}", 25
+        if self._roll(r, "late"):
+            extra = r.randrange(30, 150, 5)
+            delay += extra
+            applied.append({"name": "late", "slot": "time", "was": show(self.now), "became": show(self.now + delay)})
+        m = Message(key, 0, channel, sender, label, text, plain, situation, because, applied, clues)
+        self.at(self.now + delay, self._deliver, m)
+        if self._roll(r, "twice"):
+            again = Message(key + ".again", 0, channel, sender, label, ("" if channel == "forwarded" else "(resending in case you missed this) ") + text, plain,
+                            situation, because, applied + [{"name": "twice", "slot": "message", "was": "one", "became": "two"}], clues)
+            self.at(self.now + delay + r.randrange(90, 300, 5), self._deliver, again)
+
+    def _deliver(self, m):
+        m.t, m.id = self.now, f"m{len(self.messages) + 1}"
+        self.messages.append(m)
+        self.known.add(m.sender)
+        self._learn([f"from:{m.sender}"] + m.clues)
+
+    def _learn(self, clues):
+        for c in clues:
+            self.learned.setdefault(c, self.now)
+
+    # -- what the desk can do -----------------------------------------------------
+    def resolve(self, who):
+        who = str(who).strip()
+        for m in self.messages:
+            if m.id == who:
+                return m.sender
+        low = who.lower()
+        for pid in self.known:
+            p = self.week.PEOPLE[pid]
+            if low in (p["name"].lower(), p["phone"], p["mail"].lower()):
+                return pid
+        near = [pid for pid in sorted(self.known) if low and low in self.week.PEOPLE[pid]["name"].lower().split()]
+        if len(near) == 1:
+            return near[0]
+        raise Refused(f"No contact details for '{who}'.")
+
+    def _place(self, where):
+        for p in self.week.PLACES:
+            if p.lower() == str(where).strip().lower():
+                return p
+        raise Refused(f"'{where}' is not a place you know.")
+
+    def act(self, seat, verb, args):
+        """Start an action now. Its result arrives when it is finished."""
+        if verb not in MINUTES:
+            raise Refused(f"No such action. Available: {', '.join(MINUTES)}, wait.")
+        if self.now >= END:
+            raise Refused("The week is over.")
+        if self.now != next_open(self.now):
+            raise Refused("The desk is closed.")
+        if self.busy.get(seat, 0) > self.now:
+            raise Refused(f"Busy until {show(self.busy[seat])}.")
+        a = {k: str(v).strip()[:2000] if not isinstance(v, list) else [str(x)[:80] for x in v[:50]]
+             for k, v in args.items() if v not in (None, "")}
+        need = {"call": ("to", "text"), "write": ("to", "text"), "send": ("to", "where", "text"),
+                "visit": ("where",), "lookup": ("text",), "file": ("title",)}[verb]
+        for k in need:
+            if not a.get(k):
+                raise Refused(f"'{verb}' needs '{k}'.")
+        run = dict(a)
+        if verb in ("call", "write"):
+            run["to"], run["stance"] = self.resolve(a["to"]), a.get("stance", "ask")
+            if run["stance"] not in STANCES:
+                raise Refused(f"Stance must be one of: {', '.join(STANCES)}.")
+            if run["stance"] == "promise":
+                run["what"], run["by"] = a.get("what", "answer"), T(a.get("by", ""))
+                if run["what"] not in PROMISES:
+                    raise Refused(f"You can promise: {', '.join(PROMISES)}.")
+                if run["by"] <= self.now:
+                    raise Refused("That time has passed.")
+        if verb == "send":
+            run["to"] = self.resolve(a["to"])
+            if run["to"] not in self.week.WORKERS:
+                raise Refused("That isn't someone you can send.")
+        if verb in ("send", "visit"):
+            run["where"] = self._place(a["where"])
+        self.actions.append(Action(self.now, seat, verb, a))
+        if verb == "file":
+            self.cases = [c for c in self.cases if c["title"] != a["title"]]
+            msgs = a.get("messages", [])
+            self.cases.append({"t": self.now, "seat": seat, "title": a["title"], "theory": a.get("text", ""),
+                               "messages": msgs if isinstance(msgs, list) else re.findall(r"m\d+", msgs)})
+            return self.now
+        took = MINUTES[verb]
+        self.busy[seat] = self.now + took
+        self.at(self.now + took, self._finish, seat, verb, run, a)
+        return self.now + took
+
+    def _finish(self, seat, verb, run, shown):
+        text = getattr(self, "_do_" + verb)(run)
+        self.outcomes.append({"t": self.now, "seat": seat, "verb": verb, "args": shown, "text": text})
+
+    def _name(self, pid):
+        return self.week.PEOPLE[pid]["name"]
+
+    def reachable(self, pid, t=None):
+        t = self.now if t is None else t
+        if self.s.get(f"away:{pid}"):
+            return False
+        return any(a * 60 <= t % DAY < b * 60 for a, b in self.week.PEOPLE[pid]["hours"])
+
+    def _tell(self, pid, run, how):
+        c = self.fact("desk", f"The desk {how} {self._name(pid)} ({run['stance']}): \"{run['text']}\"", kind="choice")
+        self.contacts.append((self.now, how, pid, run["stance"]))
+        if run["stance"] == "promise":
+            p = Promise(pid, run["what"], run["by"], self.now, [c])
+            self.promises.append(p)
+            self.at(run["by"], self._due, p)
+        return self.week.hear(self, pid, run["stance"], run["text"], c), c
+
+    def _do_call(self, run):
+        pid = run["to"]
+        if not self.reachable(pid):
+            return "No answer."
+        parts, _ = self._tell(pid, run, "called")
+        self._said[pid] = n = self._said.get(pid, 0) + 1
+        text, _, clues = self._bend(stream(self.seed, "call", pid, n), parts or [Part("reply", "Right. Okay. Thanks for calling.", vital=True)])
+        self._learn(clues)
+        return f"{self._name(pid)}: \"{text}\""
+
+    def _do_write(self, run):
+        pid = run["to"]
+        parts, c = self._tell(pid, run, "wrote to")
+        if parts:
+            self._said[pid] = n = self._said.get(pid, 0) + 1
+            self.at(self.now + self.week.PEOPLE[pid].get("lag", 90), self._reply, pid, n, parts, c)
+        return "Sent."
+
+    def _reply(self, pid, n, parts, because):
+        self.say(f"reply.{pid}.{n}", pid, "email" if self.week.PEOPLE[pid].get("kind") != "stranger" else "text",
+                 parts, because, "reply")
+
+    def _do_send(self, run):
+        c = self.fact("desk", f"The desk sends {self._name(run['to'])} to {run['where']}: \"{run['text']}\"", kind="choice")
+        self.contacts.append((self.now, "sent", run["where"], run["to"]))
+        return self.week.WORKERS[run["to"]](self, run["where"], run["text"], c) or "Arranged."
+
+    def _do_visit(self, run):
+        self.fact("desk", f"The desk goes to look at {run['where']}.", kind="choice")
+        self.contacts.append((self.now, "visited", run["where"], ""))
+        seen = [k for k in self.week.CLUES if k.source == "place:" + run["where"] and (not k.when or k.when(self))]
+        self._learn([k.id for k in seen])
+        self.week.seen(self, run["where"], self.facts[-1].id)
+        return " ".join(k.text for k in seen) or "You have a look round. Nothing that stops you."
+
+    def _do_lookup(self, run):
+        words = [w for w in re.findall(r"[\w@.'-]+", run["text"].lower()) if len(w) > 1]
+        rows = []
+        for k in self.week.CLUES:
+            if k.source.startswith("record:"):
+                score = sum(any(w.startswith(x.lower()) for x in k.words) for w in words)
+                if score:
+                    rows.append((-score, len(rows), k))
+        hits = [k for _, _, k in sorted(rows)[:4]]
+        self._learn([k.id for k in hits])
+        out = [f"[{k.source[7:]}] {k.text}" for k in hits]
+        for k in hits:
+            self.week.found(self, k.id)
+        for pid in sorted(self.known):
+            p = self.week.PEOPLE[pid]
+            if any(w in (p["mail"].lower(), p["phone"]) for w in words):
+                out.append(f"[contact] {p['name']}, {p['role']}, {p['phone']}")
+        return "\n".join(out) or "No results."
+
+    def _due(self, p):
+        place = self.week.PEOPLE[p.to].get("flat")
+        after = [c for c in self.contacts if c[0] > p.made]
+        kept = {"callback": any(c[1] == "called" and c[2] == p.to for c in after),
+                "answer": any(c[1] in ("called", "wrote to") and c[2] == p.to for c in after),
+                "visit": any(c[1] in ("visited", "sent") and c[2] == place for c in after),
+                "repair": self.week.fixed_for(self, p.to)}[p.what]
+        p.status = "kept" if kept else "broken"
+        if kept:
+            self.mood(p.to, 1)
+            self.fact("promises", f"The {p.what} promised to {self._name(p.to)} happened in time.", p.because, "relief")
+        else:
+            self.mood(p.to, -2)
+            f = self.harm("promises", p.to, 1, f"The {p.what} promised to {self._name(p.to)} by {show(p.by)} did not happen.", p.because)
+            self.week.broken(self, p, f)
+
+    # -- answering questions --------------------------------------------------------
+    def answer(self, pid, text):
+        """What a person says when asked: whatever they know that the question touches."""
+        kind = self.trust[pid] >= 4 or has(text, "are you ok", "are you all", "you alright", "sorry", "how are you", "worried",
+                                           "sleep", "staying", "can we help", "can i help", "anything you need", "take care")
+        mine = [k for k in self.week.CLUES if k.source == "person:" + pid and (not k.when or k.when(self))
+                and (kind or not k.guarded)]
+        hits = [k for k in mine if has(text, *k.words)][:2]
+        if not hits and has(text, "what", "how", "why", "anything", "tell", "happen", "wrong", "matter", "going on", "explain", "?"):
+            hits = [k for k in mine if k.opening][:1]
+        if hits:
+            return [Part("answer", k.text, k.vague, clue=k.id, vital=not k.vague) for k in hits]
+        return [Part("answer", self.week.PEOPLE[pid].get("deflect", "I don't know anything about that."), vital=True)]
+
+
+class Session:
+    """A run in progress: the world, the seats at the desk, and the clock policy.
+    step: time moves only when every seat is busy or waiting. live: it follows the wall clock."""
+
+    def __init__(self, week, seed=1, dials=None, seats=("desk",)):
+        self.week, self.seed, self.dials, self.seats = week, seed, dials, tuple(seats)
+        self.world = World(week, seed, dials)
+        self.waiting = {}
+        self.world.advance(OPEN)
+
+    def _wake(self, seat):
+        w = self.world
+        return next_open(max(w.busy.get(seat, 0), self.waiting.get(seat, (0,))[0], w.now))
+
+    def settle(self):
+        w = self.world
+        while w.now < END and all(self._wake(s) > w.now for s in self.seats):
+            before = len(w.messages)
+            w.advance(min([w.next_event()] + [self._wake(s) for s in self.seats]))
+            if len(w.messages) > before:
+                self.waiting = {s: x for s, x in self.waiting.items() if not x[1]}
+        self.waiting = {s: x for s, x in self.waiting.items() if x[0] > w.now}
+
+    def act(self, seat, verb, args, live=False):
+        if seat not in self.seats:
+            raise Refused("No such seat.")
+        if seat in self.waiting and not live:
+            raise Refused("You are waiting.")
+        if verb == "wait":
+            m = args.get("minutes")
+            try:
+                until = END if m in (None, "", "news") else self.world.now + max(1, int(m))
+            except ValueError:
+                raise Refused("'minutes' is a number, or 'news' for the next message.") from None
+            if not live:
+                self.waiting[seat] = (until, m in (None, "", "news"))
+        else:
+            self.world.act(seat, verb, args)
+        if not live:
+            self.settle()
+
+    def replay(self, actions, until=END):
+        s = Session(self.week, self.seed, self.dials, self.seats)
+        w = s.world
+        for a in actions:
+            w.advance(next_open(max(a.t, w.busy.get(a.seat, 0), w.now)))
+            try:
+                w.act(a.seat, a.verb, a.args)
+            except Refused:
+                pass            # in this version of the week it was no longer possible
+        w.advance(until)
+        return s
+
+
+def debrief(w):
+    """The owner's summary: what it cost, per situation, and who is left thinking what."""
+    rows = []
+    for sid, sit in w.week.SITUATIONS.items():
+        mine = [h for h in w.harms if h["situation"] == sid]
+        rows.append({"id": sid, "title": sit["title"], "truth": sit["truth"], "harm": sum(h["points"] for h in mine),
+                     "state": sit["state"](w), "first_harm": show(mine[0]["t"]) if mine else None})
+    return {"harm": sum(h["points"] for h in w.harms), "spent": sum(x["amount"] for x in w.spent),
+            "promises": {k: sum(p.status == k for p in w.promises) for k in ("open", "kept", "broken")},
+            "trust": {w._name(p): v for p, v in w.trust.items() if v != 3}, "situations": rows}
+
+
+def fact_dict(f):
+    return {**asdict(f), "when": f.label or show(f.t)}
+
+
+def message_dict(m, owner=False):
+    d = {"id": m.id, "at": show(m.t), "channel": m.channel, "from": m.from_label, "text": m.text}
+    if owner:
+        d |= {"sender": m.sender, "plain": m.plain, "situation": m.situation, "because": m.because,
+              "distortions": m.distortions, "clues": m.clues, "key": m.key}
+    return d

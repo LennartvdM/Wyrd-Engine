@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Control room</title>
+<style>
+:root{--bg:#0f1720;--panel:#17222e;--ink:#e6edf3;--dim:#93a4b5;--line:#2a3a4a;--a:#6fc3df;--bad:#ff8c6b;--good:#8fd19e;--mark:#f2c14e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif}
+header{display:flex;gap:1.6em;align-items:center;padding:.8em 1.4em;border-bottom:1px solid var(--line);flex-wrap:wrap}h1{font-size:1.05em;margin:0}h2{font-size:1em;margin:0 0 .7em}
+.k{color:var(--dim)}.k b{color:var(--ink);font-size:1.25em;font-variant-numeric:tabular-nums}nav{display:flex;gap:.2em;padding:.6em 1.4em 0;flex-wrap:wrap}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:.4em .9em;cursor:pointer}button[aria-pressed=true]{border-color:var(--a);color:var(--a)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+main{padding:1.2em 1.4em;max-width:1300px}table{border-collapse:collapse;width:100%}th{text-align:left;color:var(--dim);font-weight:500}td,th{padding:.5em .8em .5em 0;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+.wrap{overflow-x:auto}th{overflow-wrap:normal}.bad{color:var(--bad)}.good{color:var(--good)}.dim{color:var(--dim)}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:1em}.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.9em;margin-bottom:1em}
+.tag{display:inline-block;border:1px solid var(--mark);color:var(--mark);border-radius:4px;padding:0 .4em;font-size:.85em;margin-right:.4em}.dist{margin-top:.3em;font-size:.93em}.dist s{color:var(--dim)}
+.fact{padding:.35em 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:8.5em 1fr;gap:.8em}.link{background:none;border:0;padding:0;color:var(--a);text-align:left}
+.chain{border-left:2px solid var(--a);margin-left:.4em;padding-left:1em}input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:.35em .5em;max-width:100%}.row{display:flex;gap:.6em;flex-wrap:wrap;align-items:end;margin-bottom:.8em}.row label{display:grid;gap:.2em;color:var(--dim);font-size:.9em}
+</style>
+<header><h1>Control room</h1><span class="k">clock <b id="clock"></b></span><span class="k">harm so far <b id="harm"></b></span><span class="k">if nobody acts again <b id="coming"></b></span><span class="k">spent <b id="spent"></b></span><span class="k">seed <b id="seed"></b></span></header>
+<nav id="nav"></nav><main id="main"></main>
+<script>
+const token=new URLSearchParams(location.search).get("token")||"",$=i=>document.getElementById(i);let S,F,tab="Situations",trace=null,drop=new Set(),W=null,sig="";
+const el=(t,c,...x)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...x.filter(y=>y!=null).map(y=>y instanceof Node?y:String(y)));return e};
+const api=async(p,b)=>{const r=await fetch(p,{method:b?"POST":"GET",headers:{"X-Owner":token},body:b?JSON.stringify(b):undefined});const j=await r.json();if(j.error)throw Error(j.error);return j};
+const table=(h,rows)=>el("div","wrap",el("table","",el("tr","",...h.map(x=>el("th","",x))),...rows.map(r=>el("tr","",...r.map(c=>c instanceof Node&&c.tagName=="TD"?c:el("td","",c))))));
+const args=a=>Object.entries(a).map(([k,v])=>`${k}: ${v}`).join(" · ");
+const factOf=id=>S.facts.find(f=>f.id==id)||(F&&F.facts.find(f=>f.id==id));
+const kind=f=>f.kind=="harm"?"bad":f.kind=="relief"?"good":f.kind=="choice"?"":"";
+function chain(id,done=new Set()){const f=factOf(id);if(!f||done.has(id))return null;done.add(id);const d=el("div","",el("div",kind(f),el("span","dim",f.when+"  "),f.text));const ups=f.because.map(b=>chain(b,done)).filter(Boolean);if(ups.length)d.append(el("div","chain",el("div","dim","because"),...ups));return d}
+function why(ids){const b=el("button","link","why?");b.onclick=()=>{trace=ids;tab="Causes";draw()};return b}
+const views={
+Situations(){const r=S.debrief.situations.map((s,i)=>{const f=S.fairness[s.id],n=F.debrief.situations[i];return[el("td","",el("b","",s.title),el("div","dim",s.truth)),s.state,el("td",s.harm?"bad":"good",s.harm),el("td",n.harm>s.harm?"bad":"dim",n.harm+(n.state!=s.state?", "+n.state:"")),el("td",f.fair?"":"bad",f.from||"never",el("div","dim",f.route.join(" → "))),S.clues[s.id]||"not yet"]});
+ return[table(["Situation, and what is really going on","Now","Harm","If nobody acts again","Could be known from","Desk has the clues since"],r)]},
+Messages(){return[...S.messages].reverse().map(m=>el("div","box",el("div","dim",`${m.id}  ${m.at}  ${m.channel}  ${m.from}  `,why(m.because)),el("div","two",el("div","",el("h2","","The desk sees"),m.text),el("div","",el("h2","","What was meant"),m.plain)),...m.distortions.map(d=>el("div","dist",el("span","tag",d.name.replaceAll("_"," ")),el("s","",d.was)," ",d.became))))},
+Causes(){const out=[];if(trace){const c=el("button","","Show everything");c.onclick=()=>{trace=null;draw()};return[el("div","box",el("h2","","Traced back to where it began"),...trace.map(t=>chain(t)).filter(Boolean)),c]}
+ const row=f=>{const b=el("button","link "+kind(f),f.text);b.onclick=()=>{trace=[f.id];draw()};return el("div","fact",el("span","dim",f.when),b)};
+ return[el("div","two",el("div","",el("h2","","What has happened"),...[...S.facts].reverse().map(row)),el("div","",el("h2","","What will happen if nobody acts again"),...(F.facts.length?F.facts.map(row):[el("p","dim","Nothing more.")])))]},
+Decisions(){const go=el("button","","Replay the week without the ticked ones");go.onclick=()=>what({drop:[...drop]});
+ const rows=S.actions.map(a=>{const c=el("input");c.type="checkbox";c.checked=drop.has(a.n);c.setAttribute("aria-label","leave out");c.onchange=()=>c.checked?drop.add(a.n):drop.delete(a.n);return[c,a.at,a.seat,a.verb,args(a.args)]});
+ const f=el("form","row"),inp=(n,o,v)=>{const i=o?el("select"):el("input");if(o)o.forEach(x=>i.append(new Option(x,x)));i.name=n;if(v)i.value=v;return el("label","",n,i)};
+ f.append(inp("at",null,"Mon 09:00"),inp("verb",S.verbs.filter(v=>v!="file")),inp("to",["",...S.people]),inp("where",["",...S.places]),inp("stance",["ask",...S.stances.filter(x=>x!="ask")]),inp("text"),el("button","","Replay with this added"));
+ f.onsubmit=e=>{e.preventDefault();const a={};new FormData(f).forEach((v,k)=>{if(v)a[k]=v});if(!["call","write"].includes(a.verb))delete a.stance;if(["call","write","lookup"].includes(a.verb))delete a.where;if(["visit","lookup"].includes(a.verb))delete a.to;what({drop:[...drop],add:a})};
+ const out=[el("div","box",el("h2","","What if the desk had also"),f),el("div","",el("h2","","What the desk decided"),rows.length?table(["Leave out","When","Seat","Did",""],rows):el("p","dim","Nothing yet."),rows.length?go:null)];
+ if(W)out.unshift(el("div","box",el("h2","","The week replayed to Friday"),W.error?el("p","bad",W.error):el("div","",el("p","","Harm "+W.was.harm+" → ",el("b",W.then.harm<W.was.harm?"good":W.then.harm>W.was.harm?"bad":"",W.then.harm)),W.result?el("p","","It would have got: "+W.result):null,W.skipped?el("p","dim",W.skipped+" later action(s) were no longer possible."):null,el("div","two",el("div","",el("h2","","No longer happens"),...W.gone.map(x=>el("div",kind(x),x.when+"  "+x.text))),el("div","",el("h2","","Happens instead"),...W.new.map(x=>el("div",kind(x),x.when+"  "+x.text)))))));
+ return out},
+Desk(){return[el("div","two",el("div","box",el("h2","","The desk's own theories, next to the truth"),...(S.cases.length?S.cases.map(c=>{const sit=[...new Set(c.messages.map(i=>(S.messages.find(m=>m.id==i)||{}).situation).filter(Boolean))];return el("div","dist",el("b","",c.title),`  ${c.messages.join(", ")}`,el("div","",c.theory),el("div","dim","These messages really belong to: "+(sit.map(x=>(S.debrief.situations.find(s=>s.id==x)||{title:x}).title).join("; ")||"nothing filed")))}):[el("p","dim","No notes yet.")])),
+ el("div","box",el("h2","","Promises"),...(S.promises.length?S.promises.map(p=>el("div",p.status=="broken"?"bad":p.status=="kept"?"good":"",`${p.what} to ${p.to} by ${p.by}: ${p.status}`)):[el("p","dim","None made.")]),el("h2","","Trust, where it moved (3 is neutral, 5 is best)"),...Object.entries(S.debrief.trust).map(([k,v])=>el("div",v<3?"bad":"good",`${k}: ${v}`)))),
+ el("h2","","What each action returned"),table(["When","Seat","Did","Result"],[...S.outcomes].reverse().map(o=>[o.at,o.seat,[o.verb,o.to,o.where,o.stance,o.text].filter(Boolean).join(" · "),o.result]))]},
+Dials(){const f=el("form");const seed=el("input");seed.name="seed";seed.type="number";seed.value=S.seed;f.append(el("div","row",el("label","","seed",seed)));
+ for(const k in S.dials){const i=el("input"),v=el("span","",S.dials[k]);i.type="range";i.min=0;i.max=4;i.step=.25;i.value=S.dials[k];i.name=k;i.oninput=()=>v.textContent=i.value;f.append(el("div","row",el("label","",k.replaceAll("_"," "),i),v))}
+ f.append(el("button","","Start a new week with these"));f.onsubmit=async e=>{e.preventDefault();if(!confirm("This ends the current week and wipes the desk."))return;const d={};new FormData(f).forEach((v,k)=>{if(k!="seed")d[k]=+v});await api("/api/new",{seed:+seed.value,dials:d});W=null;drop.clear();trace=null;sig="";tab="Situations";load()};
+ return[el("div","box",el("h2","","How jagged the desk's view is"),el("p","dim","0 is plain speech, 1 is normal, 4 is close to hopeless. The events underneath stay the same."),f)]}};
+async function what(b){try{W=await api("/api/whatif",b)}catch(e){W={error:e.message}}draw();scrollTo(0,0)}
+function draw(){$("clock").textContent=S.clock;$("harm").textContent=S.debrief.harm;$("coming").textContent=F.debrief.harm;$("spent").textContent=S.debrief.spent;$("seed").textContent=S.seed;
+ $("nav").replaceChildren(...Object.keys(views).map(k=>{const b=el("button","",k);b.setAttribute("aria-pressed",k==tab);b.onclick=()=>{tab=k;draw()};return b}));$("main").replaceChildren(...views[tab]().filter(Boolean))}
+async function load(){try{const s=await api("/api/state"),n=s.clock+"|"+s.actions.length+"|"+s.seed+"|"+s.outcomes.length;if(n==sig)return;const f=await api("/api/forecast");S=s;F=f;if(sig&&["Decisions","Dials"].includes(tab)){sig=n;return}sig=n;draw()}catch(e){$("main").textContent=e.message}}
+load();setInterval(load,3000);
+</script></html>
