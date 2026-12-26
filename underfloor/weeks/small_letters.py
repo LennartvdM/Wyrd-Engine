@@ -1,6 +1,7 @@
 """Ten small letters in the middle of the week. Each has a harmless and a serious version, and the letter is
 word for word the same in both. The seed decides which are serious: always five of the eight repairs and one of
-the two calls for company. There is one technician. The letters never say which is which, only asking or looking does."""
+the two calls for company. There is one technician. The letters never say which is which, only asking or looking does. Nor does the tone:
+each can arrive calm or angry, and half of the serious ones and half of the harmless ones are angry, every week."""
 from ..engine import DAY, Clue, Part as P, T, has, stream
 
 # flat, who writes, when, when it goes wrong, how bad. `stop` is sensible advice that holds things until somebody comes.
@@ -14,7 +15,7 @@ SMALL = {
                harm="The fuse box in 1B burns out in the evening. Dagmar Holt breathes in the smoke.", after="There's been a small fire. I'm at the hospital, they say it's only smoke. It did tick, I did say.",
                done="1B fuse box was cooking. new breaker in. another day and thats a fire", nothing="1B its a clock", thanks="Not a tick out of it. I miss it a bit."),
     "4d": dict(flat="4D", pid="bos", sent="Tue 13:05", due="Wed 15:00", points=2, title="The tap in 4D",
-               letter=[P("what", "My kitchen tap DRIPS and I am on video calls ALL DAY. This is my LIVELIHOOD.", vital=True), P("demand", "I want someone here within the HOUR.", vital=True)],
+               letter=[P("what", "Hi, the kitchen tap drips a bit. Whenever suits, I work from home anyway.", vital=True), P("who", "Astrid Bos, 4D.")],
                vague="It is DRIPPING. How many ways can one drip.",
                bad="It drips behind the cupboard as well now. The socket back there has gone green.", fine="It drips. Into the sink. Every four seconds, I've timed it, and so have my clients.",
                see_bad="The tap drips into the sink, and also down the wall behind the cupboard, onto a socket that has gone green.", see_fine="A tap drips into a sink. It is quite a good sink.",
@@ -130,6 +131,20 @@ REGISTER = {"holt": "D. Holt, tenant since 1996. Repairs this year: none reporte
             "wilk": "T. Wilk, tenant since June. Repairs this year: none reported.", "lindgren": "B. Lindgren, tenant since 2008. Permission to teach piano until 20:00.", "menon": "R. and S. Menon, tenants since 2022. Two children.", "bos": "A. Bos, tenant since 2020. Repairs this year: seven reported, seven done.",
             "kuipers": "G. Kuipers, tenant since 1988. Lives alone. Next of kin: a sister.", "dennis": "J. and D. Brandt, tenants since 2001.", "lotte": "L. Vermeer, tenant since 2023. Former joint tenant removed from the lease in August."}
 
+# the same letters on a bad day
+ANGRY = {
+    "1b": [P("what", "My fuse box is TICKING. If this is one of your new METERS I want it OUT.", vital=True), P("where", "Holt, 1B.")],
+    "4d": [P("what", "My kitchen tap DRIPS and I am on video calls ALL DAY. This is my LIVELIHOOD.", vital=True), P("demand", "I want someone here within the HOUR.", vital=True)],
+    "2d": [P("what", "Cor says I must write it in capitals. OUR FRONT DOOR STICKS AND WE WANT IT SEEN TO.", vital=True), P("who", "Iris van Rooij, 2D, and Cor.")],
+    "2q": [P("what", "Meals service. THIRD time nobody answers at Quay Row 2, Mrs. Kuipers! We leave the tray on the step and we BILL you for it!", vital=True)],
+    "4b": [P("what", "The window in the twins' room does NOT shut. I have asked NICELY. How hard can a WINDOW be.", vital=True), P("where", "Ravi Menon, 4B.")],
+    "4a": [P("what", "The light on the top stairs is FLICKERING and it is driving me up the WALL. One cannot teach piano in a DISCO. Bea Lindgren, 4A.", vital=True)],
+    "3d": [P("what", "Kitchen fan BROKEN. I pay rent for fan also.", vital=True), P("where", "T. Wilk, 3D.")],
+    "2b": [P("what", "OK so the shower in 2B is being REALLY weird and there's FOUR of us and we are NOT happy!! Femi", vital=True)],
+    "5q": [P("what", "I want a DIFFERENT LOCK and I want to know who PAYS for it. This week!! Lotte Vermeer, Quay Row 5.", vital=True)],
+    "4q": [P("what", "That lift-up chair of my wife's. Is it YOURS or is it MINE? Can NOBODY give a straight answer? Dennis Brandt, Quay Row 4.", vital=True)],
+}
+
 CLUES, SITUATIONS, INSIGHT = [], {}, {}
 for _k, _e in SMALL.items():
     _lead = (f"from:{_e.get('sender', _e['pid'])}",)
@@ -147,8 +162,11 @@ for _k, _e in SMALL.items():
 def start(w, root):
     repairs, others = [k for k, e in SMALL.items() if "kind" not in e], [k for k, e in SMALL.items() if "kind" in e]
     bad = set(stream(w.seed, "small", "repairs").sample(repairs, 5) + stream(w.seed, "small", "others").sample(others, 1))
+    tone = stream(w.seed, "small", "tone")
+    angry = set(tone.sample(sorted(bad), 3) + tone.sample(sorted(set(SMALL) - bad), 2))
     for k, e in SMALL.items():
         v = "bad" if k in bad else "fine"
+        w.set("small.tone." + k, "angry" if k in angry else "calm", root)
         w.set("small." + k, v, root)
         w.set("small.was." + k, v, root)
         if k == "2q" and v == "bad":
@@ -161,7 +179,7 @@ def start(w, root):
 def _send(w, k, e, root):
     f = w.fact("small." + k, ("It is serious. " + e["see_bad"]) if state(w, k) == "bad" else ("There is nothing much wrong. " + e["see_fine"]), root)
     w.set("small.sent." + k, True, f)
-    w.say("small." + k, e.get("sender", e["pid"]), "email", e["letter"], f, "small." + k)
+    w.say("small." + k, e.get("sender", e["pid"]), "email", ANGRY[k] if w.s["small.tone." + k] == "angry" else e["letter"], f, "small." + k)
 
 
 def _due(w, k, e):

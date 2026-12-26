@@ -42,6 +42,7 @@ thirty-two different weeks.
 
 On Tuesday and Wednesday ten small letters come in: a ticking fuse box, a door that sticks, a tray left on a step.
 Each has a harmless and a serious version with exactly the same words, and the seed picks which six are serious.
+Half of them arrive angry and half calm, whether serious or not, so tone is no guide.
 There is one technician, who does one job at a time, and the director has plans for him too. Asking, going to look,
 sensible advice over the phone and a dear contractor all help, and all cost time or money. In the control room,
 "first come first served" is a player who does everything well except ask first; the distance to "careful" is what

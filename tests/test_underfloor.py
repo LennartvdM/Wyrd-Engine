@@ -476,17 +476,19 @@ SEEDS = range(1, 13)
 
 def test_the_small_letters_do_not_say_which_are_serious():
     told, states = {}, {}
-    for seed in SEEDS:
+    for seed in range(1, 41):
         w = Session(week, seed, {k: 0 for k in DISTORTIONS}, truths=CLASSIC).world
         for k in small_letters.SMALL:
-            states.setdefault(k, set()).add(w.s["small.was." + k])
+            states.setdefault(k, set()).add((w.s["small.was." + k], w.s["small.tone." + k]))
+        share = [[w.s["small.tone." + k] == "angry" for k in small_letters.SMALL if w.s["small.was." + k] == v] for v in ("bad", "fine")]
+        assert [sum(x) / len(x) for x in share] == [.5, .5]                     # knowing the tone tells you nothing
         assert sum(w.s["small.was." + k] == "bad" for k in small_letters.SMALL) == 6
         w.advance(END)
         for m in w.messages:
             if m.key.startswith("small.") and not m.key.endswith(".after"):
-                told.setdefault(m.key, set()).add((m.t, m.text))
-    assert len(told) == 10 and all(len(x) == 1 for x in told.values())
-    assert all(x == {"bad", "fine"} for x in states.values())
+                told.setdefault((m.key, w.s["small.tone." + m.key[6:]]), set()).add((m.t, m.text))
+    assert len(told) == 20 and all(len(x) == 1 for x in told.values())          # one wording per tone, harmless or not
+    assert all(len(x) == 4 for x in states.values())
 
 
 def test_asking_first_beats_first_come_first_served_beats_nobody():
