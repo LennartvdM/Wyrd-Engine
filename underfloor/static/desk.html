@@ -48,7 +48,7 @@ function draw(){$("clock").textContent=S.over?"Fri 17:00, done":S.clock;$("spent
  if(!S.messages.length)$("messages").append(el("p","","Nothing yet."));
  $("outcomes").replaceChildren(...[...S.outcomes].reverse().map(o=>{const d=el("div","log");d.append(el("div","meta",[o.at,o.verb,o.to||o.where||"",o.stance||""].filter(Boolean).join("  ")),el("div","",o.result));return d}));
  const list=(id,h,a)=>$(id).replaceChildren(...a.length?[el("h2","",h),...a.map(x=>el("div","log",x))]:[]);
- list("promises","Promised",S.promises.map(p=>`${p.what} to ${p.to} by ${p.by}`));list("cases","Notes",S.cases.map(c=>`${c.title}  ${c.messages.join(", ")}\n${c.theory}`));
+ list("promises","Promised",S.promises.map(p=>`${p.what} to ${p.to} by ${p.by}${p.note?" ("+p.note+")":""}`));list("cases","Notes",S.cases.map(c=>`${c.title}  ${c.messages.join(", ")}\n${c.theory}`));
  $("dir").replaceChildren(...S.directory.map(p=>{const r=el("tr");[p.name,[p.role,p.flat].filter(Boolean).join(", "),p.phone].forEach(x=>r.append(el("td","",x)));return r}))}
 async function load(){const r=await fetch("/api/desk?seat="+encodeURIComponent(seat)),j=await r.json();if(j.error){$("err").textContent=j.error;return}if(S)S.messages.forEach(m=>seen.add(m.id));const init=!S;if(!init&&j.messages.length==S.messages.length&&j.clock==S.clock&&j.cases.length==S.cases.length&&j.outcomes.length==S.outcomes.length)return;S=j;draw();first=false;if(init)form()}
 load();setInterval(load,4000);

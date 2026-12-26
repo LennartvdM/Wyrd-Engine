@@ -25,7 +25,7 @@ HELP = {
         "visit": "where. 40 minutes. You go and look.",
         "lookup": "text. 5 minutes. Searches the records.",
         "file": "title, messages (list of ids), text (your theory). Free. Your own notes on what belongs together.",
-        "wait": "minutes, or 'news' to wait for the next message.",
+        "wait": "minutes, or 'news' to wait for the next message, or the next morning if nothing comes.",
     },
     "stances": STANCES, "promises": "stance promise also needs what (" + ", ".join(PROMISES) + ") and by ('Tue 14:00').",
     "to": "a name, phone number, email address, or the id of a message to answer its sender.",
@@ -76,7 +76,7 @@ class Game:
             "directory": [{"name": p["name"], "role": p["role"], "flat": p.get("flat"), "phone": p["phone"]}
                           for k, p in people.items() if k in w.known and p.get("kind") != "stranger"],
             "jobs": [people[k]["name"] for k in self.week.WORKERS], "places": self.week.PLACES,
-            "promises": [{"to": people[p.to]["name"], "what": p.what, "by": show(p.by)} for p in w.promises],
+            "promises": [{"to": people[p.to]["name"], "what": p.what, "by": show(p.by), "note": "done" if w.promise_done(p) else "time has passed" if w.now >= p.by else ""} for p in w.promises],
             "cases": w.cases, "spent": sum(x["amount"] for x in w.spent),
         }
 

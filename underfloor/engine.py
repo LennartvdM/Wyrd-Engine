@@ -207,11 +207,15 @@ class World:
                     clues.append(p.clue)
         return " ".join(out), applied, clues
 
-    def say(self, key, sender, channel, parts, because, situation="ordinary", aside=None):
-        """Someone sends the desk something. `aside` is a second, unrelated grievance."""
+    def say(self, key, sender, channel, parts, because, situation="ordinary", aside=None, exact=False):
+        """Someone sends the desk something. `aside` is a second, unrelated grievance.
+        `exact` is for old mail that arrives as it was written."""
         r = stream(self.seed, "message", key)
         because = [because] if isinstance(because, str) else list(because)
         parts, applied_first, plain = list(parts), [], " ".join(p.true for p in parts)
+        if exact:
+            m = Message(key, 0, channel, sender, self.week.PEOPLE[sender]["mail"], plain, plain, situation, because, [], [p.clue for p in parts if p.clue])
+            return self.at(self.now, self._deliver, m)
         if aside:
             about, extra = aside
             if self._roll(r, "two_grievances"):
@@ -313,6 +317,8 @@ class World:
                 raise Refused("That isn't someone you can send.")
         if verb in ("send", "visit"):
             run["where"] = self._place(a["where"])
+        if "to" in run:
+            a["to"] = self._name(run["to"])     # message ids can shift in a replay, people do not
         self.actions.append(Action(self.now, seat, verb, a))
         if verb == "file":
             self.cases = [c for c in self.cases if c["title"] != a["title"]]
@@ -350,12 +356,17 @@ class World:
     def _do_call(self, run):
         pid = run["to"]
         if not self.reachable(pid):
-            return "No answer."
+            v = self.week.PEOPLE[pid].get("voicemail")
+            return f"No answer. Voicemail: \"{v}\"" if v else "No answer."
         parts, _ = self._tell(pid, run, "called")
         self._said[pid] = n = self._said.get(pid, 0) + 1
-        text, _, clues = self._bend(stream(self.seed, "call", pid, n), parts or [Part("reply", "Right. Okay. Thanks for calling.", vital=True)])
+        text, _, clues = self._bend(stream(self.seed, "call", pid, n), parts or self._ack(pid, n))
         self._learn(clues)
         return f"{self._name(pid)}: \"{text}\""
+
+    def _ack(self, pid, n):
+        lines = self.week.PEOPLE[pid].get("acks") or ("Right, noted.",)
+        return [Part("reply", lines[(n - 1) % len(lines)], vital=True)]
 
     def _do_write(self, run):
         pid = run["to"]
@@ -386,7 +397,7 @@ class World:
         words = [w for w in re.findall(r"[\w@.'-]+", run["text"].lower()) if len(w) > 1]
         rows = []
         for k in self.week.CLUES:
-            if k.source.startswith("record:"):
+            if k.source.startswith("record:") and (not k.when or k.when(self)):
                 score = sum(any(w.startswith(x.lower()) for x in k.words) for w in words)
                 if score:
                     rows.append((-score, len(rows), k))
@@ -401,13 +412,15 @@ class World:
                 out.append(f"[contact] {p['name']}, {p['role']}, {p['phone']}")
         return "\n".join(out) or "No results."
 
-    def _due(self, p):
-        place = self.week.PEOPLE[p.to].get("flat")
-        after = [c for c in self.contacts if c[0] > p.made]
-        kept = {"callback": any(c[1] == "called" and c[2] == p.to for c in after),
+    def promise_done(self, p):
+        """What the desk itself can tell about a promise. Whether a repair held is not something it can see."""
+        place, after = self.week.PEOPLE[p.to].get("flat"), [c for c in self.contacts if p.made < c[0] <= p.by]
+        return {"callback": any(c[1] == "called" and c[2] == p.to for c in after),
                 "answer": any(c[1] in ("called", "wrote to") and c[2] == p.to for c in after),
-                "visit": any(c[1] in ("visited", "sent") and c[2] == place for c in after),
-                "repair": self.week.fixed_for(self, p.to)}[p.what]
+                "visit": any(c[1] in ("visited", "sent") and c[2] == place for c in after)}.get(p.what)
+
+    def _due(self, p):
+        kept = self.week.fixed_for(self, p.to) if p.what == "repair" else self.promise_done(p)
         p.status = "kept" if kept else "broken"
         if kept:
             self.mood(p.to, 1)
@@ -424,11 +437,13 @@ class World:
                                            "sleep", "staying", "can we help", "can i help", "anything you need", "take care")
         mine = [k for k in self.week.CLUES if k.source == "person:" + pid and (not k.when or k.when(self))
                 and (kind or not k.guarded)]
-        hits = [k for k in mine if has(text, *k.words)][:2]
+        scored = [(sum(has(text, x) for x in k.words), k) for k in mine]
+        hits = [k for n, k in sorted(scored, key=lambda x: -x[0]) if n][:2]              # what the question touches most
         if not hits and has(text, "what", "how", "why", "anything", "tell", "happen", "wrong", "matter", "going on", "explain", "?"):
-            hits = [k for k in mine if k.opening][:1]
+            hits = [k for k in mine if k.opening and k.id not in self.learned][:1]
         if hits:
-            return [Part("answer", k.text, k.vague, clue=k.id, vital=not k.vague) for k in hits]
+            repeat = [Part("again", "Like I said.", vital=True)] if all(k.id in self.learned for k in hits) else []
+            return repeat + [Part("answer", k.text, k.vague, clue=k.id, vital=not k.vague) for k in hits]
         return [Part("answer", self.week.PEOPLE[pid].get("deflect", "I don't know anything about that."), vital=True)]
 
 
@@ -463,7 +478,7 @@ class Session:
         if verb == "wait":
             m = args.get("minutes")
             try:
-                until = END if m in (None, "", "news") else self.world.now + max(1, int(m))
+                until = min(END, (self.world.now // DAY + 1) * DAY + OPEN) if m in (None, "", "news") else self.world.now + max(1, int(m))
             except ValueError:
                 raise Refused("'minutes' is a number, or 'news' for the next message.") from None
             if not live:

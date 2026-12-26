@@ -150,3 +150,53 @@ def test_tarball_is_repeatable_and_complete(tmp_path):
     names = tarfile.open(a).getnames()
     for need in ("/run", "/README.md", "/underfloor/engine.py", "/underfloor/static/desk.html", "/underfloor/weeks/tallow_court.py"):
         assert any(n.endswith(need) for n in names), need
+
+
+# ---- things the first playtest found broken
+def ask(s, who, text, stance="ask"):
+    s.act("desk", "call", {"to": who, "text": text, "stance": stance})
+    return s.world.outcomes[-1]["text"]
+
+
+def test_telling_him_to_unplug_the_fire_is_not_a_complaint():
+    s = Session(week, 1)
+    s.act("desk", "wait", {"minutes": 15})
+    assert "unplug" in ask(s, "Emeka Okafor", "Please switch that electric fire off, it is dangerous", "warn")
+    assert not s.world.s.get("okafor_warned")
+    s.world.advance(END)
+    assert not s.world.s.get("tripped")
+    s = Session(week, 1)
+    ask(s, "Emeka Okafor", "Neighbours complain about noise at night", "warn")
+    assert s.world.s["okafor_warned"]
+
+
+def test_people_and_records_notice_that_things_were_fixed():
+    s = play("careful", week, 2)
+    s = Session(week, 2, s.dials).replay(s.world.actions, 2 * 1440 + 600)
+    assert "warm" in ask(s, "Emeka Okafor", "Is the radiator warm now?")
+    assert "Quiet" in ask(s, "Pauline Dreesen", "How is the noise at night?")
+    assert "square" in ask(s, "Yusuf Demir", "Is the notice for 2A stopped?")
+    assert "dry" in ask(s, "Halima Said", "How is the ceiling?")
+    s.act("desk", "lookup", {"text": "2A 1D 3B"})
+    text = s.world.outcomes[-1]["text"]
+    assert "up to date" in text and "Occupied" in text and "valve replaced" in text and "outstanding" not in text
+
+
+def test_nobody_mentions_a_parcel_before_there_is_one():
+    s = Session(week, 1)
+    assert "ordered" not in ask(s, "Halima Said", "Someone is coming to look at your ceiling, a man called Teun", "warn")
+
+
+def test_the_backlog_arrives_once_and_in_order():
+    for seed in SEEDS:
+        old = [m for m in play("careful", week, seed).world.messages if m.key.startswith("backlog")]
+        assert len(old) == 11 and not any(m.distortions for m in old)
+        assert "2 Oct" in old[0].text
+
+
+def test_a_reply_to_a_message_reaches_the_same_person_in_a_replay():
+    s = Session(week, 1)
+    s.act("desk", "wait", {"minutes": 90})
+    m = next(m for m in s.world.messages if m.sender == "winkel")
+    s.act("desk", "write", {"to": m.id, "text": "What do you hear?"})
+    assert s.world.actions[0].args["to"] == "Gert Winkel"
