@@ -17,3 +17,16 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 `fairness.py`, `players.py`, `server.py`, `static/`, `pack.py`.
 
 ## Backlog
+1. Read what the first agent playtest (seed 5) found and fix what felt broken rather than hard.
+2. Replies are matched on keywords. Collect real questions from playtests and find where people answer beside the point.
+3. The week always has the same truths, so a subject can only be tested once. Vary them: which valve, whose van, whether the courier is real.
+   A week where the courier is genuine and suspicion does harm would stop "distrust everyone" from being a winning strategy.
+4. The careful player reaches zero harm. Real weeks force a choice; add situations that compete for the same hours.
+5. A printable debrief for after the week, to argue over.
+6. A second organisation, to prove the engine is not a housing association.
+
+## Known limits
+- `fair` assumes the desk asks the right person a sensible question. It proves a route exists, not that it is easy to see.
+- `fair` looks at the untouched week. A desk's own decisions can close routes.
+- Harm points are the author's judgement.
+- The desk has no login, and an agent with file access on the same machine could read the answers.
