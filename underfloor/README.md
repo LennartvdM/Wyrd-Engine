@@ -30,6 +30,10 @@ you trust). An agent running on the same machine with access to its files could 
 | Desk | The subject's own theories next to the truth, promises kept and broken, who trusts them |
 | Dials | How much is left out, misremembered, garbled, late, sent twice, sent to the wrong place |
 
+**Printable debrief** opens one page to print or keep. For each harm it says how the desk let it happen: never looked into it, asked but
+never got to the bottom of it, sent somebody without finding out how bad it was, knew and did nothing, or knew and sent too little, too late. It also lists the
+decisions that did harm or prevented it, each measured by replaying the week without it. Before Friday it shows how the week ends if nobody acts again.
+
 ## The same week can mean different things
 
 Four situations each have two possible truths. The first messages are word for word the same, so what was
@@ -63,6 +67,7 @@ room shows what a careful player, an absent one and an obedient one score in the
     ./run --save week.json                 # keep the run; continue it later with --load week.json
     ./run play careful                     # reference players: absent, obedient, veteran, prompt, careful
     ./run fair --wickedness 3              # when each situation could be known, and by what route
+    ./run report ana.json agent.json       # printable debrief; several runs of the same week go side by side
     python -m underfloor pack              # build dist/underfloor-<version>.tar.gz
 
 Harm is a rough count of what the week did to people. Use it to compare runs of the same week, not as a grade.

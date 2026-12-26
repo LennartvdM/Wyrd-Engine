@@ -1,0 +1,181 @@
+"""The debrief: one printable page for the owner. For every harm it says how the desk came to let it happen, and
+which of the desk's own decisions made a difference, found by replaying the week without each of them.
+Given several runs of the same week it also sets them side by side."""
+from collections import Counter
+from html import escape
+
+from . import VERSION
+from .engine import DAY, END, MINUTES, Action, Session, debrief, show
+from .players import play
+
+DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri")
+VERDICTS = {
+    "unheard": "Nobody had told the desk anything about it",
+    "ignored": "Never looked into it",
+    "blind": "Sent somebody, without finding out how bad it was",
+    "let go": "Asked, and never got to the bottom of it",
+    "late": "Knew and sent help, but too late, too little or the wrong kind",
+    "knew": "Knew and talked about it, but sent nobody",
+    "idle": "Had been told enough to know, and did nothing",
+}
+
+
+def load(week, saved):
+    s = Session(week, saved["seed"], saved["dials"], saved["seats"], saved.get("truths"))
+    return s.replay([Action(**a) for a in saved["actions"]])
+
+
+def understood(w, sid):
+    """When the desk had been told enough to understand this, or None."""
+    done = [max(w.learned[c] for c in s) for s in w.week.INSIGHT.get(sid, ()) if all(c in w.learned for c in s)]
+    return min(done) if done else None
+
+
+def _touches(w, sid):
+    """People and places this situation runs through."""
+    out = {m.sender for m in w.messages if m.situation == sid}
+    for c in w.week.CLUES:
+        if c.situation == sid and not c.source.startswith("record:"):
+            out.add(c.source.partition(":")[2])
+    return out
+
+
+def verdict(w, h):
+    """How it came to this: (key of VERDICTS, the details in a sentence)."""
+    sid, t = h["situation"], h["t"]
+    heard = min((m.t for m in w.messages if m.situation == sid and m.t < t), default=None)
+    knew = understood(w, sid)
+    about = _touches(w, sid)
+    mine = [c for c in w.contacts if c[0] < t and c[2] in about and (heard is None or c[0] >= heard)]
+    sent = [c for c in mine if c[1] == "sent"]
+    asked = [c for c in mine if c[1] != "sent"]
+    when = f"First heard {show(heard)}. " if heard is not None else ""
+    facts = "Already had the facts" if knew is not None and heard is not None and knew < heard else f"Had the facts {show(knew)}" if knew is not None else ""
+    if knew is not None and knew < t:
+        after = [c for c in sent if c[0] >= knew]
+        return ("late" if sent else "knew" if asked else "idle"), when + facts + "." + (f" Sent somebody {show((after or sent)[0][0])}." if sent else "")
+    touch = f"In touch {len(asked)} time{'s' * (len(asked) > 1)}, last {show(asked[-1][0])}." if asked else ""
+    if sent:
+        return "blind", when + f"Sent somebody {show(sent[0][0])}. " + touch
+    if asked:
+        return "let go", when + touch
+    return ("ignored" if heard is not None else "unheard"), when
+
+
+def decisions(week, w):
+    """Every decision, and what the week would have cost without it. Lookups count: they can open a door."""
+    base, out = debrief(w)["harm"], []
+    s = Session(week, w.seed, w.dials, tuple(dict.fromkeys([a.seat for a in w.actions])) or ("desk",), w.truths)
+    said = lambda x: Counter(x.facts[int(h["fact"][1:]) - 1].text for h in x.harms)
+    before = said(w)
+    for i, a in enumerate(w.actions):
+        if a.verb == "file":
+            continue
+        other = s.replay(w.actions[:i] + w.actions[i + 1:]).world
+        change = base - debrief(other)["harm"]                      # above zero: the decision did harm
+        if change:
+            gap = before - said(other) if change > 0 else said(other) - before
+            out.append({"t": a.t, "seat": a.seat, "verb": a.verb, "args": a.args, "change": change,
+                        "what": [x + (f" ({n} times)" if n > 1 else "") for x, n in gap.items()]})
+    return out
+
+
+def study(week, w, name):
+    """Everything the page needs to know about one run."""
+    careful = play("careful", week, w.seed, w.dials, w.truths).world
+    same = {careful.facts[int(h["fact"][1:]) - 1].text for h in careful.harms}
+    harms = []
+    for h in w.harms:
+        text = w.facts[int(h["fact"][1:]) - 1].text
+        key, detail = verdict(w, h)
+        harms.append({**h, "text": text, "verdict": key, "detail": detail, "shared": text in same, "name": week.PEOPLE.get(h["who"], {}).get("name", h["who"])})
+    time = {d: {} for d in DAYS}
+    for a in w.actions:
+        day = time[DAYS[min(4, a.t // DAY)]]
+        day[a.verb] = day.get(a.verb, 0) + MINUTES[a.verb]
+    return {"name": name, "world": w, "debrief": debrief(w), "harms": harms, "decisions": decisions(week, w), "time": time}
+
+
+def references(week, w):
+    return {n: debrief(play(n, week, w.seed, w.dials, w.truths).world)["harm"] for n in ("careful", "prompt", "absent")}
+
+
+CSS = """body{font:15px/1.5 Georgia,serif;color:#1b1b1b;background:#fff;max-width:900px;margin:2em auto;padding:0 1.2em}h1{font-size:1.7em;margin:0}h2{font-size:1.15em;margin:2em 0 .5em;border-bottom:2px solid #1b1b1b}
+table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:top;padding:.4em .9em .4em 0;border-bottom:1px solid #ccc;overflow-wrap:anywhere}th{font-weight:normal;color:#555;white-space:nowrap}.n{font-weight:bold;white-space:nowrap}.dim{color:#555}.bad{color:#a02c10}.good{color:#1d6b35}
+.wrap{overflow-x:auto}tr{break-inside:avoid}h2{break-after:avoid}@media print{body{margin:0;max-width:none;font-size:11pt}}"""
+
+
+def _table(head, rows):
+    return "<div class=wrap><table><tr>" + "".join(f"<th>{escape(h)}</th>" for h in head) + "</tr>" + "".join("<tr>" + "".join(r) + "</tr>" for r in rows) + "</table></div>"
+
+
+def _td(*text, cls=""):
+    return f"<td class='{cls}'>" + "<br>".join(text) + "</td>"
+
+
+def _did(d):
+    a = d["args"]
+    head = " ".join(x for x in (d["verb"], a.get("to", ""), a.get("where", ""), f"({a['stance']})" if a.get("stance") else "") if x)
+    return escape(head) + (f"<br><span class=dim>{escape(a['text'][:220])}{'…' if len(a['text']) > 220 else ''}</span>" if a.get("text") else "")
+
+
+def _one(r):
+    out = ["<h2>What went wrong, and how</h2>"]
+    if r["harms"]:
+        out.append(_table(["Harm", "What happened", "How the desk let it happen"], [
+            [_td(str(h["points"]), cls="n bad"), _td(escape(h["text"]), f"<span class=dim>{show(h['t'])}, {escape(h['name'])}</span>"),
+             _td(f"<b>{VERDICTS[h['verdict']]}.</b>", escape(h["detail"]), *(["<span class=dim>The careful player did not prevent this either.</span>"] if h["shared"] else []))]
+            for h in sorted(r["harms"], key=lambda h: (-h["points"], h["t"]))]))
+    else:
+        out.append("<p>Nothing did.</p>")
+    hurt, helped = [d for d in r["decisions"] if d["change"] > 0], [d for d in r["decisions"] if d["change"] < 0]
+    for title, some, cls, none in (("Decisions that did harm", hurt, "bad", "None: leaving out any single decision would not have made the week better."),
+                                   ("Decisions that prevented the most", sorted(helped, key=lambda d: d["change"])[:10], "good", "None.")):
+        out.append(f"<h2>{title}</h2>")
+        out.append(_table(["Harm", "When", "The desk did", "Without it"], [
+            [_td(f"{d['change']:+d}", cls="n " + cls), _td(show(d["t"]), cls="n"), _td(_did(d)), _td(*[escape(("Does not happen: " if d["change"] > 0 else "") + x) for x in d["what"]] or ["The same things, with less or more harm."])] for d in some]) if some else f"<p>{none}</p>")
+    out.append("<p class=dim>Each decision was left out on its own and the week replayed. If two decisions did the same work, neither shows up here.</p>")
+    out.append("<h2>Where the hours went</h2>")
+    out.append(_table(["Day", "Busy", "On what"], [[_td(d, cls="n"), _td(f"{sum(v.values()) / 60:.1f} of 8.5 hours"), _td(escape(", ".join(f"{k} {m} min" for k, m in sorted(v.items(), key=lambda x: -x[1]) if m) or "nothing"))] for d, v in r["time"].items()]))
+    return "".join(out)
+
+
+def page(week, runs, notes=()):
+    """runs: [(name, world at the end of the week)]"""
+    studied = [study(week, w, n) for n, w in runs]
+    w = runs[0][1]
+    ref = references(week, w)
+    title = f"Debrief: {week.NAME}, seed {w.seed}"
+    out = [f"<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>{escape(title)}</title><style>{CSS}</style><h1>{escape(title)}</h1>",
+           f"<p class=dim>For the owner. It contains the answers. Really going on: {escape(', '.join(f'{k}={v}' for k, v in w.truths.items()))}. underfloor {VERSION}.</p>"]
+    out += [f"<p class=bad><b>{escape(n)}</b></p>" for n in notes]
+    out.append(_table(["Who", "Harm", "Spent", "Decisions"], [[_td(escape(r["name"])), _td(str(r["debrief"]["harm"]), cls="n"), _td(str(r["debrief"]["spent"])), _td(str(len(r["world"].actions)))] for r in studied]
+                      + [[_td(f"<span class=dim>{t}</span>"), _td(str(ref[k]), cls="n"), _td(""), _td("")] for k, t in (("careful", "for comparison: careful, asks first"), ("prompt", "for comparison: first come, first served"), ("absent", "for comparison: nobody at the desk"))]))
+    if len(studied) > 1:
+        rows = []
+        for sid, sit in week.SITUATIONS.items():
+            cells = [[h for h in r["harms"] if h["situation"] == sid] for r in studied]
+            if any(cells):
+                rows.append([_td(escape(sit["title"]))] + [_td(f"<b>{sum(h['points'] for h in c)}</b>", *dict.fromkeys(VERDICTS[h["verdict"]] for h in c), cls="bad") if c else _td("0", cls="good") for c in cells])
+        out.append("<h2>Side by side</h2>" + (_table(["", *[r["name"] for r in studied]], rows) if rows else "<p>Nobody came to harm in any of them.</p>"))
+    for r in studied:
+        out.append((f"<h1 style='margin-top:2em'>{escape(r['name'])}</h1>" if len(studied) > 1 else "") + _one(r))
+    return "".join(out) + "</html>"
+
+
+def from_files(week, files):
+    """files: [(name, saved run)]. All have to be runs of the same week."""
+    first = files[0][1]
+    for n, s in files[1:]:
+        if any(s.get(k) != first.get(k) for k in ("seed", "truths", "dials")):
+            raise ValueError(f"{n} is a run of a different week than {files[0][0]}: seed, truths and dials have to match")
+    notes = [f"{n} was played on {'version ' + s['version'] if s.get('version') else 'an older version'} and is replayed here on {VERSION}. The same decisions may have had other results then."
+             for n, s in files if s.get("version") != VERSION]
+    runs = []
+    for n, s in files:
+        w = load(week, s).world
+        w.advance(END)
+        if len(w.actions) < len(s["actions"]):
+            notes.append(f"{n}: {len(s['actions']) - len(w.actions)} decisions could not be repeated.")
+        runs.append((n, w))
+    return page(week, runs, notes)

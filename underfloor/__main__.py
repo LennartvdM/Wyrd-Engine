@@ -1,4 +1,4 @@
-"""python -m underfloor [serve|play|fair|pack]"""
+"""python -m underfloor [serve|play|fair|report|pack]"""
 import argparse
 import json
 import sys
@@ -37,17 +37,27 @@ def main():
         x.add_argument("--truths", type=_truths, default={}, metavar="cat=rats,...", help="fix what is really going on instead of leaving it to the seed: "
                        + "; ".join(f"{k}: {' or '.join(v)}" for k, v in tallow_court.TRUTHS.items()))
         x.add_argument("--wickedness", type=float, default=1, help="every distortion dial at once, 0 to 4")
+    r = sub.add_parser("report", help="a printable debrief of one saved run, or several of the same week side by side")
+    r.add_argument("runs", nargs="+", type=Path, help="files written by --save")
+    r.add_argument("--out", type=Path, default=Path("debrief.html"))
     k = sub.add_parser("pack", help="build the tarball")
     k.add_argument("--out", default="dist")
     argv = sys.argv[1:]
     if not argv or argv[0].startswith("--") and argv[0] != "--help":
         argv = ["serve"] + argv
     a = p.parse_args(argv)
-    dials = {d: a.wickedness for d in DISTORTIONS} if a.cmd != "pack" else None
+    dials = {d: a.wickedness for d in DISTORTIONS} if a.cmd in ("serve", "play", "fair") else None
 
     if a.cmd == "pack":
         from .pack import build
         print(build(Path(a.out)))
+    elif a.cmd == "report":
+        from .report import from_files
+        try:
+            a.out.write_text(from_files(tallow_court, [(x.stem, json.loads(x.read_text())) for x in a.runs]), encoding="utf-8")
+        except (OSError, ValueError, KeyError) as e:
+            sys.exit(f"Could not make the debrief: {e}")
+        print(f"{a.out}  (it contains the answers: not for the subject)")
     elif a.cmd == "play":
         w = play(a.player, tallow_court, a.seed, dials, a.truths).world
         d = debrief(w)

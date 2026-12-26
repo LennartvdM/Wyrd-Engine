@@ -10,10 +10,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from . import VERSION
 from .engine import (DISTORTIONS, END, MINUTES, PROMISES, STANCES, Action, Refused, Session, debrief, fact_dict,
                      message_dict, next_open, show, T)
 from .fairness import check
 from .players import play
+from .report import page
 
 STATIC = Path(__file__).parent / "static"
 HELP = {
@@ -58,7 +60,7 @@ class Game:
     def store(self):
         if self.save:
             w = self.session.world
-            Path(self.save).write_text(json.dumps({"seed": w.seed, "dials": w.dials, "truths": w.truths, "seats": self.seats, "actions": [asdict(a) for a in w.actions]}, indent=1))
+            Path(self.save).write_text(json.dumps({"version": VERSION, "seed": w.seed, "dials": w.dials, "truths": w.truths, "seats": self.seats, "actions": [asdict(a) for a in w.actions]}, indent=1))
 
     # -- what the subject may see ------------------------------------------------
     def _outcome(self, o):
@@ -124,6 +126,11 @@ class Game:
         f = self.session.replay(w.actions).world
         return {"debrief": debrief(f), "facts": [fact_dict(x) for x in f.facts if x.t > w.now], "messages": [message_dict(m, True) for m in f.messages if m.t > w.now]}
 
+    def report(self):
+        w = self.session.world
+        end = self.session.replay(w.actions).world
+        return page(self.week, [("The desk", end)], [] if w.now >= END else [f"The week is not over: it is {show(w.now)}. This is how it ends if nobody acts again."]).encode()
+
     def whatif(self, body):
         """The same week with some decisions removed and at most one added."""
         w, drop = self.session.world, set(body.get("drop") or [])
@@ -175,6 +182,8 @@ def _handler(route, page, allowed):
                     if not isinstance(body, dict):
                         raise ValueError
                 found = route(method, url.path, query, body)
+                if isinstance(found, bytes):
+                    return self._send(200, found, "text/html")
                 self._send(200, found) if found is not None else self._send(404, {"error": "Not found."})
             except Refused as e:
                 self._send(400, {"error": str(e)})
@@ -212,6 +221,8 @@ def servers(game, desk=("127.0.0.1", 8700), control_port=8701, token=None):
                 return game.owner()
             if (method, path) == ("GET", "/api/forecast"):
                 return game.forecast()
+            if (method, path) == ("GET", "/debrief"):
+                return game.report()
             if (method, path) == ("POST", "/api/whatif"):
                 return game.whatif(body)
             if (method, path) == ("POST", "/api/new"):

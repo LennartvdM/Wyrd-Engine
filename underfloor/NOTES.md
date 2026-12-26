@@ -13,6 +13,7 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 - Scarcity must be real: `best_night` in the tests tries every way to share out the warm places and no week reaches zero.
 - The small letters (`weeks/small_letters.py`) read the same whether harmless or serious, for every seed (tested).
 - Tone is balanced within every week: as many serious letters are angry as harmless ones, in proportion (tested).
+- The debrief gives reasons only from recorded facts: what was heard, asked, understood and sent, and when. It never guesses at motives.
 - When an order could be misheard, the answer comes at once, not hours later.
 - The subject never gets a hint in an error, a field name or an id.
 - Wicked, not unfair: every situation must be knowable well before its worst moment (`fair`), by more than one route.
@@ -24,12 +25,13 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 ## Backlog
 1. **How reliably does it separate players?** Only one blind run (playtest 5) has met the small letters. On those letters the careful player averages
    about 2 harm, first come first served about 8, nobody about 18; that agent got 9. Several blind runs of the same week would show the spread.
-   They cost over 100,000 tokens each. Everything outside the small letters and the frost is still solved nearly every time.
+   They cost over 100,000 tokens each; `report` with several files shows the spread per situation. Everything outside the small letters and the frost is still solved nearly every time.
 2. Heat and leak still have one truth each. Ideas: Mr. Okafor turned the radiator off himself after a wrong bill; 3C really is
    condensation from a dead fan.
 3. Replies are matched on keywords. Every playtest shows new questions that miss; keep collecting them.
 4. The remaining pure decoys (umbrella, password, FlowDesk) still come one per lull and never matter.
-5. A printable debrief for after the week, to argue over.
+5. The debrief (0.5) measures one decision at a time. Two decisions that did the same work hide each other, and a wrong order of jobs shows up
+   as harm done by whichever job was in front. Both are explained on the page or visible from it, not solved.
 6. A second organisation, to prove the engine is not a housing association.
 
 ## Playtests

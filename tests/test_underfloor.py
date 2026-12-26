@@ -4,15 +4,17 @@ import tarfile
 import threading
 import urllib.error
 import urllib.request
+from dataclasses import asdict
 
 import pytest
 
-from underfloor.engine import DISTORTIONS, END, Refused, Session, debrief
+from underfloor import VERSION, report
+from underfloor.engine import DISTORTIONS, END, Refused, Session, T, debrief
 from underfloor.fairness import check
 from underfloor.pack import build
 from underfloor.players import PLAYERS, play
 from underfloor.server import Game, servers
-from underfloor.weeks import tallow_court as week
+from underfloor.weeks import small_letters, tallow_court as week
 
 SEEDS = range(1, 13)
 CLASSIC = {k: v[0] for k, v in week.TRUTHS.items()}
@@ -577,3 +579,69 @@ def test_a_warm_room_cannot_be_stretched_and_people_say_so():
     assert "Noon tomorrow" in ask(s, "Dekker Heating", "When is the part here?")
     s.world.advance(4 * 1440 + 540)
     assert "Noon today" in ask(s, "Dekker Heating", "When is the part here?")
+
+
+def saved(s, **more):
+    w = s.world
+    return {"version": VERSION, "seed": w.seed, "dials": w.dials, "truths": w.truths, "seats": ["desk"], "actions": [asdict(a) for a in w.actions], **more}
+
+
+def test_the_debrief_says_how_the_desk_let_it_happen():
+    for h in (w := play("careful", week, 21).world).harms:
+        assert report.verdict(w, h)[0] in report.VERDICTS
+    nobody = play("absent", week, 21).world
+    assert {report.verdict(nobody, h)[0] for h in nobody.harms} <= {"ignored", "unheard", "idle"}
+    # each kind of failure is told apart from the others
+    k = next(k for k in ("3d", "4b", "1b", "2b") if nobody.s["small.was." + k] == "bad")
+    e = small_letters.SMALL[k]
+    name = week.PEOPLE[e["pid"]]["name"]
+    def run(*acts):
+        x = Session(week, 21)
+        x.world.advance(T("Wed 09:30"))
+        for verb, args in acts:
+            x.act("desk", verb, args)
+        x.world.advance(END)
+        return next((report.verdict(x.world, h)[0] for h in x.world.harms if h["situation"] == "small." + k), None)
+    assert run() == "ignored"
+    assert run(("call", {"to": name, "text": "Good morning, how are you?", "stance": "ask"})) in ("let go", "knew")
+
+
+def test_leaving_out_a_decision_is_measured_by_replaying_without_it():
+    s = play("prompt", week, 21)
+    w = s.world
+    found = report.decisions(week, w)
+    assert found and all(d["change"] for d in found)
+    for d in found[:4]:
+        rest = [a for a in w.actions if not (a.t == d["t"] and a.verb == d["verb"] and a.args == d["args"])]
+        assert debrief(w)["harm"] - debrief(s.replay(rest).world)["harm"] == d["change"]
+
+
+def test_debrief_page_compares_runs_of_the_same_week_only():
+    a, b = saved(play("careful", week, 21)), saved(play("absent", week, 21))
+    text = report.from_files(week, [("ana", a), ("<b>bo", b)])
+    assert "Side by side" in text and "&lt;b&gt;bo" in text and "<b>bo" not in text and "older version" not in text
+    assert "older version" in report.from_files(week, [("ana", {k: v for k, v in a.items() if k != "version"})])
+    with pytest.raises(ValueError):
+        report.from_files(week, [("ana", a), ("bo", saved(play("absent", week, 22)))])
+
+
+def test_debrief_is_for_the_owner_only():
+    game = Game(week, 21)
+    desk, control, token = servers(game, ("127.0.0.1", 0), 0)
+    try:
+        for x in (desk, control):
+            threading.Thread(target=x.serve_forever, daemon=True).start()
+        def get(server, path):
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{server.server_port}{path}") as r:
+                    return r.status, r.read().decode()
+            except urllib.error.HTTPError as e:
+                return e.code, ""
+        assert get(desk, "/debrief")[0] == 404 and get(desk, f"/debrief?token={token}")[0] == 404 and get(control, "/debrief")[0] == 403
+        before = game.session.world.now
+        code, text = get(control, f"/debrief?token={token}")
+        assert code == 200 and "The week is not over" in text and game.session.world.now == before
+    finally:
+        for x in (desk, control):
+            x.shutdown()
+            x.server_close()

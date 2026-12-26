@@ -639,7 +639,7 @@ def inspection(w):
     f = w.fact("visit", "The inspector walks the third floor. Findings: " + ("; ".join(found) or "none") + ".", because)
     w.set("findings", len(found), f)
     if found:
-        w.harm("visit", "director", len(found), f"The inspectorate records {len(found)} findings.", f)
+        w.harm("visit", "director", len(found), f"The inspectorate records {len(found)} finding{'s' * (len(found) != 1)}.", f)
         w.mood("director", -len(found))
         w.at(T("Fri 09:30"), lambda: w.say("director.3", "director", "email", [P("what", "My office, 16:00. Bring an explanation.", vital=True), P("detail", "Apparently we have " + "; ".join(found) + ".", "The inspector was not impressed.")], f, "visit"))
     else:
