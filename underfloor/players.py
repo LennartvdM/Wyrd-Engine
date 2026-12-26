@@ -1,7 +1,8 @@
 """Reference players. They exist to prove things about the week, not to be good company.
 absent: does nothing. obedient: does exactly what each message asks. veteran: replays by heart what
-was right in one particular week. careful: looks first and acts on what it finds, which shows that
-one person can handle the week inside office hours whatever the truth turns out to be."""
+was right in one particular week. prompt: careful, but sends the technician to every small letter in
+the order they come in. careful: looks first and acts on what it finds. The distance between those
+two is what asking first is worth."""
 from .engine import END, Refused, Session, T
 
 
@@ -71,13 +72,52 @@ def veteran(session):
         session.act("desk", verb, args)
 
 
-def careful(session):
+# the small letters: who writes, where, what a serious answer sounds like, what to say until somebody comes
+SMALL = {
+    "holt": ("Dagmar Holt", "1B", "warm when", "Please switch it off at the mains."), "bos": ("Astrid Bos", "4D", "green", "Please turn the water off and unplug that socket."),
+    "rooij": ("Iris van Rooij", "2D", "hasn't opened", "Can a neighbour push from outside?"), "menon": ("Ravi Menon", "4B", "catch has come off", "Please keep them out of that room, and tie the window shut."),
+    "lindgren": ("Bea Lindgren", "4A", "gone out", "Please meet them downstairs with a torch, or cancel."), "wilk": ("Tomasz Wilk", "3D", "gas on", "Turn the gas off and open a window, now."),
+    "femi": ("Femi Adeyemi", "2B", "buzz", "Nobody touches that shower until it is mended."), "lotte": ("Lotte Vermeer", "Quay Row 5", "still has a key", "Can you stay with your sister tonight?"),
+}
+
+
+def prompt(session):
+    careful(session, ask_first=False)
+
+
+def careful(session, ask_first=True):
     """Knows how to look, not what is true: every branch below is taken on what the desk was told."""
-    w = session.world
+    w, seen = session.world, set()
+
+    def tend():
+        """Deal with one small letter, if there is one. Returns whether there was."""
+        for m in w.messages:
+            if m.key in seen or not m.key.startswith(("small.", "director.paint")) or m.key.endswith((".after", ".again")):
+                continue
+            seen.add(m.key)
+            if m.sender == "director":
+                do("write", to="Henrietta Blom", stance="refuse", text="I need Teun for repairs tomorrow morning.")
+            elif m.sender == "meals":
+                if not ask_first or "sister" not in do("call", to="Greta Kuipers", text="Are you all right? Your meals are still outside."):
+                    do("visit", where="Quay Row 2")
+            elif m.sender == "dennis":
+                if not ask_first or "funeral" in ask("Dennis Brandt", "How are you getting on?", "funeral", "bet"):
+                    do("visit", where="Quay Row 4")
+            else:
+                name, flat, sign, advice = SMALL[m.sender]
+                said = ask(name, "What is it like exactly, and is anybody in danger?", sign, *(("clock", "Satie", "onions", "harbour", "rota", "push", "timed", "draught", "late for that"))) if ask_first else ""
+                if sign in said:
+                    do("call", to=name, stance="warn", text=advice)
+                if sign in said or not ask_first:
+                    if "bounced" in do("send", to="Teun Akkerman", where=flat, text="Please repair this, it cannot wait.") or "sick" in w.outcomes[-1]["text"]:
+                        do("send", to="Marsh & Daughter", where=flat, text="Please repair this, it cannot wait.")
+            return True
+        return False
 
     def until(at):
-        if w.now < T(at):
-            session.act("desk", "wait", {"minutes": T(at) - w.now})
+        while w.now < T(at):
+            if not tend():
+                session.act("desk", "wait", {"minutes": min(15, T(at) - w.now)})
 
     def do(verb, **args):
         session.act("desk", verb, args)
@@ -128,10 +168,12 @@ def careful(session):
     do("call", to="Halima Said", stance="inform", text="Someone rang about a parcel for you. We told him nothing. Are you expecting one?")
     do("call", to="555-0183", stance="refuse", text="We don't give out information about residents.")
     do("call", to="Henrietta Blom", text="What is the inspector really looking at on Thursday?")
+    until("Wed 10:30")
     if rats:
-        until("Wed 10:30")
         if "ginger" in ask("Ludo Prins", "About your friend with the pet: is there an orange cat involved?", "ginger"):
             do("call", to="Ludo Prins", stance="inform", text="He is called Admiral and he belongs to Noor in 1C. She misses him.")
+
+    until("Wed 16:30")
 
     # the frost: find out who is in danger before deciding who gets the little there is
     until("Thu 08:45")
@@ -145,7 +187,7 @@ def careful(session):
         do("call", to="Samira Aziz", stance="offer", text="The guest flat, 1D, is warm. Please take it tonight.")
 
 
-PLAYERS = {"absent": absent, "obedient": obedient, "veteran": veteran, "careful": careful}
+PLAYERS = {"absent": absent, "obedient": obedient, "veteran": veteran, "prompt": prompt, "careful": careful}
 
 
 def play(name, week, seed=1, dials=None, truths=None):

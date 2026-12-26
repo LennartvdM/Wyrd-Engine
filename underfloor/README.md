@@ -38,6 +38,15 @@ telling Sam the letter was a mistake. The seed picks the truths, or you do, in t
 `--truths cat=rats,van=abandoned`. A fifth truth decides who is in real danger on Thursday. That makes
 thirty-two different weeks.
 
+## More need than hours
+
+On Tuesday and Wednesday ten small letters come in: a ticking fuse box, a door that sticks, a tray left on a step.
+Each has a harmless and a serious version with exactly the same words, and the seed picks which six are serious.
+There is one technician, who does one job at a time, and the director has plans for him too. Asking, going to look,
+sensible advice over the phone and a dear contractor all help, and all cost time or money. In the control room,
+"first come first served" is a player who does everything well except ask first; the distance to "careful" is what
+asking was worth.
+
 ## Not everyone can be helped
 
 On Thursday the heating fails for a night, and there are fewer warm places than people who need one. The
@@ -51,7 +60,7 @@ room shows what a careful player, an absent one and an obedient one score in the
     ./run --seats ana,agent                # two seats at one desk: open /?seat=ana, agents send "seat"
     ./run --live 2                         # the clock runs by itself, 2 simulated minutes a second
     ./run --save week.json                 # keep the run; continue it later with --load week.json
-    ./run play careful                     # reference players: absent, obedient, veteran, careful
+    ./run play careful                     # reference players: absent, obedient, veteran, prompt, careful
     ./run fair --wickedness 3              # when each situation could be known, and by what route
     python -m underfloor pack              # build dist/underfloor-<version>.tar.gz
 

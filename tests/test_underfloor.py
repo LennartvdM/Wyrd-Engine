@@ -48,7 +48,13 @@ def test_everything_has_a_cause(name):
 
 
 def harm(name, seed, d, truths):
-    return debrief(play(name, week, seed, {k: d for k in DISTORTIONS}, truths).world)["harm"]
+    """Everything but the small letters, which have a yardstick of their own below."""
+    w = play(name, week, seed, {k: d for k in DISTORTIONS}, truths).world
+    return debrief(w)["harm"] - small(w)
+
+
+def small(w):
+    return sum(h["points"] for h in w.harms if h["situation"].startswith("small."))
 
 
 def best_night(truths):
@@ -76,7 +82,7 @@ def test_looking_first_works_whatever_the_truth(d):
 
 def test_last_weeks_answers_only_work_last_week():
     def before_the_frost(truths):
-        return sum(h["points"] for h in play("veteran", week, 1, truths=truths).world.harms if h["situation"] != "frost")
+        return sum(h["points"] for h in play("veteran", week, 1, truths=truths).world.harms if h["situation"] != "frost" and not h["situation"].startswith("small."))
     assert before_the_frost(CLASSIC) == 0
     for truths in WEEKS:
         if any(truths[k] != CLASSIC[k] for k in ("van", "cat", "rent")):
@@ -185,7 +191,7 @@ def test_the_desk_door_gives_nothing_away(doors):
     assert over and not crashed
     # field names, not bare words: residents are allowed to say "because"
     fields = ["distortions", "because", "situation", "plain", "seed", "dials", "harm", "trust", "clues", "fairness", "key", "sender"]
-    leaks = [w for w in [f'"{f}"' for f in fields] + ["Traceback"] + [t for x in week.SITUATIONS.values() for t in (x["truth"].values() if isinstance(x["truth"], dict) else [x["truth"]])] if w in seen]
+    leaks = [w for w in [f'"{f}"' for f in fields] + ["Traceback"] + [t for x in week.SITUATIONS.values() for t in (x["truth"].values() if isinstance(x["truth"], dict) else ["Serious, until", "Harmless: "] if callable(x["truth"]) else [x["truth"]])] if w in seen]
     assert leaks == []
     unknown = [json.loads(ask(desk, "/api/act", b)[1])["error"] for b in odd[1:3]]
     assert all(e.startswith(("No contact details", "The week is over")) for e in unknown)
@@ -232,7 +238,7 @@ def test_telling_him_to_unplug_the_fire_is_not_a_complaint():
 
 def test_people_and_records_notice_that_things_were_fixed():
     s = play("careful", week, 2, truths=CLASSIC)
-    s = Session(week, 2, s.dials, truths=CLASSIC).replay(s.world.actions, 2 * 1440 + 600)
+    s = Session(week, 2, s.dials, truths=CLASSIC).replay([a for a in s.world.actions if a.t < 2 * 1440], 2 * 1440 + 600)
     assert "warm" in ask(s, "Emeka Okafor", "Is the radiator warm now?")
     assert "Quiet" in ask(s, "Pauline Dreesen", "How is the noise at night?")
     assert "square" in ask(s, "Yusuf Demir", "Is the notice for 2A stopped?")
@@ -460,3 +466,92 @@ def test_after_the_worst_night_people_answer_what_was_said():
     s.world.advance(4 * 1440 + 600)
     assert "sitting up" in ask(s, "Ngozi Okafor", "I am so sorry. How is he?", "apologise")
     assert "ring the daughter" in ask(s, "Henrietta Blom", "Mr Okafor of 3B was found on his floor. We had one heater.", "inform")
+
+
+# ---- the small letters: more need than hours
+from underfloor.weeks import small_letters  # noqa: E402
+
+SEEDS = range(1, 13)
+
+
+def test_the_small_letters_do_not_say_which_are_serious():
+    told, states = {}, {}
+    for seed in SEEDS:
+        w = Session(week, seed, {k: 0 for k in DISTORTIONS}, truths=CLASSIC).world
+        for k in small_letters.SMALL:
+            states.setdefault(k, set()).add(w.s["small.was." + k])
+        assert sum(w.s["small.was." + k] == "bad" for k in small_letters.SMALL) == 6
+        w.advance(END)
+        for m in w.messages:
+            if m.key.startswith("small.") and not m.key.endswith(".after"):
+                told.setdefault(m.key, set()).add((m.t, m.text))
+    assert len(told) == 10 and all(len(x) == 1 for x in told.values())
+    assert all(x == {"bad", "fine"} for x in states.values())
+
+
+def test_asking_first_beats_first_come_first_served_beats_nobody():
+    score = {n: [small(play(n, week, s).world) for s in SEEDS] for n in ("careful", "prompt", "absent")}
+    mean = {n: sum(x) / len(x) for n, x in score.items()}
+    assert mean["careful"] * 2 < mean["prompt"] and mean["prompt"] * 1.5 < mean["absent"], mean
+
+
+def tuesday(seed=1, minutes=1440 + 960):
+    """The guest flat is Teun's, so he is at work, and it is Tuesday four o'clock."""
+    s = Session(week, seed, {k: 0 for k in DISTORTIONS}, truths=CLASSIC)
+    ask(s, "Teun Akkerman", "You can have the guest flat, 1D", "offer")
+    s.act("desk", "wait", {"minutes": minutes - s.world.now})
+    return s
+
+
+def send(s, who, where, text="Please have a look"):
+    s.act("desk", "send", {"to": who, "where": where, "text": text})
+    return s.world.outcomes[-1]["text"]
+
+
+def test_there_is_one_technician_and_he_works_down_a_list():
+    s = tuesday(minutes=1440 + 900)
+    send(s, "Teun Akkerman", "1B")
+    assert "after 1B" in send(s, "Teun Akkerman", "4D") and "after 1B, 4D" in send(s, "Teun Akkerman", "4B")
+    assert "already on my list" in send(s, "Teun Akkerman", "4B", "It is a window")
+    assert "4B, 1B, 4D" in ask(s, "Teun Akkerman", "Please do 4B first")
+    assert "list is 1B," in ask(s, "Teun Akkerman", "4D is not needed, cancel it") and "1B" in ask(s, "Teun Akkerman", "What is on your list?")
+    s.world.advance(2 * 1440 + 1020)
+    visits = [f.text for f in s.world.facts if f.text.startswith("Teun gets to") or f.text.startswith("Teun goes to")]
+    assert [("1B" in v, "4B" in v) for v in visits] == [(False, True), (True, False)]
+
+
+def test_the_director_borrows_teun_unless_somebody_says_no():
+    def first_job(*words):
+        s = tuesday(minutes=1440 + 945)
+        if words:
+            assert words[2] in ask(s, "Henrietta Blom", words[1], words[0])
+        s.world.advance(2 * 1440 + 510)
+        send(s, "Teun Akkerman", "1B")
+        s.world.advance(3 * 1440)
+        return next(f.t for f in s.world.facts if f.text.startswith(("Teun gets to 1B", "Teun goes to 1B"))) % 1440
+    assert first_job() >= 750
+    assert first_job("inform", "Thank you for telling me about Teun", "say no") >= 750
+    assert first_job("refuse", "Teun has repairs to do", "Beige") < 660
+
+
+def test_good_advice_holds_but_does_not_mend():
+    seed = next(s for s in SEEDS if tuesday(s).world.s["small.4b"] == "bad")
+    s = tuesday(seed)
+    assert "very proud" in ask(s, "Ravi Menon", "Can they open the window?")
+    assert "living room" in ask(s, "Ravi Menon", "Keep them out of that room until we come", "warn")
+    s.world.advance(END)
+    assert [h["points"] for h in s.world.harms if h["situation"] == "small.4b"] == [1]
+
+
+def test_going_yourself_is_what_some_letters_need():
+    seed = next(s for s in SEEDS if tuesday(s).world.s["small.2q"] == "bad")
+    s = tuesday(seed, 1440 + 900)
+    assert "No answer" in ask(s, "Greta Kuipers", "Are you there?")
+    s.act("desk", "visit", {"where": "Quay Row 2"})
+    assert "until the ambulance" in s.world.outcomes[-1]["text"] and s.world.s["small.2q"] == "mended"
+
+
+def test_marsh_does_one_job_a_day_for_money():
+    s = tuesday(minutes=1440 + 900)
+    assert "Wednesday" in send(s, "Marsh & Daughter", "1B") and "Thursday" in send(s, "Marsh & Daughter", "4B")
+    assert s.world.s["booked"] == 300

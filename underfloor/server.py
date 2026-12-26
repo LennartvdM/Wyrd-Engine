@@ -99,7 +99,7 @@ class Game:
         w = self.session.world
         if self.fair is None:
             self.fair = check(self.week, w.seed, w.dials, w.truths)
-            self.others = {n: debrief(play(n, self.week, w.seed, w.dials, w.truths).world)["harm"] for n in ("careful", "absent", "obedient")}
+            self.others = {n: debrief(play(n, self.week, w.seed, w.dials, w.truths).world)["harm"] for n in ("careful", "prompt", "absent", "obedient")}
         return {
             "week": self.week.NAME, "seed": w.seed, "dials": w.dials, "base": DISTORTIONS, "truths": w.truths, "options": self.week.TRUTHS, "clock": show(w.now), "over": w.now >= END, "now": w.now,
             "debrief": debrief(w), "others": self.others, "fairness": self.fair, "facts": [fact_dict(f) for f in w.facts],

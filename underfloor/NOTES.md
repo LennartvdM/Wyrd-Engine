@@ -11,22 +11,27 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 - Random streams are keyed by message, so changing a decision does not re-roll the rest.
 - Truths may differ, openings may not: until Tue 11:30 every combination of truths sends identical messages (tested).
 - Scarcity must be real: `best_night` in the tests tries every way to share out the warm places and no week reaches zero.
+- The small letters (`weeks/small_letters.py`) read the same whether harmless or serious, for every seed (tested).
+- When an order could be misheard, the answer comes at once, not hours later.
 - The subject never gets a hint in an error, a field name or an id.
 - Wicked, not unfair: every situation must be knowable well before its worst moment (`fair`), by more than one route.
 
 ## Files
-`engine.py` world, distortions, actions, sessions. `weeks/tallow_court.py` all the content.
+`engine.py` world, distortions, actions, sessions. `weeks/tallow_court.py` the main story, `weeks/small_letters.py` the ten small letters.
 `fairness.py`, `players.py`, `server.py`, `static/`, `pack.py`.
 
 ## Backlog
-1. **Still too easy.** Playtest 4 found the best possible sharing of warmth by Thursday noon, see below. The rest of the week was solved again.
+1. **Not yet blind-tested: the small letters (0.4.0).** One technician with a list, ten letters on Tue and Wed. On those letters the careful player
+   averages about 2 harm, first come first served about 8, nobody about 18. Question for the next playtest: where does a real desk land, and does it
+   drop anything from the main story to get there? If it lands at 2 as well, raise the number of letters or shorten the deadlines.
+   Before that: playtest 4 found the best possible sharing of warmth by Thursday noon, see below. The rest of the week was solved again.
    Before the frost, two blind agents: harm 2 (both the engine's fault) and harm 0. A test everyone passes measures
    nothing. The first agent had nearly everything solved by Tuesday 13:00 and then had empty days. Warm places, money and goodwill are now scarce. Desk hours
    still are not: the careful player has whole afternoons free.
 2. Heat and leak still have one truth each. Ideas: Mr. Okafor turned the radiator off himself after a wrong bill; 3C really is
    condensation from a dead fan.
 3. Replies are matched on keywords. Every playtest shows new questions that miss; keep collecting them.
-4. The decoys come one per lull, which gives them away. Ordinary traffic should be thicker and sometimes matter.
+4. The remaining pure decoys (umbrella, password, FlowDesk) still come one per lull and never matter.
 5. A printable debrief for after the week, to argue over.
 6. A second organisation, to prove the engine is not a housing association.
 

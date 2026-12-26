@@ -525,7 +525,7 @@ def debrief(w):
     rows = []
     for sid, sit in w.week.SITUATIONS.items():
         mine = [h for h in w.harms if h["situation"] == sid]
-        rows.append({"id": sid, "title": sit["title"], "truth": sit["truth"][w.truths[sid]] if sid in w.truths else sit["truth"], "harm": sum(h["points"] for h in mine),
+        rows.append({"id": sid, "title": sit["title"], "truth": sit["truth"][w.truths[sid]] if sid in w.truths else sit["truth"](w) if callable(sit["truth"]) else sit["truth"], "harm": sum(h["points"] for h in mine),
                      "state": sit["state"](w), "first_harm": show(mine[0]["t"]) if mine else None})
     people = {}
     for h in w.harms:

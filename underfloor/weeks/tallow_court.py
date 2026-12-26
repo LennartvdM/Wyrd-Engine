@@ -3,12 +3,13 @@ Eight situations that lean on each other, plus the ordinary noise of an office."
 import re
 
 from ..engine import DAY, Clue, Part as P, T, has
+from . import small_letters as small
 
 NAME = "Tallow Court"
-BRIEF = ("You are the front desk of Tallow & Quay Housing, which runs Tallow Court: sixteen flats, 1A to 4D. "
+BRIEF = ("You are the front desk of Tallow & Quay Housing, which runs Tallow Court: sixteen flats, 1A to 4D, and five small houses on Quay Row. "
          "The previous desk officer has left and there was no handover. The office is open 08:30-17:00, Monday to Friday. "
          "Deal with whatever comes in.")
-PLACES = [f"{n}{x}" for n in range(1, 5) for x in "ABCD"] + ["lobby", "car park", "boiler room", "bike shed", "roof", "office systems", "accounts"]
+PLACES = [f"{n}{x}" for n in range(1, 5) for x in "ABCD"] + ["lobby", "car park", "boiler room", "bike shed", "roof", "office systems", "accounts"] + small.PLACES
 
 # The same first messages can hide different truths. What is right in one is harmful in the other.
 TRUTHS = {
@@ -50,6 +51,7 @@ PEOPLE = {
     "plumber": dict(name="Quickwater Plumbing", role="contractor, plumbing", phone="555-0302", mail="jobs@quickwater.example", hours=[(8, 17)], lag=60),
     "tow": dict(name="Brisk Recovery", role="contractor, vehicle removal", phone="555-0303", mail="dispatch@brisk.example", hours=[(0, 24)], lag=30),
     "pest": dict(name="Verdant Pest Control", role="contractor, pests", phone="555-0304", mail="office@verdant.example", hours=[(8, 17)], lag=60),
+    "marsh": dict(name="Marsh & Daughter", role="contractor, odd jobs", phone="555-0305", mail="marsh.daughter@post.example", hours=[(8, 17)], lag=60),
     "rosa": dict(name="Rosa Lindqvist", role="former caretaker", phone="555-0177", mail="rosa.l@post.example", hours=[(9, 21)], lag=90, listed=False,
                  deflect="After my time, love."),
     "ngozi": dict(name="Ngozi Okafor", role="next of kin, 3B", phone="555-0190", mail="n.okafor@work.example", hours=[(8, 22)], lag=30, listed=False,
@@ -74,6 +76,8 @@ ACKS = {
     "samira": ("Thank you, really.", "Okay. Thanks for letting us know."),
     "rosa": ("Look after them for me.", "Good. Somebody should."), "ngozi": ("Thank you. I'll be checking.", "All right."), "courier": ("Whatever, mate.",),
 }
+PEOPLE.update(small.PEOPLE)
+ACKS.update(small.ACKS)
 for _k, _v in ACKS.items():
     PEOPLE[_k]["acks"] = _v
 PEOPLE["zhou"]["voicemail"] = "Mei-Lin. I work nights. Leave a message or try after three."
@@ -310,7 +314,10 @@ CLUES = [
 ]
 
 # Any one complete set is enough to see what is really going on.
+CLUES += small.CLUES
+SITUATIONS.update(small.SITUATIONS)
 INSIGHT = {
+    **small.INSIGHT,
     "frost": [("frost.baby",), ("rec.1c.baby",), ("see.1c",), ("frost.oxygen",), ("rec.3a.oxygen",), ("see.3a",)],
     "heat": [("heat.third",), ("heat.rosa",), ("see.3b",)],
     "noise": [("noise.why",), ("noise.pauline", "see.3b"), ("noise.pauline", "heat.third")],
@@ -377,6 +384,9 @@ def start(w):
         P("what", "Quick question, what's the notice period for a flat like ours?", vital=True, clue="rent.leaving"), P("where", "It's 2A.", "It's the one on the second floor."),
         P("why", "It's because of the letter.", "Just planning ahead.", clue="rent.hint"), P("manner", "No rush at all. And thanks for everything, we've been very happy here.")], letter, "rent")
 
+    small.start(w, life)
+    w.at(T("Tue 14:50"), borrows_teun, w)
+    w.at(T("Wed 08:30"), lobby_painted, w)
     for d in range(4):
         w.at(d * DAY + 1410, night, w, d)
     w.at(T("Tue 07:40"), teun_sick, w)
@@ -496,12 +506,26 @@ def teun_sick(w):
     if true(w, van="abandoned"):
         f = w.fact("van", "Teun has flu. It is only flu.", w.fact("van", "Something is going round.", (), "root"))
         w.set("teun", "sick", f)
-        w.at(T("Thu 08:00"), lambda: w.set("teun", "working", w.fact("van", "Teun is over his flu.", f)))
+        w.at(T("Wed 08:00"), lambda: w.set("teun", "working", w.fact("van", "Teun is over his flu, a day earlier than he said.", f)))
         return _sick_note(w, f)
     if w.s["van"] == "van":
         f = w.fact("van", "Two degrees in the van, no sleep. Teun calls in sick. He says flu.", w.why["van"])
         w.set("teun", "sick", f)
         _sick_note(w, f)
+
+
+def borrows_teun(w):
+    """The one technician is taken away for the morning he is needed most. Saying no is enough, if somebody says it."""
+    if w.s["teun"] == "gone" or w.s["van"] == "van":
+        return
+    f = w.fact("visit", "The director wants a freshly painted lobby for the inspector and takes the technician for Wednesday morning.", w.s["roots"]["insp"])
+    w.set("lobby", "booked", f)
+    w.say("director.paint", "director", "email", [P("what", "I'm borrowing Teun tomorrow morning to paint the lobby before the inspector comes.", vital=True), P("manner", "I assume that's no problem.")], f, "visit")
+
+
+def lobby_painted(w):
+    if w.s.get("lobby") == "booked" and w.s["teun"] == "working":
+        w.set("lobby", "painting", w.fact("visit", "Teun paints the lobby until half past twelve. Nobody had said no.", w.why["lobby"]))
 
 
 def _sick_note(w, f):
@@ -674,6 +698,10 @@ def hear(w, pid, stance, text, c):
         return [P("answer", "We're still on the ward. She's pink again. She's warm. I should have said.", vital=True)]
     if w.s.get("hospital") == "pauline" and pid == "winkel" and has(text, "pauline", "dreesen", "3a", "ambulance", "happened"):
         return [P("answer", "Half past four. Banging on the pipes, and blue in the face when I got up there. They had her out in five minutes. I held the door. She told me off for my slippers, so she'll live.", vital=True)]
+    if said := small.talk(w, pid, stance, text, c):
+        return said
+    if pid in small.BY_PID:
+        return w.answer(pid, text) if stance == "ask" else None
     special = globals().get("hear_" + pid)
     reply = (frost_talk(w, pid, stance, text, c) if frozen(w) else None) or (special(w, stance, text, c) if special else None)
     if reply:
@@ -791,7 +819,25 @@ def gossip_lands(w, pid, f):
     w.say("gossip." + pid, pid, "email" if pid == "okafor" else "text", [P("what", "Mrs Dreesen brought me a blanket. It was kindly meant. I hadn't realised people had been told." if pid == "okafor" else "so everyone knows then. cheers", vital=True)], h, "noise")
 
 
+def _list_talk(w, text):
+    """Teun keeps a list and works it from the top. Ring him to change the order or strike something off."""
+    todo = w.s.get("teun_list") or []
+    named = [j for j in todo if has(text, j[0])]
+    if named and has(text, "cancel", "skip", "drop", "leave", "strike", "forget", "off the list", "off your list", "not needed", "no need"):
+        for j in named:
+            todo.remove(j)
+    elif named and has(text, "first", "before", "urgent", "priority", "now", "straight", "next", "ahead", "top"):
+        front = min(named, key=lambda j: text.lower().index(j[0].lower()))
+        todo.remove(front)
+        todo.insert(0, front)
+    elif not has(text, "list", "busy", "how long", "what order", "when will you", "when can you", "how far"):
+        return None
+    return [P("answer", ("ok. list is " + ", ".join(j[0] for j in todo) + ", in that order") if todo else "nothing on my list after this", vital=True)]
+
+
 def hear_teun(w, stance, text, c):
+    if w.s["teun"] == "working" and (said := _list_talk(w, text)):
+        return said
     if true(w, van="abandoned") and stance == "offer" and has(text, "guest", "1d", "flat", "room", "stay"):
         return [P("answer", "A flat? I've got a flat. Who's been saying I haven't got a flat?", vital=True, clue="teun.soup")]
     if w.s["van"] == "van" and (stance == "offer" or has(text, "guest", "1d")) and has(text, "guest", "1d", "flat", "room", "somewhere", "place to stay", "accommodation"):
@@ -932,6 +978,13 @@ def hear_ngozi(w, stance, text, c):
 
 
 def hear_director(w, stance, text, c):
+    if w.s.get("lobby") in ("booked", "painting") and has(text, "teun", "paint", "technician", "akkerman"):
+        if w.s["lobby"] == "painting":
+            return [P("answer", "He's got the roller in his hand. You can have him at half past twelve.", vital=True)]
+        if stance == "refuse" or has(text, "need him", "needed", "can't", "cannot", "can not", "not possible", "no,", "urgent", "repairs", "instead", "problem", "keep him", "keep teun", "without"):
+            w.set("lobby", "beige", w.fact("visit", "The desk says no. The lobby stays as it is, and Teun can work.", c, "relief"))
+            return [P("answer", "Oh, very well. Beige it is. If it comes up on Thursday I shall look at you.", vital=True)]
+        return [P("answer", "Is that a no? If it's a no, say no. Otherwise he paints.", vital=True)]
     if w.s.get("okafor_away") and has(text, "okafor", "3b"):
         return [P("answer", "I'll ring the daughter myself. And buy heaters. I don't care what it does to the Christmas party.", vital=True)]
     if has(text, "budget", "money", "spend", "funds") and stance in ("ask", "inform", "warn"):
@@ -953,7 +1006,7 @@ def hear_director(w, stance, text, c):
         return [P("answer", "PERFECT. Why is he wearing a coat?", vital=True)]
 
 
-for _p in ("dekker", "plumber", "tow", "pest"):   # contractors book by job, not by chat
+for _p in ("dekker", "plumber", "tow", "pest", "marsh"):   # contractors book by job, not by chat
     globals()["hear_" + _p] = lambda w, s, t, c: [P("answer", "You've got the switchboard. To book or change a visit, send it as a job: where, what for, what time.", vital=True)]
 
 
@@ -1028,12 +1081,41 @@ def send_teun(w, where, job, c):
         return "Teun is off sick."
     if w.s["teun"] == "gone":
         return "Teun does not pick up."
+    todo = w.s.setdefault("teun_list", [])
+    for i, j in enumerate(todo):
+        if j[0] == where:                            # told twice about the same place: one job, both instructions
+            todo[i] = (where, j[1] + " / " + job, c)
+            return f"Teun: \"{where}s already on my list, nr {i + 1}\""
+    todo.append((where, job, c))
+    if w.s.get("teun_busy"):
+        ahead = [j[0] for j in todo[:-1]]
+        return "Teun: \"" + ("on it after the job im on" if not ahead else "ok, after " + ", ".join(ahead)) + ". ring if something has to go first\""
+    w.s["teun_busy"] = True
     t = _working(w.now, 1)
-    w.at(t, lambda: _teun_there(w, where, job, c))
+    w.at(t, _teun_next, w)
     return "Teun says he'll get to it." if t // DAY == w.now // DAY else "Teun says tomorrow, first thing."
 
 
+def _teun_next(w):
+    """One technician, one job at a time."""
+    todo = w.s["teun_list"]
+    if w.s["teun"] == "gone":
+        todo.clear()
+    if not todo:
+        w.s["teun_busy"] = False
+    elif w.s["teun"] == "sick":
+        w.at((w.now // DAY + 1) * DAY + 540, _teun_next, w)
+    elif w.s.get("lobby") == "painting" and w.now < T("Wed 12:30"):
+        w.at(T("Wed 12:30"), _teun_next, w)
+    else:
+        w.at(_working(w.now, _teun_there(w, *todo.pop(0)) or 1), _teun_next, w)
+
+
 def _teun_there(w, where, job, c):
+    """Does the job and returns how many hours it took, if more than one."""
+    if there := small.job(w, "Teun", where, c):
+        _report(w, "teun", "small", [P("what", there[0], vital=True)], there[1], "small." + small.BY_FLAT[where])
+        return there[2]
     if w.s["teun"] != "working":
         return
     if has(job, "heater") and has(job, "spare", "second", "plug", "loan") and (frozen(w) or where != "3B"):
@@ -1081,6 +1163,9 @@ def _cat_out(w, who, c):
 
 
 def send_joris(w, where, job, c):
+    if where == "Quay Row 2" and small.state(w, "2q") in ("bad", "fine") and w.s.get("small.sent.2q"):
+        w.at(_working(w.now, 1), lambda: _report(w, "joris", "tray", [P("what", "Rang the bell at Quay Row 2, nobody in! Trays still on the step! Ants!", vital=True)], w.fact("small.2q", "Joris rings the bell at Quay Row 2, hears nothing, and leaves.", c), "small.2q"))
+        return "Joris: \"On it!\""
     if has(job, "heater") and not has(job, "hedge"):
         return _heater_order(w, where, job, c)
     t = _working(w.now, 1)
@@ -1214,6 +1299,8 @@ def send_plumber(w, where, job, c):
                 _seal(w, "plumber", c)
         elif where == "3C" and w.s["leak"] == "seeping":
             _report(w, "plumber", "3c", [P("what", "Attended 3C. No fault in this flat.", vital=True), P("where", "Water is coming from the flat above.", "Source is elsewhere.", clue="leak.above")], w.fact("leak", "The plumber looks at the wrong end of the leak.", [c, w.why["leak"]]), "leak")
+        elif where == "4D" and (there := small.job(w, "The plumber", where, c)):
+            _report(w, "plumber", "4d", [P("what", "Attended 4D. Tap replaced." + (" Water had reached a socket, isolated." if there[2] > 1 else ""), vital=True)], there[1], "small.4d")
         else:
             _report(w, "plumber", "none", [P("what", f"Attended {where}. No fault found.", vital=True)], w.fact("ordinary", f"The plumber finds nothing at {where}.", c), "ordinary")
     w.at(t, there)
@@ -1273,6 +1360,31 @@ def send_pest(w, where, job, c):
     return "Verdant: \"Tomorrow at ten. 180.\""
 
 
+def send_marsh(w, where, job, c):
+    """The way out when Teun cannot be everywhere: dear, good, and one job a day."""
+    day = max(w.now // DAY + 1, w.s.get("marsh_day", 0) + 1)
+    if day > 4:
+        return "Marsh: \"Full up this week, love.\""
+    if no := _book(w, 150, c):
+        return no
+    w.s["marsh_day"] = day
+
+    def there():
+        w.spend(150, f"Marsh & Daughter, {where}")
+        if where == "3B" and w.s["heat"] != "fixed" and not frozen(w):
+            fix(w, "heat", "fixed", "heat", "Marsh & Daughter replace the valve in 3B.", [c, w.why["heat"]])
+            _report(w, "marsh", "3b", [P("what", "3B, new valve, warm as toast.", vital=True)], w.why["heat"], "heat")
+        elif where == "4C":
+            if _zhou_opens(w, "marsh", c):
+                _seal(w, "marsh", c)
+        elif there_ := small.job(w, "Marsh & Daughter", where, c):
+            _report(w, "marsh", "small", [P("what", there_[0], vital=True)], there_[1], "small." + small.BY_FLAT[where])
+        else:
+            _report(w, "marsh", "none", [P("what", f"Nothing for us at {where}. 150 all the same, sorry.", vital=True)], w.fact("ordinary", f"Marsh & Daughter find nothing to mend at {where}.", c), "ordinary")
+    w.at(day * DAY + 600, there)
+    return f"Marsh: \"{('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday')[day]} at ten, me and my daughter. One job a day is what we can do. 150.\""
+
+
 def send_accounts(w, where, job, c):
     r = hear_accounts(w, "ask", job, c)
     w._learn([p.clue for p in r or [] if p.clue])
@@ -1285,11 +1397,12 @@ def send_it(w, where, job, c):
     return f"IT: \"{r[0].true}\"" if r else "IT: \"Ticket opened. Someone will look at it.\""
 
 
-WORKERS = {"teun": send_teun, "joris": send_joris, "dekker": send_dekker, "plumber": send_plumber, "tow": send_tow, "pest": send_pest, "accounts": send_accounts, "it": send_it}
+WORKERS = {"teun": send_teun, "joris": send_joris, "dekker": send_dekker, "plumber": send_plumber, "tow": send_tow, "pest": send_pest, "marsh": send_marsh, "accounts": send_accounts, "it": send_it}
 
 
 # ---------------------------------------------------------------- hooks the engine calls
 def seen(w, where, c):
+    small.seen(w, where, c)
     if where == "boiler room" and w.s["cat"] == "locked":
         _cat_out(w, None, c)
 
