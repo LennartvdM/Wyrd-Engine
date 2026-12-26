@@ -6,8 +6,8 @@ from .engine import CLOSE, DAY, END, MINUTES, OPEN, Part, World, next_open, show
 STEP = 10
 
 
-def check(week, seed=1, dials=None):
-    w = World(week, seed, dials)
+def check(week, seed=1, dials=None, truths=None):
+    w = World(week, seed, dials, truths)
     could = {c.id: [] for c in week.CLUES}
     for t in range(OPEN, END, STEP):
         if t != next_open(t):

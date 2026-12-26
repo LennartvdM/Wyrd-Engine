@@ -34,13 +34,13 @@ HELP = {
 
 
 class Game:
-    def __init__(self, week, seed=1, dials=None, seats=("desk",), live=0, save=None):
+    def __init__(self, week, seed=1, dials=None, seats=("desk",), live=0, save=None, truths=None):
         self.week, self.live, self.save, self.seats = week, live, save, tuple(seats)
         self.lock = threading.RLock()
-        self.new(seed, dials)
+        self.new(seed, dials, truths=truths)
 
-    def new(self, seed, dials, actions=()):
-        self.session = Session(self.week, seed, dials, self.seats)
+    def new(self, seed, dials, actions=(), truths=None):
+        self.session = Session(self.week, seed, dials, self.seats, truths)
         if actions:
             last = actions[-1].t
             self.session = self.session.replay(actions, last)
@@ -57,7 +57,7 @@ class Game:
     def store(self):
         if self.save:
             w = self.session.world
-            Path(self.save).write_text(json.dumps({"seed": w.seed, "dials": w.dials, "seats": self.seats, "actions": [asdict(a) for a in w.actions]}, indent=1))
+            Path(self.save).write_text(json.dumps({"seed": w.seed, "dials": w.dials, "truths": w.truths, "seats": self.seats, "actions": [asdict(a) for a in w.actions]}, indent=1))
 
     # -- what the subject may see ------------------------------------------------
     def _outcome(self, o):
@@ -96,9 +96,9 @@ class Game:
     def owner(self):
         w = self.session.world
         if self.fair is None:
-            self.fair = check(self.week, w.seed, w.dials)
+            self.fair = check(self.week, w.seed, w.dials, w.truths)
         return {
-            "week": self.week.NAME, "seed": w.seed, "dials": w.dials, "base": DISTORTIONS, "clock": show(w.now), "over": w.now >= END, "now": w.now,
+            "week": self.week.NAME, "seed": w.seed, "dials": w.dials, "base": DISTORTIONS, "truths": w.truths, "options": self.week.TRUTHS, "clock": show(w.now), "over": w.now >= END, "now": w.now,
             "debrief": debrief(w), "fairness": self.fair, "facts": [fact_dict(f) for f in w.facts],
             "messages": [message_dict(m, True) for m in w.messages], "clues": self.clues(),
             "variables": {k: {"value": v, "because": w.why.get(k)} for k, v in w.s.items() if isinstance(v, (str, int, bool, float))},
@@ -213,7 +213,8 @@ def servers(game, desk=("127.0.0.1", 8700), control_port=8701, token=None):
                 return game.whatif(body)
             if (method, path) == ("POST", "/api/new"):
                 dials = {k: max(0.0, min(4.0, float(v))) for k, v in (body.get("dials") or {}).items() if k in DISTORTIONS}
-                game.new(int(body.get("seed", 1)), dials)
+                truths = {k: v for k, v in (body.get("truths") or {}).items() if v in game.week.TRUTHS.get(k, ())}
+                game.new(int(body.get("seed", 1)), dials, truths=truths)
                 game.store()
                 return {"ok": True}
 

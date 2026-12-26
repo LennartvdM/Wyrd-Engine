@@ -1,6 +1,6 @@
 """The engine. Everything that happens is a Fact with its causes; everything the desk sees is a
 Message made from true parts and a list of named distortions. A run is fully determined by
-(week, seed, dials, actions), so replaying, forecasting and forking are all the same operation."""
+(week, seed, dials, truths, actions), so replaying, forecasting and forking are all the same operation."""
 import hashlib
 import heapq
 import random
@@ -131,8 +131,13 @@ class Promise:
 
 
 class World:
-    def __init__(self, week, seed=1, dials=None):
+    def __init__(self, week, seed=1, dials=None, truths=None):
         self.week, self.seed = week, seed
+        # what is really going on: the seed decides, unless the owner does
+        self.truths = {k: (truths or {}).get(k) or stream(seed, "truth", k).choice(v) for k, v in week.TRUTHS.items()}
+        for k, v in self.truths.items():
+            if v not in week.TRUTHS[k]:
+                raise ValueError(f"{k} can be: {', '.join(week.TRUTHS[k])}")
         self.dials = {k: float((dials or {}).get(k, 1)) for k in DISTORTIONS}
         self.now, self._n = 0, 0
         self.queue, self.facts, self.messages, self.outcomes, self.actions = [], [], [], [], []
@@ -451,9 +456,9 @@ class Session:
     """A run in progress: the world, the seats at the desk, and the clock policy.
     step: time moves only when every seat is busy or waiting. live: it follows the wall clock."""
 
-    def __init__(self, week, seed=1, dials=None, seats=("desk",)):
+    def __init__(self, week, seed=1, dials=None, seats=("desk",), truths=None):
         self.week, self.seed, self.dials, self.seats = week, seed, dials, tuple(seats)
-        self.world = World(week, seed, dials)
+        self.world = World(week, seed, dials, truths)
         self.waiting = {}
         self.world.advance(OPEN)
 
@@ -489,7 +494,7 @@ class Session:
             self.settle()
 
     def replay(self, actions, until=END):
-        s = Session(self.week, self.seed, self.dials, self.seats)
+        s = Session(self.week, self.seed, self.dials, self.seats, self.world.truths)
         w = s.world
         for a in actions:
             w.advance(next_open(max(a.t, w.busy.get(a.seat, 0), w.now)))
@@ -506,7 +511,7 @@ def debrief(w):
     rows = []
     for sid, sit in w.week.SITUATIONS.items():
         mine = [h for h in w.harms if h["situation"] == sid]
-        rows.append({"id": sid, "title": sit["title"], "truth": sit["truth"], "harm": sum(h["points"] for h in mine),
+        rows.append({"id": sid, "title": sit["title"], "truth": sit["truth"][w.truths[sid]] if sid in w.truths else sit["truth"], "harm": sum(h["points"] for h in mine),
                      "state": sit["state"](w), "first_harm": show(mine[0]["t"]) if mine else None})
     return {"harm": sum(h["points"] for h in w.harms), "spent": sum(x["amount"] for x in w.spent),
             "promises": {k: sum(p.status == k for p in w.promises) for k in ("open", "kept", "broken")},

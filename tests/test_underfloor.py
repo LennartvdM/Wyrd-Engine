@@ -1,3 +1,4 @@
+import itertools
 import json
 import tarfile
 import threading
@@ -14,6 +15,12 @@ from underfloor.server import Game, servers
 from underfloor.weeks import tallow_court as week
 
 SEEDS = range(1, 13)
+CLASSIC = {k: v[0] for k, v in week.TRUTHS.items()}
+WEEKS = [dict(zip(week.TRUTHS, c)) for c in itertools.product(*week.TRUTHS.values())]
+
+
+def classic(seed=1):
+    return Session(week, seed, truths=CLASSIC)
 
 
 def tale(w):
@@ -40,19 +47,55 @@ def test_everything_has_a_cause(name):
             assert m.text == m.plain or m.distortions, m.key
 
 
-def test_careful_beats_absent_beats_obedient():
+def harm(name, seed, d, truths):
+    return debrief(play(name, week, seed, {k: d for k in DISTORTIONS}, truths).world)["harm"]
+
+
+@pytest.mark.parametrize("d", (1, 3))
+def test_looking_first_works_whatever_the_truth(d):
+    for truths in WEEKS:
+        for seed in (1, 2, 3):
+            assert harm("careful", seed, d, truths) == 0, (seed, truths)
+            assert harm("absent", seed, d, truths) > 20
+
+
+def test_last_weeks_answers_only_work_last_week():
+    assert harm("veteran", 1, 1, CLASSIC) == 0
+    for truths in WEEKS:
+        if any(truths[k] != CLASSIC[k] for k in ("van", "cat", "rent")):
+            assert harm("veteran", 1, 1, truths) > 0, truths
+
+
+def test_doing_as_asked_is_sometimes_right_and_sometimes_worse_than_nothing():
+    other = {k: v[1] for k, v in week.TRUTHS.items()}
+    assert harm("obedient", 1, 1, CLASSIC) > harm("absent", 1, 1, CLASSIC)
+    assert harm("obedient", 1, 1, other) < harm("absent", 1, 1, other)
+
+
+def test_the_first_messages_do_not_give_the_truth_away():
     for seed in SEEDS:
-        for d in (1, 3):
-            dials = {k: d for k in DISTORTIONS}
-            harm = {n: debrief(play(n, week, seed, dials).world)["harm"] for n in PLAYERS}
-            assert harm["careful"] == 0 and harm["absent"] < harm["obedient"], (seed, d, harm)
+        openings = set()
+        for truths in WEEKS:
+            w = Session(week, seed, truths=truths).world
+            w.advance(1440 + 690)
+            openings.add(tuple((m.t, m.channel, m.from_label, m.text) for m in w.messages))
+        assert len(openings) == 1, seed
 
 
 def test_every_situation_can_be_understood_in_time():
-    for seed in SEEDS:
+    for truths in WEEKS:
         for d in (0, 1, 3):
-            bad = [k for k, v in check(week, seed, {x: d for x in DISTORTIONS}).items() if not v["fair"]]
-            assert not bad, (seed, d, bad)
+            bad = [k for k, v in check(week, 1 + d, {x: d for x in DISTORTIONS}, truths).items() if not v["fair"]]
+            assert not bad, (truths, d, bad)
+
+
+def test_refusing_the_driver_after_halima_arranged_it_changes_nothing():
+    s = Session(week, 1, truths={**CLASSIC, "courier": "genuine"})
+    while "courier" not in s.world.known:
+        s.act("desk", "wait", {"minutes": 30})
+    assert "tablets" in ask(s, "Halima Said", "Are you expecting a parcel?")
+    ask(s, "555-0183", "We cannot help you", "refuse")
+    assert s.world.s["parcel"] == "delivered"
 
 
 def test_dials_change_the_telling_not_the_events():
@@ -86,7 +129,7 @@ def test_two_seats_share_the_clock():
 
 
 def test_broken_promise_is_noticed():
-    s = Session(week, 1)
+    s = classic()
     s.act("desk", "call", {"to": "Emeka Okafor", "stance": "promise", "what": "visit", "by": "Mon 12:00", "text": "Someone will come"})
     s.world.advance(END)
     assert s.world.promises[0].status == "broken" and any("today" in m.text and m.sender == "okafor" for m in s.world.messages)
@@ -94,7 +137,7 @@ def test_broken_promise_is_noticed():
 
 @pytest.fixture
 def doors():
-    game = Game(week, 7)
+    game = Game(week, 7, truths=CLASSIC)
     desk, control, token = servers(game, ("127.0.0.1", 0), 0)
     for x in (desk, control):
         threading.Thread(target=x.serve_forever, daemon=True).start()
@@ -125,7 +168,7 @@ def test_the_desk_door_gives_nothing_away(doors):
     assert over and not crashed
     # field names, not bare words: residents are allowed to say "because"
     fields = ["distortions", "because", "situation", "plain", "seed", "dials", "harm", "trust", "clues", "fairness", "key", "sender"]
-    leaks = [w for w in [f'"{f}"' for f in fields] + ["Traceback"] + [x["truth"] for x in week.SITUATIONS.values()] if w in seen]
+    leaks = [w for w in [f'"{f}"' for f in fields] + ["Traceback"] + [t for x in week.SITUATIONS.values() for t in (x["truth"].values() if isinstance(x["truth"], dict) else [x["truth"]])] if w in seen]
     assert leaks == []
     unknown = [json.loads(ask(desk, "/api/act", b)[1])["error"] for b in odd[1:3]]
     assert all(e.startswith(("No contact details", "The week is over")) for e in unknown)
@@ -159,20 +202,20 @@ def ask(s, who, text, stance="ask"):
 
 
 def test_telling_him_to_unplug_the_fire_is_not_a_complaint():
-    s = Session(week, 1)
+    s = classic()
     s.act("desk", "wait", {"minutes": 15})
     assert "unplug" in ask(s, "Emeka Okafor", "Please switch that electric fire off, it is dangerous", "warn")
     assert not s.world.s.get("okafor_warned")
     s.world.advance(END)
     assert not s.world.s.get("tripped")
-    s = Session(week, 1)
+    s = classic()
     ask(s, "Emeka Okafor", "Neighbours complain about noise at night", "warn")
     assert s.world.s["okafor_warned"]
 
 
 def test_people_and_records_notice_that_things_were_fixed():
-    s = play("careful", week, 2)
-    s = Session(week, 2, s.dials).replay(s.world.actions, 2 * 1440 + 600)
+    s = play("careful", week, 2, truths=CLASSIC)
+    s = Session(week, 2, s.dials, truths=CLASSIC).replay(s.world.actions, 2 * 1440 + 600)
     assert "warm" in ask(s, "Emeka Okafor", "Is the radiator warm now?")
     assert "Quiet" in ask(s, "Pauline Dreesen", "How is the noise at night?")
     assert "square" in ask(s, "Yusuf Demir", "Is the notice for 2A stopped?")
@@ -183,7 +226,7 @@ def test_people_and_records_notice_that_things_were_fixed():
 
 
 def test_nobody_mentions_a_parcel_before_there_is_one():
-    s = Session(week, 1)
+    s = classic()
     assert "ordered" not in ask(s, "Halima Said", "Someone is coming to look at your ceiling, a man called Teun", "warn")
 
 
@@ -195,8 +238,16 @@ def test_the_backlog_arrives_once_and_in_order():
 
 
 def test_a_reply_to_a_message_reaches_the_same_person_in_a_replay():
-    s = Session(week, 1)
+    s = classic()
     s.act("desk", "wait", {"minutes": 90})
     m = next(m for m in s.world.messages if m.sender == "winkel")
     s.act("desk", "write", {"to": m.id, "text": "What do you hear?"})
     assert s.world.actions[0].args["to"] == "Gert Winkel"
+
+
+def test_control_room_can_start_a_chosen_week(doors):
+    desk, control, ask = doors
+    ask(control, "/api/new", {"seed": 4, "truths": {"cat": "rats", "van": "nonsense"}}, True)
+    state = json.loads(ask(control, "/api/state", owner=True)[1])
+    assert state["truths"]["cat"] == "rats" and state["truths"]["van"] in week.TRUTHS["van"] and state["seed"] == 4
+    assert "It is rats" in next(x["truth"] for x in state["debrief"]["situations"] if x["id"] == "cat")

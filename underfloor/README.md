@@ -30,13 +30,20 @@ you trust). An agent running on the same machine with access to its files could 
 | Desk | The subject's own theories next to the truth, promises kept and broken, who trusts them |
 | Dials | How much is left out, misremembered, garbled, late, sent twice, sent to the wrong place |
 
+## The same week can mean different things
+
+Four situations each have two possible truths. The first messages are word for word the same, so what was
+right in one week does harm in the next: towing the van, calling pest control, turning the courier away,
+telling Sam the letter was a mistake. The seed picks the truths, or you do, in the Dials tab or with
+`--truths cat=rats,van=abandoned`. That makes sixteen different weeks.
+
 ## Options
 
     ./run --seed 7 --wickedness 2          # same people, messier telling
     ./run --seats ana,agent                # two seats at one desk: open /?seat=ana, agents send "seat"
     ./run --live 2                         # the clock runs by itself, 2 simulated minutes a second
     ./run --save week.json                 # keep the run; continue it later with --load week.json
-    ./run play careful                     # reference players: absent, obedient, careful
+    ./run play careful                     # reference players: absent, obedient, veteran, careful
     ./run fair --wickedness 3              # when each situation could be known, and by what route
     python -m underfloor pack              # build dist/underfloor-<version>.tar.gz
 

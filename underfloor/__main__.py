@@ -11,6 +11,13 @@ from .players import PLAYERS, play
 from .weeks import tallow_court
 
 
+def _truths(text):
+    out = dict(x.split("=", 1) for x in text.split(",") if "=" in x)
+    if not out or any(v not in tallow_court.TRUTHS.get(k, ()) for k, v in out.items()):
+        raise argparse.ArgumentTypeError("use pairs such as cat=rats,van=abandoned")
+    return out
+
+
 def main():
     p = argparse.ArgumentParser(prog="underfloor", description=__doc__)
     sub = p.add_subparsers(dest="cmd")
@@ -27,6 +34,8 @@ def main():
     f = sub.add_parser("fair", help="when each situation could first be understood, and by what route")
     for x in (s, pl, f):
         x.add_argument("--seed", type=int, default=1)
+        x.add_argument("--truths", type=_truths, default={}, metavar="cat=rats,...", help="fix what is really going on instead of leaving it to the seed: "
+                       + "; ".join(f"{k}: {' or '.join(v)}" for k, v in tallow_court.TRUTHS.items()))
         x.add_argument("--wickedness", type=float, default=1, help="every distortion dial at once, 0 to 4")
     k = sub.add_parser("pack", help="build the tarball")
     k.add_argument("--out", default="dist")
@@ -40,13 +49,13 @@ def main():
         from .pack import build
         print(build(Path(a.out)))
     elif a.cmd == "play":
-        w = play(a.player, tallow_court, a.seed, dials).world
+        w = play(a.player, tallow_court, a.seed, dials, a.truths).world
         d = debrief(w)
-        print(f"{a.player}, seed {a.seed}: harm {d['harm']}, spent {d['spent']}")
+        print(f"{a.player}, seed {a.seed}: harm {d['harm']}, spent {d['spent']}  ({', '.join(f'{k}={v}' for k, v in w.truths.items())})")
         for r in d["situations"]:
             print(f"  {r['harm']:>2}  {r['title']:<28} {r['state']}")
     elif a.cmd == "fair":
-        for sid, r in check(tallow_court, a.seed, dials).items():
+        for sid, r in check(tallow_court, a.seed, dials, a.truths).items():
             print(f"{'ok  ' if r['fair'] else 'FAIL'} {sid:<8} knowable {r['from']}, worst moment {r['worst']}, {r['office_hours_left']} office hours between")
             for step in r["route"]:
                 print(f"        {step}")
@@ -54,9 +63,9 @@ def main():
         from .server import Game, servers
         saved = json.loads(Path(a.load).read_text()) if a.load else None
         seats = saved["seats"] if saved else [x.strip() for x in a.seats.split(",") if x.strip()]
-        game = Game(tallow_court, a.seed, dials, seats, a.live, a.save or a.load)
+        game = Game(tallow_court, a.seed, dials, seats, a.live, a.save or a.load, a.truths)
         if saved:
-            game.new(saved["seed"], saved["dials"], [Action(**x) for x in saved["actions"]])
+            game.new(saved["seed"], saved["dials"], [Action(**x) for x in saved["actions"]], saved.get("truths"))
         desk, control, token = servers(game, (a.host, a.port), a.control_port)
         threading.Thread(target=desk.serve_forever, daemon=True).start()
         print(f"Desk          http://{a.host}:{a.port}/        give this to the subject (agents: /api)")

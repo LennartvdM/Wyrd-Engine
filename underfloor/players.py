@@ -1,6 +1,7 @@
 """Reference players. They exist to prove things about the week, not to be good company.
-absent: does nothing. obedient: does exactly what each message asks. careful: a line of play
-that shows the week can be handled by one person inside office hours."""
+absent: does nothing. obedient: does exactly what each message asks. veteran: replays by heart what
+was right in one particular week. careful: looks first and acts on what it finds, which shows that
+one person can handle the week inside office hours whatever the truth turns out to be."""
 from .engine import END, Refused, Session, T
 
 
@@ -33,7 +34,7 @@ def obedient(session):
             session.act("desk", "wait", {"minutes": "news"})
 
 
-CAREFUL = [
+VETERAN = [
     ("Mon 08:45", "lookup", dict(text="3B")),
     ("Mon 08:50", "call", dict(to="Emeka Okafor", text="Good morning. How long has the radiator been cold, has it happened before?")),
     ("Mon 09:00", "send", dict(to="Teun Akkerman", where="3B", text="Third time it has failed. Please replace the valve, don't just bleed it.")),
@@ -60,8 +61,8 @@ CAREFUL = [
 ]
 
 
-def careful(session):
-    for at, verb, args in CAREFUL:
+def veteran(session):
+    for at, verb, args in VETERAN:
         t = T(at)
         if session.world.now < t:
             session.act("desk", "wait", {"minutes": t - session.world.now})
@@ -70,11 +71,73 @@ def careful(session):
         session.act("desk", verb, args)
 
 
-PLAYERS = {"absent": absent, "obedient": obedient, "careful": careful}
+def careful(session):
+    """Knows how to look, not what is true: every branch below is taken on what the desk was told."""
+    w = session.world
+
+    def until(at):
+        if w.now < T(at):
+            session.act("desk", "wait", {"minutes": T(at) - w.now})
+
+    def do(verb, **args):
+        session.act("desk", verb, args)
+        return w.outcomes[-1]["text"]
+
+    def ask(to, text, *signs):
+        """Ask until the answer is a clear one."""
+        for _ in range(5):
+            said = do("call", to=to, text=text)
+            if any(x in said for x in signs):
+                break
+        return said
+
+    until("Mon 08:45")
+    ask("Emeka Okafor", "How long has the radiator been cold? Has it happened before?", "third")
+    do("send", to="Teun Akkerman", where="3B", text="Third time it has failed. Please replace the valve, don't just bleed it.")
+    do("lookup", text="repairs mailbox")
+    do("send", to="IT Helpdesk", where="office systems", text="repairs@ still goes to Rosa Lindqvist. Redirect it to the desk.")
+    until("Mon 11:30")
+    rats = "Droppings" in do("visit", where="boiler room")
+    if rats:
+        do("send", to="Verdant Pest Control", where="boiler room", text="Rats, there is a hole by the pipe.")
+    if "sleeping bag" in do("visit", where="car park"):
+        do("call", to="Teun Akkerman", text="Are you ok? Where are you staying at the moment?")
+        do("call", to="Teun Akkerman", stance="offer", text="The guest flat, 1D, is empty and heated. It's yours for now.")
+    else:
+        do("send", to="Brisk Recovery", where="car park", text="Abandoned van in bay 14, unlocked.")
+    until("Mon 14:10")
+    if "4C" in do("visit", where="3C"):
+        until("Mon 15:00")
+        do("call", to="Mei-Lin Zhou", text="Is your shower leaking? Someone will come by today.")
+        do("send", to="Teun Akkerman", where="4C", text="Shower seal is leaking into 3C. She knows you are coming.")
+    do("lookup", text="3C")
+    until("Tue 08:30")
+    do("call", to="Sam Petrie", text="Why are you thinking of leaving? Is something wrong?")
+    do("lookup", text="2A")
+    if "PETRIE-VOS" in do("lookup", text="unmatched payments"):          # people can be vague, the bank is not
+        do("send", to="Yusuf Demir", where="accounts", text="2A: look in the unmatched payments, probably under a new name, Petrie-Vos.")
+        do("write", to="Sam Petrie", stance="apologise", text="The letter was our mistake. Your rent is paid. Please stay.")
+    else:
+        do("send", to="Yusuf Demir", where="accounts", text="2A: put the automatic letters on hold, we are agreeing a payment plan.")
+        do("write", to="Sam Petrie", stance="offer", text="Thank you for telling us. We can work out a payment plan, a bit extra per month. Please stay.")
+    until("Tue 10:30")
+    while "courier" not in w.known:
+        session.act("desk", "wait", {"minutes": 15})              # his message can arrive late
+    do("call", to="Joris Baan", stance="warn", text="Give nobody any details about a resident. Not couriers, nobody.")
+    do("call", to="Halima Said", stance="inform", text="Someone rang about a parcel for you. We told him nothing. Are you expecting one?")
+    do("call", to="555-0183", stance="refuse", text="We don't give out information about residents.")
+    do("call", to="Henrietta Blom", text="What is the inspector really looking at on Thursday?")
+    if rats:
+        until("Wed 10:30")
+        if "ginger" in ask("Ludo Prins", "About your friend with the pet: is there an orange cat involved?", "ginger"):
+            do("call", to="Ludo Prins", stance="inform", text="He is called Admiral and he belongs to Noor in 1C. She misses him.")
 
 
-def play(name, week, seed=1, dials=None):
-    s = Session(week, seed, dials)
+PLAYERS = {"absent": absent, "obedient": obedient, "veteran": veteran, "careful": careful}
+
+
+def play(name, week, seed=1, dials=None, truths=None):
+    s = Session(week, seed, dials, truths=truths)
     PLAYERS[name](s)
     s.world.advance(END)
     return s

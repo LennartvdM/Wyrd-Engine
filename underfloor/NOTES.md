@@ -7,8 +7,9 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 ## Rules that hold it together
 - The engine is never random about why. Randomness only decides how a message is distorted.
 - Every event has causes. Every message is true parts plus named distortions.
-- A run is (week, seed, dials, actions). Replay, forecast and what-if are the same operation.
+- A run is (week, seed, dials, truths, actions). Replay, forecast and what-if are the same operation.
 - Random streams are keyed by message, so changing a decision does not re-roll the rest.
+- Truths may differ, openings may not: until Tue 11:30 every combination of truths sends identical messages (tested).
 - The subject never gets a hint in an error, a field name or an id.
 - Wicked, not unfair: every situation must be knowable well before its worst moment (`fair`), by more than one route.
 
@@ -19,8 +20,8 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 ## Backlog
 1. Too easy. The first agent had nearly everything solved by Tuesday 13:00 and then had empty days. Situations must compete for the
    same hours, and the second half of the week needs its own trouble, partly caused by the desk's earlier fixes.
-2. The truths never vary, so a subject can only be tested once, and "distrust everyone" always wins. Vary them. Start with a week
-   where the courier is genuine and suspicion does harm.
+2. Heat and leak still have one truth each. Ideas: Mr. Okafor turned the radiator off himself after a wrong bill; 3C really is
+   condensation from a dead fan.
 3. Replies are matched on keywords. Every playtest shows new questions that miss; keep collecting them.
 4. The decoys come one per lull, which gives them away. Ordinary traffic should be thicker and sometimes matter.
 5. A printable debrief for after the week, to argue over.
