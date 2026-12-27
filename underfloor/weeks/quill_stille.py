@@ -163,7 +163,8 @@ CLUES = [
     C("council.music", "ordinary", "person:council", ("music", "flowers", "mourners", "come", "attend", "photograph", "speak"), "Anybody may stand in a cemetery. There is no form for it.", None, ("from:council",)),
     C("anselm.bells", "ordinary", "person:anselm", ("bell", "bells", "adler", "johan"), "Bells I can do. Eleven o'clock, two minutes, no charge for Johan. He never came in, but he counted them.", None, ("from:margriet",)),
     C("oost.ready", "ordinary", "person:cemetery", ("ready", "grave", "graves", "dry", "right", "place", "dug"), "Dug, dry and squared. You bring them, I'll be leaning on something.", None, ("from:nell",)),
-    C("pilar.hair", "nell", "person:pilar", ("hair", "wear", "wore", "dress", "look", "parting"), "Parted on the LEFT. The right was her SISTER. They did not SPEAK.", None, ("from:pilar",)),
+    C("pilar.hair", "nell", "person:pilar", ("hair", "parting", "parted"), "Parted on the LEFT. The right was her SISTER. They did not SPEAK.", None, ("from:pilar",)),
+    C("pilar.dress", "ordinary", "person:pilar", ("dress", "wear", "wearing", "clothes", "blue", "red"), "The RED. She picked it herself, in 1998, and told everybody, twice.", None, ("from:pilar",), lambda w: w.s.get("room:blue") not in ("missed", "went wrong")),
     C("pilar.tenors", "ordinary", "person:pilar", ("tenor", "tenors", "sing", "singing", "music", "sings"), "BOTH tenors. And then let God decide.", None, ("from:pilar",)),
     C("see.nell", "nell", "place:cold room", (), "You sit on an upturned crate. The radio plays something with an accordion. Nell works, and tells you one story, about a man who hummed whenever he was wrong.", None, ("from:nell",), lambda w: w.s.get("vos_in") and w.now < T("Thu 02:00") and (w.s["nell"] == "company" or w.s["nell"] == "alone" and any(x in w.learned for x in INSIGHT_NELL))),
     C("anselm.music", "ordinary", "person:anselm", ("music", "doves", "horse", "castellan", "church", "heating", "singing", "choir"), "Singing, yes. Recorded music, no. Doves, never again. We found one at Easter.", None, ("from:anselm",)),
@@ -409,8 +410,8 @@ def hear(w, pid, stance, text, c):
     did = globals().get("hear_" + pid, lambda *a: None)(w, stance, text, c)
     did = [did] if isinstance(did, str) else did
     parts = [P("answer", x, vital=True) if isinstance(x, str) else x for x in did or []]
-    waits = quill_rooms.pressing(w, pid)
-    parts += [P("waits", waits, vital=True)] if waits else []
+    waits = quill_rooms.pressing(w, pid, text)
+    parts = ([P("waits", waits, vital=True)] if waits else []) + parts
     if stance == "ask" or "?" in text:                # one call can do something and ask something
         knew = set(w.learned)
         said = w.answer(pid, text, only_hits=bool(parts) or stance != "ask")
@@ -460,6 +461,11 @@ def hear_margriet(w, stance, text, c):
 
 
 def hear_clara(w, stance, text, c):
+    if w.now >= T("Wed 11:20"):
+        bad = [h for h in w.harms if h["who"] == "margriet"]
+        return "Ask me next week. Mum isn't talking, and I have forty-one coats to give back." if bad else "Forty-one came. I counted. Mum still has her coat on. She says she's not cold."
+    if w.s.get("clara_knows") and has(text, "mother", "safe", "inside", "cousins", "gate", "help", "police", "tonight"):
+        return "Mum's upstairs. The cousins are doing shifts. They're enjoying it, that's the awful part."
     if has(text, "ruth", "cole", "a woman", "somebody asked", "someone asked", "not on the list") and w.now < T("Wed 11:00") and not w.s.get("clara_knows"):
         if true(w, ruth="companion"):
             f = w.harm("ruth", "margriet", 2, "The desk gives Clara a name. She asks her mother about it in the car, and does not let go.", c)
@@ -543,7 +549,9 @@ def hear_nell(w, stance, text, c):
         if out:
             return out
     if has(text, "boon", "boom", "anchor", "tattoo", "sailor", "sailors", "drawer", "drawers") and (has(text, "check", "look", "anchor", "tattoo", "recount", "make sure", "swapped", "mixed", "wrong", "mark", "marks", "arm", "compare") or stance == "warn"):
-        if w.now >= T("Wed 14:00"):
+        if w.now >= T("Wed 14:00") and not has(text, "boon"):
+            out.append("De Boom is here. No anchor. I looked." if w.now < T("Fri 10:30") and w.s["boon"] != "cremated" else "He's gone. With eight men and a cart." if w.s["boon"] != "cremated" else "...Say that again. Slowly.")
+        elif w.now >= T("Wed 14:00"):
             out.append("He's gone. It's a bit late for that." if w.s["boon"] != "cremated" else "...Say that again. Slowly.")
         elif w.s["boon"] == "swapped":
             f = w.fact("boon", "Nell opens both drawers. The anchor is in the wrong one. She changes the labels, and sits down for a minute.", [c, w.why["boon"]], "relief")
@@ -653,6 +661,15 @@ def hear_class98(w, stance, text, c):
 
 
 def hear_hollis(w, stance, text, c):
+    out = _ribbons(w, stance, text, c)
+    out = [out] if out else []
+    if has(text, "wreath", "anchor", "rounder", "trijntje") and w.now < T("Fri 10:00"):
+        out.append("It's an anchor now, love. I'd made it so round it was a life-belt." if w.s.get("anchor") else "Somebody rang and said: rounder. A round ANCHOR. ...I'll put the corners back.")
+        w.set("anchor", True, w.fact("ordinary", "The wreath for Wouter de Boom is an anchor again.", c, "relief"))
+    return out
+
+
+def _ribbons(w, stance, text, c):
     if not has(text, "mami") and "?" in text and has(text, "ribbon", "ribbons", "print", "printed", "in time", "read me", "read it"):
         return ("Adler and Boon were done on Monday, love. " if w.now < T("Wed 16:00") and has(text, "adler", "boon", "wednesday", "in time") else "") + ("Goodbye Mami, with an i. I've got it in my hand." if w.s["ribbon"] else "Goodbye Mama, it says here.")
     if has(text, "pereira", "aldo") and w.now < T("Thu 08:30"):
@@ -705,7 +722,7 @@ def hear_pilar(w, stance, text, c):
             return "...She'd have liked the singing better anyway. She'd have been FRIGHTENED of the horses. Will you ring them? I can't." if w.s["horses"] != "off" else "...She'd have liked the singing better anyway. All right. We walk."
         return "There's a policy. She's having HORSES."
     if has(text, "dove", "doves") and stance != "ask":
-        return "Not even ONE dove?" if has(text, "no", "not", "can't", "cannot") else "White ones. Not pigeons. I'll KNOW."
+        return "Not even ONE dove?" if _near(text, ("dove", "doves"), ("no", "not", "can't", "cannot", "never", "without")) and not has(text, "still want", "do you want") else "White ones. Not pigeons. I'll KNOW."
 
 
 def hear_moira(w, stance, text, c):
@@ -789,7 +806,11 @@ def hear_lucia(w, stance, text, c):
         if has(text, "photograph", "photo", "donkey") and true(w, pereira="daughter"):
             return "The DONKEY? He kept the donkey? ...I was six. I had been told to smile."
         return "There's a night train. I have looked at it three times." if has(text, "thursday", "train", "come", "station") else None
-    if his or stance != "ask" and any(has(x, *died) for x in says):
+    dead = any(has(x, *died) and has(x, "pereira", "aldo", "he", "father") for x in says) and not has(text, "common name", "whether he", "if he is", "if he was", "don't know if", "not know if")
+    if true(w, pereira="namesake") and not his and dead and has(text, "setúbal", "setubal", "boatyard", "boats"):
+        w.set("lucia", "not him", w.fact("pereira", "The desk tells Lucia Pereira who died, and she can see for herself that it is another man.", c, "relief"))
+        return "Setúbal? Boats? No. Mine was a tailor, from Faro. ...Then he's somewhere. I don't know why I'm crying."
+    if his or dead or stance != "ask" and any(has(x, *died) for x in says):
         w.set("lucia", "yes", w.fact("pereira", "The desk tells Lucia Pereira that her father has died.", c, "relief" if true(w, pereira="daughter") else "event"))
         return "Thursday, at nine. There's a night train. ...Did he have anything with him?" if has(text, "thursday") else "Oh. ...When? No, don't. Yes. When?"
 
@@ -838,6 +859,8 @@ WORKERS = {p: _order(p) for p in ("nell", "bram", "quill", "ines", "hollis", "ca
 
 # ---------------------------------------------------------------- hooks the engine calls
 def seen(w, where, c):
+    if "harbour" in quill_rooms.waiting(w, where):
+        w._learn(["dun.kieran" if true(w, dunne="harmed") else "dun.kieran.shy"])
     told = quill_rooms.visited(w, where, c)
     if where == "cold room" and w.s.get("vos_in") and w.now < T("Thu 02:00") and (w.s["nell"] == "company" or w.s["nell"] == "alone" and any(x in w.learned for x in INSIGHT_NELL)):
         w.set("nell", "sat with", w.fact("nell", "Somebody sits with Nell for an hour while she works. The radio is on. She tells one story, about sugar.", c, "relief"))
@@ -856,12 +879,12 @@ def nothing_seen(w, where):
         if w.now >= T("Fri 10:20") and w.s.get("crew") == "yes":
             return "A great many people in blue jerseys. A fish cart by the gate, very clean."
         if T("Wed 10:15") <= w.now < T("Wed 13:00"):
-            return "Forty-one people" + (", and one by the yew" if w.s["ruth"] == "told" and true(w, ruth="companion") else "") + ". Bells, for two minutes. Nobody seems to know how to leave."
+            return "You stay by the gate. Forty-one people" + (", and one by the yew" if w.s["ruth"] == "told" and true(w, ruth="companion") else "") + ". Bells, for two minutes. Nobody seems to know how to leave."
         return "Mr. Oost is digging. He nods, and goes on digging."
     if where == "crematorium" and T("Wed 14:15") <= w.now < T("Wed 16:30"):
-        return "Nine people and a radio. Somebody reads the shipping forecast. Daan mouths the last line."
+        return "You stay. Nine people and a radio. Somebody reads the shipping forecast. Daan mouths the last line."
     if where == "crematorium" and T("Fri 09:15") <= w.now < T("Fri 12:00"):
-        return "Two hundred people, and the class of 98 at the back, singing something in several keys. " + ("Kieran is outside, by the hedge." if not (w.s.get("read") or w.s["name_out"] and w.s["line_out"]) else "Kieran is in the front row. He stays.")
+        return "You stay at the back. Two hundred people, and the class of 98 at the back, singing something in several keys. " + ("Kieran is outside, by the hedge." if not (w.s.get("read") or w.s["name_out"] and w.s["line_out"]) else "Kieran is in the front row. He stays.")
     if where == "St. Anne's" and T("Thu 13:20") <= w.now < T("Thu 16:00"):
         return "Everybody in coats. Two tenors. " + ("A brass band, slightly too fast. " if w.s.get("band_two") else "") + ("Pilar came on foot, and her shoes are ruined, and she is laughing." if w.s.get("pilar_ok") else "Outside, four greys are eating the priest's hedge." if w.s["horses"] == "on" else "Pilar keeps looking at the door.")
     if where in ("cold room", "chapel") and w.s.get("vos_when") and w.now >= T("Fri 14:20"):

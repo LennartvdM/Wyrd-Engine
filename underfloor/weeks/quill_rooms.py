@@ -7,7 +7,7 @@ really going on, and the letter is the same either way.
 A room: who asks, where, the letter, when it comes, when it is too late, what happens then, and per person what they
 make of it. A person's entry is a text (good), or (harm, text), or a function of the world that gives one of those.
 """
-from ..engine import Part as P, T, show
+from ..engine import Part as P, T, has, show
 
 LASTS = 90                                                # how long somebody you send is gone
 
@@ -19,7 +19,8 @@ def by(key, value, yes, no):
 
 ROOMS = {
     # Tuesday after lunch: three at once
-    "road": dict(who="margriet", place="Adler house", at="Tue 13:30", until="Tue 14:30", channel="voicemail",
+    "road": dict(after=(by("ruth", "companion", "She takes sugar. I never knew that. She's gone home now.", "She's gone. I should like to stop looking out of the window now."), by("ruth", "companion", "Clara has asked me who that was. I said a neighbour. Clara knows all the neighbours.", "She rang the BELL. I haven't been downstairs since.")),
+        who="margriet", place="Adler house", at="Tue 13:30", until="Tue 14:30", channel="voicemail",
         letter="There is a woman across the road. She has been standing there since noon. Clara comes home at half past two. I should like somebody here before that.",
         nobody=by("ruth", "companion", (2, "Clara comes home and asks the woman across the road what she wants. The woman says: to look at his house. Margriet hears it through the window."),
                   (2, "Ruth Cole rings the bell at half past two. Clara opens. The neighbours come out to look.")),
@@ -32,7 +33,8 @@ ROOMS = {
         ines=by("ruth", "companion", (1, "Ines asks the woman for a lovely memory, for the file. She gives one. Ines puts it in the text for Wednesday, and Clara reads it."),
                 (1, "Ines listens to her for an hour and believes every word. Margriet has to ring twice more.")),
         nell="Nell stands next to her and says nothing for half an hour. Then they both go."),
-    "viewing": dict(who="nell", place="chapel", at="Tue 13:40", until="Tue 14:40", channel="text",
+    "viewing": dict(after=("They've been. They were quiet. That's good.", "I heard them through the wall. It was not good."),
+        who="nell", place="chapel", at="Tue 13:40", until="Tue 14:40", channel="text",
         letter="The Boons are in the chapel at two. Five of them. Somebody has to stand there with them. I do the dead, not the living.",
         nobody=(2, "The Boons wait in the hall for forty minutes, next to a trolley, and in the end they find the door themselves."), harmed="daan",
         desk="Five people and one tissue. You show them where to stand. The youngest asks if he may touch his hand, and you say yes.",
@@ -40,7 +42,8 @@ ROOMS = {
         bram=(1, "Bram tells the Boons which drawer it was, how heavy he is, and that there are two of them who look EXACTLY the same."),
         ines="Ines asks them who he was. They are there for an hour, and one of them laughs.",
         nell="Nell does the living, for once. She tells them that he had good hands."),
-    "harbour": dict(who="kieran", place="harbour", at="Tue 13:50", until="Tue 14:50", channel="text",
+    "harbour": dict(after=("It was all right. It was better than all right. I went home and slept.", "It doesn't matter. Forget I wrote."),
+        who="kieran", place="harbour", at="Tue 13:50", until="Tue 14:50", channel="text",
         letter="I'm at the harbour. I know Friday is being arranged. I just don't want to be on my own with it for the next hour. Not my aunt, please.",
         nobody=(2, "Kieran sits on a bollard until four and then goes home. He does not write again until he has to."),
         desk=by("dunne", "harmed", "You sit on the next bollard. After a while Kieran says: 'He never hit us. People always want to know that. He'd just stop talking, for weeks.'",
@@ -52,21 +55,24 @@ ROOMS = {
                 "Kieran gives Ines four pages, folded very small. She reads them there, on the quay, aloud."),
         nell="Nell gives him half of her sandwich. They look at a boat."),
     # Wednesday morning, with the first funeral at eleven and Bram on the road
-    "coat": dict(who="margriet", place="Adler house", at="Wed 09:40", until="Wed 10:30", channel="voicemail",
+    "coat": dict(after=("I got up. It turns out that's all it is.", "I was late for him. He'd have been late too. It isn't the same."),
+        who="margriet", place="Adler house", at="Wed 09:40", until="Wed 10:30", channel="voicemail",
         letter="Clara has gone ahead with the cars. I'm in the kitchen with my coat on. I don't seem to be getting up.",
         nobody=(2, "At eleven they wait for Margriet Adler. She comes at twenty past, on foot, on her own."),
         desk="You sit down as well, with your coat on. After ten minutes she says: 'Well.' You are there at five to eleven.",
         quill="Tobias knocks, offers his arm, and says that Johan was never on time either. They walk.",
         ines=by("ruth", "companion", (2, "Ines asks Margriet about the happiest years. Margriet tells her, all of it, and is too late for the rest."), "Ines asks what Johan was like at breakfast. Margriet is still telling her when they get to the gate."),
         nell="Nell buttons the coat, one button up from where it was. Then they go.", bram="driving"),
-    "blue": dict(who="pilar", place="Castellan house", at="Wed 09:50", until="Wed 10:45", channel="voicemail",
+    "blue": dict(after=("The RED one. She's wearing the RED.", "She's in the BLUE. Don't talk to me about the blue."),
+        who="pilar", place="Castellan house", at="Wed 09:50", until="Wed 10:45", channel="voicemail",
         letter="They want her in the BLUE. She was SEASICK in the blue. There's eleven of them and they've got it out of the wardrobe. Can somebody COME?",
         nobody=(2, "Dolores Castellan will wear the blue. Pilar shuts herself in the bathroom with the red one."),
         desk="Eleven people talk at you. You ask which dress she would have saved from a fire, and it goes quiet. The red one.",
         quill=by("castellan", "broke", (2, "Tobias promises the Castellans both dresses, a second coach, and that money is no matter. Pilar goes white."), "Tobias says that Dolores told him in 1998: the red one. Nobody can prove that he is lying."),
         ines="Ines writes down what all eleven say, and reads it back to them. By the seventh they are laughing. The red one.",
         nell="Nell looks at both and says: 'Red. The blue won't close.' That is that.", bram="driving"),
-    "bus": dict(who="geertje", place="chapel", at="Wed 10:00", until="Wed 10:50", channel="voicemail",
+    "bus": dict(after=("I had a good sit with him. Thank you, dear. He looked cross. He always looked cross.", "I did ring, dear. It doesn't matter. Another day."),
+        who="geertje", place="chapel", at="Wed 10:00", until="Wed 10:50", channel="voicemail",
         letter="It's Geertje, dear, I'm at your door. I took the early bus to sit with Wouter for a bit. There's nobody here. Is it the bell with the tape on it?",
         nobody=(2, "Geertje de Boom rings the bell with the tape on it until ten to eleven, and takes the bus home."),
         desk="You make her tea, and she tells him about the weather.",
@@ -74,7 +80,8 @@ ROOMS = {
         ines="Ines holds her bag. Geertje tells Wouter who has died since Saturday, apart from him.",
         nell="Nell has already put out the good chair.", bram="driving"),
     # Thursday, before nine
-    "station": dict(who="lucia", place="station", at="Thu 08:15", until="Thu 09:00", channel="text", when=lambda w: w.s["lucia"] == "yes",
+    "station": dict(after=("I got there. I couldn't have done that last bit.", "I'm on the train. I saw the town from the window."),
+        who="lucia", place="station", at="Thu 08:15", until="Thu 09:00", channel="text", when=lambda w: w.s["lucia"] == "yes",
         letter="I'm at the station. I don't think I can do the last bit.",
         nobody=by("pereira", "daughter", (2, "Lucia Pereira takes the 09:12 back. She waves at nobody, from habit."), (1, "Lucia Pereira takes the 09:12 back, from the funeral of a man she never met.")),
         desk="She has one small bag and a list of things to say. You walk. She reads you the list, and at the gate she throws it away.",
@@ -82,21 +89,24 @@ ROOMS = {
         ines="Ines asks nothing at all, for once. They are at the gate at nine.",
         nell="Nell says: 'He looks well.' It is the right thing.", bram="driving"),
     # Friday, with two funerals an hour apart
-    "gate": dict(who="vanloon", place="garage", at="Fri 08:50", until="Fri 09:30", channel="text", when=lambda w: w.s.get("loan"),
+    "gate": dict(after=("I was let in properly. First time in twelve years.", "I stood at that gate like a man selling brushes."),
+        who="vanloon", place="garage", at="Fri 08:50", until="Fri 09:30", channel="text", when=lambda w: w.s.get("loan"),
         letter="I'm at your gate with the car. I'm not driving in there with nobody at the door like a tradesman.",
         nobody=(2, "Karel van Loon waits at the gate until half past nine. Two hundred people wait for Patrick Dunne."), harmed="moira",
         desk="You open the gate and say good morning. 'Not him, then,' says Karel van Loon. 'No,' you say. 'But he's behind the curtain.' Karel looks up, and drives in.",
         quill="Tobias goes out in his shirtsleeves. They look at the car for a long time. 'New tyres?' says Tobias. 'New tyres,' says Karel.",
         nell="'Nell,' says Karel. 'Karel,' says Nell. It was the last thing they said to each other in 2014 as well.",
         bram=(1, "Bram tells Karel that OUR hearse is much nicer, when she goes. They leave late."), ines="driving"),
-    "hedge": dict(who="moira", place="crematorium", at="Fri 09:15", until="Fri 09:55", channel="voicemail",
+    "hedge": dict(after=("He came in. I didn't look round, I promised myself. But he came in.", "He stood out there the whole time. I could see his shoes under the hedge."),
+        who="moira", place="crematorium", at="Fri 09:15", until="Fri 09:55", channel="voicemail",
         letter="Moira Dunne. Kieran is outside by the hedge and says he isn't coming in. They start at ten. I can't go to him, he won't have me.",
         nobody=(2, "Kieran Dunne hears his father's funeral through a hedge."), harmed="kieran",
         desk="You stand by the hedge with him. At two minutes to ten he says: 'At the back, then. By the door.' You keep the door open.",
         quill=by("dunne", "harmed", (2, "Tobias says that a son belongs in the front row. Kieran goes home."), "Tobias tells him that he cried at his own father's, all the way through, and sang flat. Kieran comes in."),
         nell="Nell says there is a seat by the door and nobody looks at that one. He takes it.",
         bram="Bram says he never goes in either, he waits in the car, does he want to wait in the car? They listen on the radio. It is a way of being there.", ines="driving"),
-    "crew": dict(who="sjors", place="chapel", at="Fri 09:25", until="Fri 10:15", channel="text", when=lambda w: w.s.get("crew") == "yes" and w.s.get("geertje") == "crew",
+    "crew": dict(also=("garage", "cold room"), after=("Nobody dropped anything. Don't tell Geertje how hard we were crying.", "We did it wrong. He won't mind. I mind."),
+        who="sjors", place="chapel", at="Fri 09:25", until="Fri 10:15", channel="text", when=lambda w: w.s.get("crew") == "yes" and w.s.get("geertje") == "crew",
         letter="We're at yours with the cart. All eight. Nobody here knows how you pick him up. Not one of us dares.",
         nobody=(2, "Eight men stand round a coffin for an hour. In the end they do it wrong, and one of them cannot stop apologising to him."),
         desk="You show them: two at the head, on three, and nobody lets go to wave. They have carried heavier. They have never carried anything so carefully.",
@@ -107,6 +117,7 @@ ROOMS = {
 GONE = {"quill": "I cannot be dignified in two places at once.", "nell": "I'm still there. Later.", "bram": "Not back yet! Two hands!", "ines": "I'm still sitting there, I can't just get up."}
 GOES = {"quill": "Me? In person? ...Where is my other shoe.", "nell": "Fine. Give me my coat.", "bram": "On my way! Do I bring the hearse?", "ines": "Of course. I'll bring a notebook."}
 ON_THE_ROAD = [("bram", "Wed 09:30", "Wed 12:30"), ("bram", "Wed 14:00", "Wed 16:00"), ("bram", "Thu 08:00", "Thu 10:00"), ("bram", "Thu 13:00", "Thu 15:20"), ("ines", "Fri 09:00", "Fri 11:30")]
+TOO_LATE = {"quill": "I have been. There is nobody there any more.", "nell": "They've gone. You're late.", "bram": "Went! Nobody there! Too late!", "ines": "I went straight away, but they had already gone."}
 BUSY = {"bram": "Driving! Somebody in the back! Not a good moment!", "ines": "I'm on at ten, I can't leave here."}
 
 
@@ -127,7 +138,7 @@ def _opens(w, rid):
 
 def _late(w, rid):
     r = ROOMS[rid]
-    on_the_way = [end for where, end in w.heading.values() if where == r["place"] and end >= w.now]
+    on_the_way = [end for where, end in w.heading.values() if where in (r["place"], *r.get("also", ())) and end >= w.now]
     if w.s["room:" + rid] == "open" and on_the_way:                  # they can see you coming
         return w.at(min(on_the_way) + 1, _late, w, rid)
     if w.s["room:" + rid] == "open":
@@ -147,7 +158,7 @@ def _happens(w, rid, what, because, how):
 
 
 def waiting(w, place=None, who=None):
-    return [rid for rid, r in ROOMS.items() if w.s.get("room:" + rid) == "open" and (place is None or r["place"] == place) and (who is None or r["who"] == who)]
+    return [rid for rid, r in ROOMS.items() if w.s.get("room:" + rid) == "open" and (place is None or place in (r["place"], *r.get("also", ()))) and (who is None or r["who"] == who)]
 
 
 def visited(w, where, c):
@@ -157,8 +168,11 @@ def visited(w, where, c):
 def sent(w, pid, where, c):
     """Somebody goes in your place. None if nobody is waiting there."""
     rooms = waiting(w, where)
-    if not rooms or pid not in GOES:
+    if pid not in GOES:
         return None
+    if not rooms:
+        late = [rid for rid, r in ROOMS.items() if w.s.get("room:" + rid) == "missed" and r["place"] == where and w.now < T(r["until"]) + 90]
+        return TOO_LATE[pid] if late else None
     if w.s.get("out:" + pid, 0) > w.now:
         return GONE[pid]
     if any(p == pid and T(a) <= w.now < T(b) for p, a, b in ON_THE_ROAD):
@@ -171,6 +185,7 @@ def sent(w, pid, where, c):
     w.set("out:" + pid, w.now + LASTS, f)
     for rid in rooms:
         w.set("room:" + rid, "somebody is on the way", f)
+        w.set("went:" + rid, pid, f)
         w.at(w.now + 30, _happens, w, rid, ROOMS[rid][pid], f, "somebody was there")
         w.at(w.now + LASTS, _back, w, pid, rid, f)
     return GOES[pid]
@@ -184,9 +199,25 @@ def _back(w, pid, rid, f):
     w.say(f"back.{rid}", pid, "text", [P("what", BACK[pid][w.s["room:" + rid] == "went wrong"], vital=True)], w.why["room:" + rid], "rooms")
 
 
-def pressing(w, pid):
-    """On the telephone they say it again: they do not want a call, they want somebody."""
-    return "Is somebody coming? I'd rather not do this on the telephone." if waiting(w, who=pid) else None
+def pressing(w, pid, text=""):
+    """On the telephone they say it again: they do not want a call, they want somebody. Afterwards, they say how it was."""
+    if waiting(w, who=pid):
+        return "Is somebody coming? I'd rather not do this on the telephone."
+    if not has(text, "how", "what happened", "did ", "is she", "gone", "dress", "wearing", "blue", "sorry", "yesterday", "this morning", "this afternoon", "are you", "is your mother"):
+        return None
+    for rid, r in reversed(ROOMS.items()):
+        how = w.s.get("room:" + rid)
+        if r["who"] == pid and how in ("somebody was there", "went wrong", "missed") and w.now < T(r["until"]) + 1440 and not w.s.get("said:" + rid):
+            w.set("said:" + rid, True, w.why["room:" + rid])
+            said = r["after"][how != "somebody was there"]
+            return said(w) if callable(said) else said
+    went = [rid for rid, r in ROOMS.items() if w.s.get("went:" + rid) == pid and w.s["room:" + rid] in ("somebody was there", "went wrong")]
+    if went and has(text, "how did", "how was", "what happened", "did you", "did she", "did he", "were they", "was she", "was he", "how is"):
+        return TOLD[pid][w.s["room:" + went[-1]] == "went wrong"]
+
+
+TOLD = {"quill": ("It went as such things should. I hardly had to say a word.", "I said something about the father, or the money. I thought it was the thing to say."), "nell": ("Fine. They didn't need much.", "Not my sort of work."),
+        "bram": ("Great! We talked! Well, I talked!", "Great! Bit quiet afterwards!"), "ines": ("They told me everything. I have eleven pages.", "I only asked what I always ask. They stopped talking.")}
 
 
 def verdict(w, h):

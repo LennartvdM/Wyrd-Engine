@@ -1120,3 +1120,23 @@ def test_the_debrief_says_nobody_came_or_the_wrong_one():
     s.world.advance(T("Tue 15:00"))
     found = {verdict(s.world, h)[0]: verdict(s.world, h)[1] for h in s.world.harms}
     assert set(found) == {"nobody", "wrong one"} <= set(VERDICTS) and "Tobias" in found["wrong one"]
+
+
+def test_a_plain_letter_is_plain_whatever_it_is_sent_as():
+    said = "Because you ask me straight, I will answer straight. An Aldo Pereira, born in Setúbal in 1941, who worked at the boatyard, has died here. I am sorry."
+    s = desk("Tue 11:40", pereira="daughter")
+    ask(s, "Lucia Pereira", said)
+    assert s.world.s["lucia"] == "yes"
+    s = desk("Tue 11:40", pereira="namesake")
+    assert "Faro" in ask(s, "Lucia Pereira", said) and s.world.s["lucia"] == "not him"
+
+
+def test_people_can_say_how_it_was():
+    s = desk("Tue 13:30", ruth="stalker")
+    go(s, "quill", "road")
+    s.world.advance(T("Tue 15:10"))
+    assert "hardly had to say" in ask(s, "Tobias Quill", "What happened at the Adlers'?")
+    assert "looking out of the window" in ask(s, "Margriet Adler", "Is the woman gone? How are you?")
+    s = desk("Wed 11:40")
+    assert "BLUE" in ask(s, "Pilar Castellan", "How did it end, what is your mother wearing?")
+    assert "Too late" in go(desk("Tue 14:55"), "bram", "harbour")
