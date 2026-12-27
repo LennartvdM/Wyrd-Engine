@@ -443,11 +443,13 @@ class World:
                 "visit": any(c[1] in ("visited", "sent") and c[2] == place for c in after)}.get(p.what)
 
     def _due(self, p):
-        kept = self.week.fixed_for(self, p.to) if p.what == "repair" else self.promise_done(p)
+        kept = self.week.fixed_for(self, p.to) if p.what == "repair" else self.promise_done(p) or getattr(self.week, "kept", lambda *a: False)(self, p)
         p.status = "kept" if kept else "broken"
         if kept:
             self.mood(p.to, 1)
             self.fact("promises", f"The {p.what} promised to {self._name(p.to)} happened in time.", p.because, "relief")
+        elif p.to in self.week.WORKERS:                # a colleague or a supplier shrugs; it hurts the people it was meant to help
+            self.fact("promises", f"The {p.what} promised to {self._name(p.to)} by {show(p.by)} did not happen.", p.because)
         else:
             self.mood(p.to, -2)
             f = self.harm("promises", p.to, 1, f"The {p.what} promised to {self._name(p.to)} by {show(p.by)} did not happen.", p.because)

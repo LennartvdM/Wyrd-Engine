@@ -21,7 +21,14 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 
 ## Files
 `engine.py` world, distortions, actions, sessions. `weeks/tallow_court.py` the main story, `weeks/small_letters.py` the ten small letters,
-`weeks/strays.py` the three messages anybody would skip.
+`weeks/strays.py` the three messages anybody would skip, `weeks/manners.py` ordinary answers to ordinary questions. All of that is the housing week.
+`weeks/quill_stille.py` the funeral week, in one file, with its own reference players at the bottom. `weeks/__init__.py` lists the organisations.
+
+## Making another organisation
+One module with `ID NAME TITLE BRIEF PLACES TRUTHS PEOPLE WORKERS CLUES INSIGHT SITUATIONS PLAYERS` and the hooks `start hear seen nothing_seen found
+fixed_for broken`; optional `GARBLE` and `PASSED_ON`. `test_every_week_has_what_the_engine_asks_for` says what is missing. In the funeral week `hear` runs what
+a person does with your words first and then what they know, so one call can order something and ask something. That is simpler than the housing week's
+chain of special cases and worth copying. The state table of a week needs `budget` and `booked`.
 `fairness.py`, `players.py`, `server.py`, `static/`, `pack.py`.
 
 ## Backlog
@@ -37,7 +44,7 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
    The sales pitch and the umbrella have not been the dangerous one in a blind run yet.
 5. The debrief (0.5) measures one decision at a time. Two decisions that did the same work hide each other, and a wrong order of jobs shows up
    as harm done by whichever job was in front. Both are explained on the page or visible from it, not solved.
-6. A second organisation, to prove the engine is not a housing association.
+6. The funeral week can be won: careful reaches 0 in every version. Scarcity there is knowledge, not hands. Whether that is hard enough is for blind runs to say.
 
 ## Playtests
 **1, a fresh agent, seed 5, desk only, about 80 actions.** Found every situation. Harm 2, and both points were the engine's mistake:

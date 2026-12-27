@@ -19,6 +19,16 @@ It prints two addresses:
 address: `--host 0.0.0.0` lets other machines reach the desk (there is no login on it, so use a network
 you trust). An agent running on the same machine with access to its files could read the answers too.
 
+## Two organisations
+
+    ./run                         # Tallow & Quay Housing: sixteen flats, no handover, and a cold night coming
+    ./run --week quill            # Quill & Stille, funeral directors: six funerals, each at a fixed hour, each only once
+
+In the first, things are broken and there are not enough hands. In the second nothing is broken: the bereaved disagree about who the dead
+were. A woman asks when a funeral is and would rather the family did not hear. A grandson says his grandfather looks different. A son will not
+speak. Five truths decide which answer is kind and which is cruel, and the letters are the same either way. Most of what follows describes the
+first; everything about the control room holds for both.
+
 ## The control room
 
 | Tab | What it answers |
@@ -36,7 +46,7 @@ decisions that did harm or prevented it, each measured by replaying the week wit
 
 ## The same week can mean different things
 
-Four situations each have two possible truths. The first messages are word for word the same, so what was
+In the housing week, four situations each have two possible truths. The first messages are word for word the same, so what was
 right in one week does harm in the next: towing the van, calling pest control, turning the courier away,
 telling Sam the letter was a mistake. The seed picks the truths, or you do, in the Dials tab or with
 `--truths cat=rats,van=abandoned`. A fifth truth decides who is in real danger on Thursday. That makes
@@ -64,6 +74,7 @@ room shows what a careful player, an absent one and an obedient one score in the
 
 ## Options
 
+    ./run play careful --week quill        # every command takes --week, and a saved run remembers its own
     ./run --seed 7 --wickedness 2          # same people, messier telling
     ./run --seats ana,agent                # two seats at one desk: open /?seat=ana, agents send "seat"
     ./run --live 2                         # the clock runs by itself, 2 simulated minutes a second

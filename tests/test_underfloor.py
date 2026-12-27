@@ -942,3 +942,67 @@ def test_a_saved_run_remembers_its_organisation(tmp_path):
     other = {**saved, "week": "tallow"}
     with pytest.raises(ValueError):
         from_files(quill, [("x", saved), ("y", other)])
+
+
+def test_the_paperwork_never_settles_it():
+    """Both blind desks won the first version of this week by looking things up."""
+    for name in ("Adler", "Ruth Cole", "Boon", "de Boom", "Pereira", "Castellan", "Harbour Mutual", "Dunne", "Vos"):
+        found = set()
+        for truths in QUILL:
+            s = desk("Tue 14:00", **truths)
+            s.act("desk", "lookup", {"text": name})
+            found.add(s.world.outcomes[-1]["text"])
+        assert len(found) == 1, name
+    rooms = {ask_place(desk("Mon 14:00", pereira=p), "Harbour Hotel") for p in quill.TRUTHS["pereira"]}
+    assert len(rooms) == 1
+
+
+def ask_place(s, where):
+    s.act("desk", "visit", {"where": where})
+    return s.world.outcomes[-1]["text"]
+
+
+def test_a_kind_sentence_with_a_not_in_it_is_still_a_yes():
+    s = desk("Tue 10:00", pereira="daughter")
+    ask(s, "Lucia Pereira", "You asked, so I answer honestly: yes, I believe your father has died here. You don't have to do anything about this. If that is not the man you knew, tell me.", "inform")
+    assert s.world.s["lucia"] == "yes"
+    assert "DONKEY" in ask(s, "Lucia Pereira", "He kept one photograph, of a girl on a donkey.", "inform")
+
+
+def test_asking_the_price_is_not_an_order():
+    s = desk("Mon 14:00")
+    said = ask(s, "Ferdinand Carriages", "I'm not placing the order yet. What do four horses cost, by when do you need our yes, and what does it cost if we cancel afterwards?")
+    assert "2,400" in said and s.world.s["horses"] == "pencil"
+    ask(s, "Ferdinand Carriages", "This is the firm yes, 2,400.", "inform")
+    assert s.world.s["horses"] == "on"
+    s = desk("Mon 14:00")
+    ask(s, "Ferdinand Carriages", "Could you cancel the horses, please?")
+    assert s.world.s["horses"] == "off"
+
+
+def test_pilar_remembers_that_they_walk():
+    s = desk("Mon 14:00", castellan="broke")
+    while "Lapsed" not in ask(s, "Harbour Mutual", "Is the policy of Dolores Castellan paid? She has died."):
+        pass
+    assert "walk" in ask(s, "Pilar Castellan", "Shall we walk behind her and sing, instead of the horses?", "offer") or s.world.s["pilar_ok"]
+    assert "HORSES" not in ask(s, "Pilar Castellan", "Is there anything about the money or the horses still to settle?")
+    ask(s, "Ferdinand Carriages", "Please cancel the horses.", "inform")
+    s.world.advance(T("Thu 14:30"))
+    assert "on foot" in ask_place(s, "St. Anne's")
+
+
+def test_ruth_had_her_hour():
+    s = desk("Mon 11:00", ruth="companion")
+    ask(s, "Ruth Cole", "Yes, just the two of you. Tomorrow at 14:00 in our chapel; you have an hour, and nobody will ask you anything.", "offer")
+    s.world.advance(T("Wed 09:00"))
+    assert s.world.s["ruth"] == "own"
+    assert "glasses" in ask(s, "Ruth Cole", "Were you able to come?")
+
+
+def test_whoever_goes_to_a_funeral_sees_it():
+    s = desk("Wed 10:40")
+    assert "Forty-one" in ask_place(s, "cemetery")
+    s = desk("Fri 09:30", dunne="harmed")
+    assert "by the hedge" in ask_place(s, "crematorium")
+    s = desk("Thu 08:30")
+    assert "bury Aldo" in ask_place(s, "cemetery")
