@@ -2744,3 +2744,38 @@ def test_pauline_heard_something_at_four():
     s, w, f = heater_in_3b("Fri 12:10", frost="baby")
     w.set("okafor_away", True, f)
     assert "Which ward" in says(w, "pauline", "inform", "You should hear it from me: Emeka next door was found on the kitchen floor early this morning. The heating should be back this afternoon.")
+
+
+# ---- 0.17.2: three questions in one letter
+
+def rung(seed, at, who, text, stance="ask", **truths):
+    s = Session(week, seed, truths={**CLASSIC, **truths})
+    s.world.advance(T(at))
+    s.act("desk", "call", {"to": who, "stance": stance, "text": text})
+    return s.world, s.world.outcomes[-1]["text"]
+
+
+def test_the_first_answer_does_not_hide_the_one_that_matters():
+    w, said = rung(17, "Mon 12:00", "Pauline Dreesen", "Which flat are you in? And what does the noise sound like, and at what times?")
+    assert "3A" in said and "marching" in said and "noise.pauline" in w.learned
+    w, said = rung(17, "Mon 16:30", "Yusuf Demir", "Sam Petrie in 2A: two months are open. Are there other automatic notices running?")
+    assert "Two months behind" in said and "Wednesday at five" in said
+
+
+def test_one_more_answer_is_the_most_and_only_to_a_question():
+    w, said = rung(17, "Mon 12:00", "Pauline Dreesen", "Which flat are you in? I will look into the noise, and at what times it is there.")
+    assert "3A" in said and "marching" not in said
+
+
+def test_nobody_adds_what_is_no_longer_so():
+    s = Session(week, 17, truths={**CLASSIC, "frost": "baby"})
+    s.world.advance(T("Thu 16:00"))
+    w = s.world
+    w.set("heater_at", "1C", w.fact("desk", "x", kind="choice"))
+    s.act("desk", "call", {"to": "Samira Aziz", "stance": "ask", "text": "Is everyone warm? How is the baby, is she feeding?"})
+    assert "can't get her warm" not in w.outcomes[-1]["text"]
+
+
+def test_a_place_that_was_not_asked_about_is_not_mentioned():
+    w, said = rung(17, "Tue 10:15", "Joris Baan", "Please tell nobody where Halima lives. And the bike shed key sticks, could you look at the lock?")
+    assert "Boiler room" not in said

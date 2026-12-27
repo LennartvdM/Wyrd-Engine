@@ -394,6 +394,14 @@ INSIGHT = {
 }
 
 
+ALSO = ("winkel.hedge", "halima.police", "halima.dry", "accounts.wed", "frost.deer")          # small, but people keep asking
+
+
+def still_so(w, clue):
+    """What somebody would no longer say of their own accord, because it has passed."""
+    return {"frost.baby": lambda: not _warm_tonight(w, "samira"), "cat.lock": lambda: w.s["cat"] == "locked" or w.s["rats"] == "in", "heat.thrice": lambda: cold(w)}.get(clue, lambda: True)()
+
+
 # ---------------------------------------------------------------- the week, left alone
 def start(w):
     past = lambda sit, text, label, t, because=(): w.fact(sit, text, because, "root" if not because else "event", t=t, label=label)

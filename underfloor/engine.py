@@ -508,11 +508,34 @@ class World:
             self.missed("no reaction", pid, run["text"], "nothing: no answer, and nothing changed")
         if reply is None and "?" in run["text"] and run["stance"] != "ask":       # a question is a question, in whatever spirit
             reply = self.answer(pid, run["text"], only_hits=True)
+        if reply and (more := self._besides(pid, run["text"], reply)):
+            reply = reply + [more]
         stock = self._deflect(pid)
         if (run["stance"] == "ask" or "?" in run["text"]) and (reply is None or any(p.slot == "no answer" or p.true == stock for p in reply)):
             hiding = any(k.guarded and k.source == "person:" + pid and (not k.when or k.when(self)) and has(run["text"], *k.words) for k in self.week.CLUES)
             self.missed("held back" if hiding else "question", pid, run["text"], next((p.true for p in reply if p.slot == "no answer"), stock) if reply else "a polite nothing")
         return reply, c
+
+    def _besides(self, pid, text, reply):
+        """Three questions in one letter: whatever is answered first must not hide the one that matters. At most one more answer,
+        only to a sentence that is a question, and only with something that helps to see what is going on (the week may add to that: ALSO)."""
+        if any(p.slot in ("no answer", "now", "who") or p.true.rstrip().endswith("?") for p in reply):
+            return None
+        ids, said = {p.clue for p in reply}, " ".join(p.true for p in reply)
+        counts = {c for sets in self.week.INSIGHT.values() for x in sets for c in x} | set(getattr(self.week, "ALSO", ()))
+        mine = [k for k in self.week.CLUES if k.source == "person:" + pid and (not k.when or k.when(self))]
+        for q in (x for x in re.split(r"(?<=[.?!;])\s+|\n+", text) if x.rstrip().endswith("?") and not re.match(r"(?i)\W*(will you (tell|let|ring|call)|shall|or shall|may i|would you like)\b", x)):
+            scored = sorted(((sum(has(q, x) for x in k.words), k) for k in mine), key=lambda x: -x[0])
+            if not scored or not scored[0][0] or any(n and (k.id in ids or k.text in said or k.vague and k.vague in said) for n, k in scored):
+                continue                             # nothing to say to it, or it has been answered
+            n, k = scored[0]
+            if k.id not in counts or k.guarded or k.id in self.learned or not getattr(self.week, "still_so", lambda *a: True)(self, k.id):
+                continue
+            places = [x for x in self.week.PLACES if has(q, x)]
+            if places and not any(has(k.text, x) for x in places):
+                continue                             # the same word, about somewhere else
+            return Part("answer", k.text, None if (sharp := self.pointed(k, q)) else k.vague, clue=k.id, vital=sharp or not k.vague)
+        return None
 
     def _do_tell(self, run):
         """One seat tells another something. What gets across, roughly: the clues whose source or subject the note mentions."""
