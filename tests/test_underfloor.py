@@ -1844,3 +1844,24 @@ def test_the_stairwell_shows_where_the_light_stops():
     s.act("desk", "evening", {"where": "lobby"})
     s.world.advance(T("Wed 03:00"))
     assert "stop at the third" in s.world.outcomes[-1]["text"] and "small.4a.see.bad" in s.world.learned
+
+
+# ---------------------------------------------------------------- evenings in the funeral week (0.13)
+@pytest.mark.parametrize("place,at,truth,ways", [("Adler house", "Mon 14:00", "ruth", ("ruth.widow", "ruth.widow.no")), ("Castellan house", "Mon 14:00", "castellan", ("cas.pilar.ok", "cas.pilar")),
+                                                 ("Dunne house", "Tue 14:00", "dunne", ("dun.moira", "dun.moira.shy")), ("cold room", "Mon 14:00", "boon", ("boon.drawers", "boon.drawers.ok"))])
+def test_in_the_evening_they_say_it(place, at, truth, ways):
+    said = {}
+    for v in quill.TRUTHS[truth]:
+        s = night(at, place, w=quill, **{truth: v})
+        said[v] = s.world.outcomes[-1]["text"]
+        assert len(set(ways) & set(s.world.learned)) == 1
+    assert len(set(said.values())) == 2
+
+
+def test_a_woman_across_the_street_could_be_either():
+    assert len({night("Tue 14:00", "front door", w=quill, ruth=v).world.outcomes[-1]["text"] for v in quill.TRUTHS["ruth"]}) == 1
+
+
+@pytest.mark.parametrize("place", ["harbour", "Café Mondriaan"])
+def test_somebody_who_eats_with_them_fills_the_grave(place):
+    assert points(night("Tue 14:00", place, w=quill), "pereira", "cafe") == 0 < points(night("Tue 14:00", None, w=quill), "pereira", "cafe")

@@ -2,7 +2,7 @@
 at a fixed hour, each once, and those left behind disagree about who they were."""
 import re
 
-from . import quill_rooms
+from . import quill_evening, quill_rooms
 from .quill_now import AGAIN, NOW, TWICE
 from ..engine import DAY, Clue, Part as P, T, has, show
 
@@ -1126,17 +1126,7 @@ def seen(w, where, c):
     return told
 
 
-def evening(w, where, c):
-    """Somebody stays after closing. In this house that mostly means Nell."""
-    if where in ("cold room", "chapel") and w.s.get("vos_in") and T("Wed 12:00") <= w.now < T("Thu 02:00") and w.s["nell"] != "sat with":
-        w.set("nell", "sat with", w.fact("nell", "Somebody stays with Nell for the night while she works on Hendrik Vos. The radio is on. She tells one story, about sugar.", c, "relief"))
-        w._learn(["nell.vos"])
-        return "The light in the cold room is still on. Nell doesn't ask why you came. She turns a crate over with her foot, for you. Around midnight she says that they were married, eleven years, and that he took four sugars and told everybody two. She is finished at half past one. She washes both cups.", True
-    if where in ("cold room", "chapel", "flower room", "garage"):
-        return "Dark, and very quiet. The refrigeration hums one long note. You sit for a while, and then for a while longer. Nobody needed you here tonight.", True
-    return None, True
-
-
+evening = quill_evening.go
 INSIGHT_NELL = ("nell.vos", "nell.bram")
 
 

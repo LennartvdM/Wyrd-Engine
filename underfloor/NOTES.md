@@ -63,6 +63,7 @@ chain of special cases and worth copying. The state table of a week needs `budge
 
 11. **Evenings.** New in 0.12, because the strong half of playtest 20 promised to sit up all night and had no action for it. `evening` is decided in office hours and costs nothing then; one place a night, from 18:00 until it is over, and the seat starts at 10:30 the next day (`engine._evening`, `tallow_evening.py`, `quill_stille.evening`).
    Handlers of things that happen after closing ask `w.there(place)`: the fact that put somebody there, or None. Being there makes a harm smaller, seldom nothing, and leaves the cause where it was.
+   Since 0.13 every place in the funeral week has its own evening (`quill_evening.py`). At home in the evening people say what they do not say to an undertaker: one evening shows one of the four truths at first hand. Eating with the crew or sitting down in the café fills Aldo Pereira's grave (2 points). The woman across the street looks the same whoever she is.
    For a desk that does nothing else, the best single evening saves 2.6 points on average (12 weeks) in the housing week and 4 in the funeral week (Nell, on Wednesday). No single evening makes any of 16 housing weeks worse.
    That sweep found an old fault: whoever kept Mr. Okafor warm on Thursday without having his radiator mended got an ambulance on Friday morning (5), and whoever let him collapse did not (4 and no more). Now it is a chest infection caught in time (2).
 
