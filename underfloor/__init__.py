@@ -1,2 +1,2 @@
 """underfloor: a week of ordinary human trouble. Clean underneath, a mess on the desk."""
-VERSION = "0.20.0"
+VERSION = "0.20.1"

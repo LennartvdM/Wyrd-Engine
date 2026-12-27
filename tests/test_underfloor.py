@@ -3180,3 +3180,15 @@ def test_said_and_not_done():
     assert [(u["who"], u["kind"]) for u in untrue(w)] == [("Police Fire Ambulance", "done"), ("Teun Akkerman", "done"), ("Mei-Lin Zhou", "will"), ("Ludo Prins", "done")]
     assert [bool(u["later"]) for u in untrue(w)] == [False, True, False, False]
     assert "Said, and not done" in report.page(week, [("x", w)])
+
+
+def test_a_heater_fetched_from_the_stores_goes_to_whoever_needs_it():
+    s = Session(week, 75)
+    w = s.world
+    w.advance(T("Thu 08:30"))
+    s.act("desk", "send", {"to": "Joris Baan", "where": "stores", "text": "Please check the stores for a loan heater."})
+    w.advance(T("Thu 08:45"))
+    assert "Say where" in w.outcomes[-1]["text"] and not w.s.get("heater_to")
+    s.act("desk", "send", {"to": "Joris Baan", "where": "stores", "text": "Check the stores now for any portable electric heaters and bring one to Mr Winkel in 1A (he is 71, flat 1A) and one to Mr Okafor in 3B."})
+    w.advance(T("Thu 12:00"))
+    assert "only one, so 1A" in w.outcomes[-1]["text"] and w.s["heater_at"] == "1A"

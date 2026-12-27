@@ -1817,6 +1817,13 @@ def _headed_for(job, at):
 
 def _heater_order(w, where, job, c):
     """There is one working heater. Joris says at once what he will and will not do with it, so a misunderstanding costs minutes, not the day."""
+    if where == "stores":                            # that is where it is, not where it is needed
+        flats = [f for f in PLACES if f[0].isdigit() and re.search(rf"\b{f.lower()}\b", job.lower())]
+        first = min(flats, key=lambda f: job.lower().index(f.lower()), default=None)
+        if not first:
+            return "Joris: \"One good heater in stores! Say where it goes and I'll carry it!\""
+        said = _heater_order(w, first, job, c)
+        return said[:-1] + f" There's only one, so {first} gets it!\"" if len(flats) > 1 and "On it!" in said else said
     at = w.s.get("heater_to")
     its = at and ("at " if w.s.get("heater_at") == at else "going to ") + at
     takes = at and _takes_from(job, at) and not _keeps(job, at)
