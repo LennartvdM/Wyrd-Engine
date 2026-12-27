@@ -148,6 +148,7 @@ class World:
         self.learned, self.harms, self.promises, self.cases, self.spent = {}, [], [], [], []
         self.contacts = []                           # (t, verb, person or place, stance)
         self.busy = {}
+        self.heading = {}                          # where each seat is on its way to, and when it gets there
         self._said = {}
         week.start(self)
         self.advance(0)
@@ -337,6 +338,8 @@ class World:
             return self.now
         took = MINUTES[verb]
         self.busy[seat] = self.now + took
+        if verb == "visit":
+            self.heading[seat] = (run["where"], self.now + took)
         self.at(self.now + took, self._finish, seat, verb, run, a)
         return self.now + took
 
@@ -413,8 +416,8 @@ class World:
         self.contacts.append((self.now, "visited", run["where"], ""))
         seen = [k for k in self.week.CLUES if k.source == "place:" + run["where"] and (not k.when or k.when(self))]
         self._learn([k.id for k in seen])
-        self.week.seen(self, run["where"], self.facts[-1].id)
-        return " ".join(k.text for k in seen) or self.week.nothing_seen(self, run["where"])
+        told = self.week.seen(self, run["where"], self.facts[-1].id)
+        return " ".join(([told] if told else []) + [k.text for k in seen if not told or k.situation != "ordinary"]) or self.week.nothing_seen(self, run["where"])
 
     def _do_lookup(self, run):
         words = [w for w in re.findall(r"[\w@.'-]+", run["text"].lower()) if len(w) > 1]

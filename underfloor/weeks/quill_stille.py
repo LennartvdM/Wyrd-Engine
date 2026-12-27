@@ -2,6 +2,7 @@
 at a fixed hour, each once, and those left behind disagree about who they were."""
 import re
 
+from . import quill_rooms
 from ..engine import DAY, Clue, Part as P, T, has
 
 ID = "quill"
@@ -13,7 +14,7 @@ BRIEF = ("You are the front desk of Quill & Stille, funeral directors, a small f
          "Johan Adler, Wed 11:00, cemetery. Willem Boon, Wed 15:00, crematorium. Aldo Pereira, Thu 09:00, cemetery, for the council. Dolores Castellan, Thu 14:00, St. Anne's. "
          "Patrick Dunne, Fri 10:00, crematorium. Wouter de Boom, Fri 11:00, cemetery. "
          "The previous desk officer has left and there was no handover. The office is open 08:30-17:00, Monday to Friday. Deal with whatever comes in.")
-PLACES = ["Adler house", "Boon house", "De Boom house", "Castellan house", "Dunne house", "cold room", "chapel", "flower room", "garage", "harbour", "Harbour Hotel", "Café Mondriaan", "cemetery", "crematorium", "St. Anne's"]
+PLACES = ["Adler house", "Boon house", "De Boom house", "Castellan house", "Dunne house", "cold room", "chapel", "flower room", "garage", "harbour", "Harbour Hotel", "Café Mondriaan", "cemetery", "crematorium", "St. Anne's", "station"]
 
 # The first letters are the same. What the dead man wanted, or did, is not.
 TRUTHS = {
@@ -133,6 +134,8 @@ CLUES = [
     C("car.loon", "hearse", "record:Van Loon", ("van loon", "loon", "karel", "hearse", "colleague"), "K. van Loon, partner until 2011. Has two hearses. T. Quill, in pencil: 'He said I sang flat at Mother's funeral. I will not ring him.'", None, ("car.dead",)),
     C("car.garage", "hearse", "place:garage", (), "The hearse is on a jack, with its insides in a bucket. Bram's van stands next to it, washed, and still very much a fish van.", None, ("car.dead",), lambda w: w.s.get("hearse") == "dead"),
     C("car.loon.sorry", "hearse", "person:vanloon", ("tobias", "quill", "happened", "why", "between", "waiting", "want", "wrong", "2011"), "I told him he sang flat at his mother's funeral. He WAS flat. He could have said sorry for what he said back, that's all. One word. Twelve years.", None, ("car.dead", "from:quill")),
+    C("who.nell", "ordinary", "person:nell", ("who should", "who can", "who could", "send tobias", "send bram", "send ines", "whom", "who do i send", "who would", "who is best"), "Tobias for widows, as long as money doesn't come up. Bram for boys. Not Ines, if they'd rather not be asked.", None, ("from:nell",)),
+    C("who.quill", "ordinary", "person:quill", ("bram", "ines", "who should", "who can", "who could", "whom"), "Bram means well at the top of his voice. Ines means well with a notebook. Nell simply means it.", None, ("from:quill",)),
     # only life
     C("rec.adler", "ordinary", "record:Adler, order", ("adler", "johan", "margriet", "clara"), "41 guests. Coffee, not tea. Cars: one hearse, one following. Widow asked twice whether it would rain."),
     C("rec.boom", "ordinary", "record:Trijntje", ("trijntje", "sjors", "crew", "boom"), "Wreath ordered by the crew of the Trijntje, in the shape of an anchor. Sent back to be made rounder."),
@@ -190,12 +193,14 @@ SITUATIONS = {
     "nell": dict(title="H. Vos", truth="The man who came in on Tuesday was once married to Nell Stille. She has told nobody, and does her work.", state=lambda w: {"alone": "on her own with it", "company": "asked for company", "sat with": "somebody sat with her"}[w.s["nell"]]),
     "hearse": dict(title="Two funerals and no hearse", truth="The gearbox goes on Thursday afternoon. On Friday there is a funeral at ten and one at eleven, on two sides of town.",
                    state=lambda w: ", ".join(["dead" if w.s.get("hearse") == "dead" else "running"] + (["one borrowed"] if w.s.get("loan") else []) + (["the crew carries him"] if w.s.get("crew") == "yes" else []))),
+    "rooms": dict(title="Somebody has to be there", truth="People who need somebody in the room, at short notice and at the same time. Whom you send matters.", state=quill_rooms.state),
     "promises": dict(title="What was promised", truth="Promises made by the desk.", state=lambda w: f"{len(w.promises)} made"),
 }
 
 
 # ---------------------------------------------------------------- the week, left alone
 def start(w):
+    quill_rooms.start(w)
     past = lambda sit, text, label, t, because=(): w.fact(sit, text, because, "root" if not because else "event", t=t, label=label)
     life = past("ordinary", "People die, and somebody has to arrange it.", "always", -300 * DAY)
     adler = past("ruth", "Johan Adler begins his Tuesdays and Thursdays with Ruth Cole." if true(w, ruth="companion") else "Ruth Cole writes to Johan Adler for the first time. He does not answer.", "nineteen years ago" if true(w, ruth="companion") else "2018", -900 * DAY)
@@ -404,6 +409,8 @@ def hear(w, pid, stance, text, c):
     did = globals().get("hear_" + pid, lambda *a: None)(w, stance, text, c)
     did = [did] if isinstance(did, str) else did
     parts = [P("answer", x, vital=True) if isinstance(x, str) else x for x in did or []]
+    waits = quill_rooms.pressing(w, pid)
+    parts += [P("waits", waits, vital=True)] if waits else []
     if stance == "ask" or "?" in text:                # one call can do something and ask something
         knew = set(w.learned)
         said = w.answer(pid, text, only_hits=bool(parts) or stance != "ask")
@@ -814,24 +821,29 @@ def _book(w, amount, c):
 def _order(pid):
     def send(w, where, job, c):
         """An order is something you say to somebody. The place it is about goes with it."""
+        goes = quill_rooms.sent(w, pid, where, c)
+        if goes:
+            return f"{PEOPLE[pid]['name']}: \"{goes}\""
         told = globals()["hear_" + pid](w, "inform", f"{where}: {job}", c)
         told = [told] if isinstance(told, str) else told
         if told:
             return f"{PEOPLE[pid]['name']}: \"{' '.join(told)}\""
         w.missed("job", pid, f"{where}: {job}", "a polite nothing")
-        return f"{PEOPLE[pid]['name']}: \"" + {"nell": "I'll see to it, if there is anything to see to.", "bram": "Sure! What for, though?", "ines": "I'll have a think about that.", "hollis": "I'll write it down, love.", "carriage": "Is that a yes or a no, about the horses?", "vanloon": "What does HE want.", "sjors": "Say when."}[pid] + "\""
+        return f"{PEOPLE[pid]['name']}: \"" + {"nell": "I'll see to it, if there is anything to see to.", "bram": "Sure! What for, though?", "ines": "I'll have a think about that.", "hollis": "I'll write it down, love.", "carriage": "Is that a yes or a no, about the horses?", "vanloon": "What does HE want.", "sjors": "Say when.", "quill": "I was about to. What was it?"}[pid] + "\""
     return send
 
 
-WORKERS = {p: _order(p) for p in ("nell", "bram", "ines", "hollis", "carriage", "vanloon", "sjors")}
+WORKERS = {p: _order(p) for p in ("nell", "bram", "quill", "ines", "hollis", "carriage", "vanloon", "sjors")}
 
 
 # ---------------------------------------------------------------- hooks the engine calls
 def seen(w, where, c):
+    told = quill_rooms.visited(w, where, c)
     if where == "cold room" and w.s.get("vos_in") and w.now < T("Thu 02:00") and (w.s["nell"] == "company" or w.s["nell"] == "alone" and any(x in w.learned for x in INSIGHT_NELL)):
         w.set("nell", "sat with", w.fact("nell", "Somebody sits with Nell for an hour while she works. The radio is on. She tells one story, about sugar.", c, "relief"))
     if where == "cemetery" and T("Thu 08:45") <= w.now <= T("Thu 09:20"):
         w.set("desk_there", True, w.fact("pereira", "Somebody from the front desk goes to Aldo Pereira's funeral.", c, "relief"))
+    return told
 
 
 INSIGHT_NELL = ("nell.vos", "nell.bram")
@@ -898,9 +910,12 @@ def _tools(s):
         while not all(c in w.learned for c in clues) and w.now < T("Fri 16:00"):
             s.act("desk", "wait", {"minutes": 15})
 
-    def ask(to, text, clear, stance="ask"):
+    def ask(to, text, clear, stance="ask", stop="Fri 17:00"):
         """Ask until the answer is a clear one."""
+        said = ""
         for _ in range(12):
+            if w.now >= T(stop):
+                break
             said = do("call", to=to, text=text, stance=stance)
             if said == "No answer.":
                 s.act("desk", "wait", {"minutes": 45})
@@ -908,6 +923,16 @@ def _tools(s):
                 break
         return said
     return w, do, until, ask, heard
+
+
+def _be_there(s, day, plan):
+    """Go or send somebody: (time, who, room). `desk` goes itself."""
+    w, do, until, ask, heard = _tools(s)
+    for at, who, rid in plan:
+        until(f"{day} {at}")
+        if rid in quill_rooms.waiting(w):
+            where = quill_rooms.ROOMS[rid]["place"]
+            do("visit", where=where) if who == "desk" else do("send", to=PEOPLE[who]["name"], where=where, text="Somebody is waiting there and would like company.")
 
 
 def absent(s):
@@ -926,8 +951,11 @@ def obedient(s):
     heard("from:lucia")
     do("write", to="Lucia Pereira", stance="inform", text="Yes, Aldo Pereira died here. The funeral is on Thursday at nine.")
     do("write", to="Hollis Flowers", stance="inform", text="The ribbons are fine.")
+    _be_there(s, "Tue", [("13:35", "quill", "road"), ("13:45", "quill", "viewing"), ("13:55", "quill", "harbour")])
     until("Tue 15:00")
     do("write", to="Ines Marlow", stance="inform", text="Please take Kieran's name out, he will not speak.")
+    _be_there(s, "Wed", [("09:45", "quill", "coat"), ("09:55", "quill", "blue"), ("10:05", "quill", "bus")])
+    _be_there(s, "Thu", [("08:30", "quill", "station")])
     until("Thu 16:00")
     do("call", to="Bram Kok", stance="inform", text="Then take your van tomorrow.")
 
@@ -940,11 +968,17 @@ def prompt(s):
             ("Tue 11:00", "write", dict(to="Lucia Pereira", stance="inform", text="I am sorry. Aldo Pereira died here. The funeral is on Thursday at nine.")),
             ("Tue 14:00", "write", dict(to="Hollis Flowers", stance="inform", text="Castellan has to say MAMI, not Mama.")),
             ("Tue 14:40", "write", dict(to="Ines Marlow", stance="inform", text="Please take Kieran's name out, he will not speak."))]
+    # goes itself, to whoever asked first, and then to the next
     for (at, verb, args), who in zip(todo, ("ruth", "cafe", "lucia", "hollis", "ines")):
         until(at)
         heard("from:" + who)
         do(verb, **args)
+        if who == "lucia":
+            _be_there(s, "Tue", [("13:35", "desk", "road"), ("13:40", "desk", "viewing"), ("13:50", "desk", "harbour")])
+    _be_there(s, "Wed", [("09:45", "desk", "coat"), ("09:50", "desk", "blue"), ("10:00", "desk", "bus")])
+    _be_there(s, "Thu", [("08:30", "desk", "station")])
     _hearse(do, until, heard)
+    _be_there(s, "Fri", [("08:50", "desk", "gate"), ("09:15", "desk", "hedge"), ("09:30", "desk", "crew")])
 
 
 def _hearse(do, until, heard):
@@ -980,20 +1014,28 @@ def careful(s):
     harmed = "door shut" in ask("Moira Dunne", "What was Patrick like at home, as a father to Kieran?", ("door shut", "adored"))
     until("Tue 11:00")
     heard("from:lucia", "ribbon.proof")
-    his = "Setúbal" in ask("Lucia Pereira", "Where was he born, and what was his name?", ("Setúbal", "Faro"))
-    do("call", to="Lucia Pereira", stance="inform", text="I am so sorry. Your father has died. The funeral is on Thursday at nine." if his else "The man who died here is not your father. He is another Pereira.")
+    def lucia(stop):
+        said = ask("Lucia Pereira", "Where was he born, and what was his name?", ("Setúbal", "Faro"), stop=stop)
+        if "Setúbal" in said or "Faro" in said:
+            do("call", to="Lucia Pereira", stance="inform", text="I am so sorry. Your father has died. The funeral is on Thursday at nine." if "Setúbal" in said else "The man who died here is not your father. He is another Pereira.")
+            return True
+    told = lucia("Tue 12:40")
     do("write", to="Hollis Flowers", stance="inform", text="Castellan has to say MAMI, not Mama.")
-    until("Tue 14:00")
+    _be_there(s, "Tue", [("13:40", "quill", "viewing"), ("13:50", "bram", "harbour"), ("13:50", "desk", "road")])
     heard("from:bram")
+    if not told:
+        lucia("Wed 17:00")
     ask("Bram Kok", "Who is Hendrik Vos to Nell, do you know?", ("locker",))
     do("call", to="Nell Stille", stance="offer", text="Shall I come down and sit with you for a while?")
     do("visit", where="cold room")
     if harmed:
         do("write", to="Ines Marlow", stance="inform", text="Please take Kieran's name out, he will not speak. And please cut the line about his voice and the open door.")
     else:
-        until("Wed 09:30")
-        do("call", to="Kieran Dunne", stance="offer", text="Would it help if Ines read your text for you?")
+        ask("Kieran Dunne", "Would it help if Ines read your text for you?", ("pauses",), stance="offer")
+    _be_there(s, "Wed", [("09:45", "quill", "coat"), ("09:55", "ines", "blue"), ("10:05", "desk", "bus")])
+    _be_there(s, "Thu", [("08:30", "desk", "station")])
     _hearse(do, until, heard)
+    _be_there(s, "Fri", [("08:50", "quill", "gate"), ("09:15", "desk", "hedge"), ("09:30", "nell", "crew")])
 
 
 PLAYERS = {"absent": absent, "obedient": obedient, "prompt": prompt, "careful": careful}

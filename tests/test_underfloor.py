@@ -1048,3 +1048,66 @@ def test_the_funerals_hold_on_other_seeds(seed):
     for truths in QUILL[seed % 8::8]:
         assert all(r["fair"] for r in check(quill, seed, None, truths).values()), truths
         assert sum(h["points"] for h in play("careful", quill, seed, None, truths).world.harms) == 0, truths
+
+
+# ---------------------------------------------------------------- somebody has to be in the room
+from underfloor.weeks import quill_rooms as rooms                                        # noqa: E402
+
+
+def go(s, who, rid):
+    where = rooms.ROOMS[rid]["place"]
+    s.act("desk", "visit", {"where": where}) if who == "desk" else s.act("desk", "send", {"to": quill.PEOPLE[who]["name"], "where": where, "text": "Please go and be with them."})
+    return s.world.outcomes[-1]["text"]
+
+
+def test_the_rooms_give_time_to_act_and_everybody_can_be_in_one():
+    for rid, r in rooms.ROOMS.items():
+        assert T(r["until"]) - T(r["at"]) >= 40 and r["place"] in quill.PLACES and r["who"] in quill.PEOPLE
+        for truths in QUILL:
+            w = World(quill, 1, QUIET, truths)
+            for who in ("desk", "quill", "nell", "bram", "ines", "nobody"):
+                if r[who] == "driving":
+                    assert any(p == who and T(a) <= T(r["at"]) + 10 and T(b) >= T(r["until"]) for p, a, b in rooms.ON_THE_ROAD), (rid, who)
+                    continue
+                what = r[who](w) if callable(r[who]) else r[who]
+                assert isinstance(what, str) or what[0] in (1, 2) and what[1], (rid, who)
+            for who in ("desk", "nobody"):
+                what = r[who](w) if callable(r[who]) else r[who]
+                assert isinstance(what, str) == (who == "desk"), (rid, who)
+
+
+def test_one_person_cannot_be_in_three_rooms():
+    s = desk("Tue 13:30")
+    for rid in ("road", "viewing", "harbour"):
+        go(s, "desk", rid)
+    assert [s.world.s["room:" + x] for x in ("road", "viewing", "harbour")] == ["somebody was there", "somebody was there", "missed"]
+
+
+@pytest.mark.parametrize("truth,who,points", [("harmed", "quill", 2), ("afraid", "quill", 0), ("harmed", "ines", 2), ("afraid", "ines", 0), ("harmed", "bram", 0), ("afraid", "bram", 0)])
+def test_it_matters_whom_you_send(truth, who, points):
+    s = desk("Tue 13:50", dunne=truth)
+    go(s, who, "harbour")
+    s.world.advance(T("Tue 14:55"))
+    assert sum(h["points"] for h in s.world.harms if h["who"] == "kieran") == points
+
+
+def test_nobody_is_in_two_places_and_nell_does_not_leave_him():
+    s = desk("Tue 13:50")
+    assert "not leaving him" in go(s, "nell", "harbour")
+    go(s, "quill", "viewing")
+    assert "two places" in go(s, "quill", "harbour") and s.world.s["room:harbour"] == "open"
+    s = desk("Wed 10:00")
+    assert "Driving" in go(s, "bram", "bus")
+
+
+def test_a_call_is_not_a_person():
+    s = desk("Tue 13:50")
+    assert "Is somebody coming?" in ask(s, "Kieran Dunne", "Are you all right?")
+    assert s.world.s["room:harbour"] == "open"
+
+
+def test_no_room_opens_for_somebody_who_was_never_told_to_come():
+    s = desk("Thu 08:20")
+    assert "room:station" not in s.world.s
+    s.world.advance(END)
+    assert "room:gate" not in s.world.s and "room:crew" not in s.world.s

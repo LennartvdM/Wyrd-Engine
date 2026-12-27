@@ -24,7 +24,7 @@ HELP = {
     "verbs": {
         "call": "to, text, stance (default ask). 15 minutes. They may not pick up.",
         "write": "to, text, stance. 10 minutes. They answer when they answer.",
-        "send": "to (someone who does jobs), where, text (what for). 10 minutes to arrange. Contractors cost money, and the week has a budget.",
+        "send": "to (a colleague or anyone else who does jobs), where, text (what for). 10 minutes to arrange. Contractors cost money, and the week has a budget.",
         "visit": "where. 45 minutes. You go and look.",
         "lookup": "text. 5 minutes. Searches the records.",
         "file": "title, messages (list of ids), text (your theory). Free. Your own notes on what belongs together.",
