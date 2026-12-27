@@ -234,18 +234,19 @@ class World:
         text, applied, clues = self._bend(r, parts)
         applied = applied_first + applied
         person, delay = self.week.PEOPLE[sender], 0
+        via, note = getattr(self.week, "PASSED_ON", ("Accounts", "Not sure whose this is, came to Accounts. Yours? >> "))
         label = person["mail"] if channel in ("email", "text") else person["phone"]
         if channel == "text":
             label = person["phone"]
         if channel == "voicemail" and self._roll(r, "garbled"):
-            for word, heard in GARBLE.items():
+            for word, heard in getattr(self.week, "GARBLE", GARBLE).items():
                 if word in text and r.random() < .7:
                     text = text.replace(word, heard)
                     applied.append({"name": "garbled", "slot": word, "was": word, "became": heard})
         if channel in ("email", "voicemail") and not person.get("colleague") and self._roll(r, "wrong_channel"):
-            applied.append({"name": "wrong_channel", "slot": "channel", "was": channel, "became": "passed on by Accounts"})
-            text = "Not sure whose this is, came to Accounts. Yours? >> " + text
-            channel, label, delay = "forwarded", f"Accounts, originally from {label}", 25
+            applied.append({"name": "wrong_channel", "slot": "channel", "was": channel, "became": f"passed on by {via}"})
+            text = note + text
+            channel, label, delay = "forwarded", f"{via}, originally from {label}", 25
         if self._roll(r, "late"):
             extra = r.randrange(30, 150, 5)
             delay += extra

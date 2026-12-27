@@ -6,7 +6,9 @@ from ..engine import DAY, Clue, Part as P, T, has
 from . import manners, strays
 from . import small_letters as small
 
+ID = "tallow"
 NAME = "Tallow Court"
+TITLE = "Tallow & Quay Housing, front desk"
 BRIEF = ("You are the front desk of Tallow & Quay Housing, which runs Tallow Court: sixteen flats, 1A to 4D, and five small houses on Quay Row. "
          "The previous desk officer has left and there was no handover. The office is open 08:30-17:00, Monday to Friday. "
          "Deal with whatever comes in.")

@@ -19,7 +19,7 @@ input,select,textarea{font:inherit;width:100%;padding:.4em;border:1px solid var(
 .f{display:block;margin-bottom:.6em}.f span{display:block;font-size:.85em;color:var(--dim)}#err{color:var(--hot);min-height:1.4em}
 table{border-collapse:collapse;width:100%;font-size:.88em}td{padding:.2em .4em .2em 0;border-bottom:1px solid var(--line);vertical-align:top}details summary{cursor:pointer;margin-bottom:.5em}
 </style>
-<header><h1>Tallow &amp; Quay Housing, front desk</h1><span id="clock"></span><span id="spent"></span></header>
+<header><h1 id="title">Front desk</h1><span id="clock"></span><span id="spent"></span></header>
 <main><section><p id="brief"></p><h2>What has come in</h2><div id="messages"></div></section>
 <section class="side"><div><h2>Do something</h2><div class="tabs" id="tabs"></div><form id="form"></form><div id="err" role="alert"></div></div>
 <div><h2>What came of it</h2><div id="outcomes"></div></div>
@@ -42,7 +42,7 @@ function form(){const t=$("tabs");t.replaceChildren();for(const k in V){const b=
  const f=$("form");f.replaceChildren(...V[verb][1].map(field));const d=el("datalist");d.id="names";S.directory.forEach(p=>d.append(new Option(p.name)));const g=el("button","go",V[verb][0]);f.append(d,g," ",el("small","",V[verb][2]))}
 $("form").onsubmit=async e=>{e.preventDefault();const b={seat,verb};new FormData(e.target).forEach((v,k)=>b[k]=v);if(verb=="file")b.messages=[...picked];
  $("err").textContent="";const r=await fetch("/api/act",{method:"POST",body:JSON.stringify(b)}),j=await r.json();if(j.error)$("err").textContent=j.error;else{if(verb=="file")picked.clear();if(verb!="wait")form()}load()};
-function draw(){$("clock").textContent=S.over?"Fri 17:00, done":S.clock;$("spent").textContent=`${S.budget.week-S.budget.booked} of ${S.budget.week} left. `+(S.busy_until?"Busy until "+S.busy_until:"");$("brief").textContent=S.brief;
+function draw(){document.title=$("title").textContent=S.title;$("clock").textContent=S.over?"Fri 17:00, done":S.clock;$("spent").textContent=`${S.budget.week-S.budget.booked} of ${S.budget.week} left. `+(S.busy_until?"Busy until "+S.busy_until:"");$("brief").textContent=S.brief;
  $("messages").replaceChildren(...[...S.messages].reverse().map(m=>{const d=el("article","m "+m.channel+(seen.has(m.id)||first?"":" new")),h=el("div","meta");h.append(el("span","",m.id),el("span","",m.at),el("span","",m.channel),el("span","",m.from));
   const l=el("label","","file "),c=el("input");c.type="checkbox";c.style.width="auto";c.checked=picked.has(m.id);c.onchange=()=>c.checked?picked.add(m.id):picked.delete(m.id);l.append(c);h.append(l);d.append(h,el("div","",m.text));return d}));
  if(!S.messages.length)$("messages").append(el("p","","Nothing yet."));

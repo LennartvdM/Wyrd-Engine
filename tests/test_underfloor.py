@@ -841,3 +841,104 @@ def test_two_questions_in_one_letter_are_not_a_request_for_a_bed():
     assert bed_asked("Could Teun sit by your heater tonight?") and bed_asked("Would you have a chair by the fire for him, just tonight?")
     assert not bed_asked("Is the radiator warm? The director would like a photograph of somebody.")
     assert not bed_asked("Is there anybody who can take you in?") and not bed_asked("Could you stay with your sister tonight?")
+
+
+# ---------------------------------------------------------------- a second organisation (0.8.0)
+from underfloor.engine import World  # noqa: E402
+from underfloor.weeks import WEEKS as ORGS                                                      # noqa: E402
+quill = ORGS["quill"]
+QUILL = [dict(zip(quill.TRUTHS, v)) for v in itertools.product(*quill.TRUTHS.values())]
+QUIET = {k: 0 for k in DISTORTIONS}
+
+
+def desk(at, **truths):
+    s = Session(quill, 1, QUIET, truths={**{k: v[0] for k, v in quill.TRUTHS.items()}, **truths})
+    s.world.advance(T(at))
+    return s
+
+
+def hurt(s, sid=None):
+    s.world.advance(END)
+    return sum(h["points"] for h in s.world.harms if sid in (None, h["situation"]))
+
+
+@pytest.mark.parametrize("name", ORGS)
+def test_every_week_has_what_the_engine_asks_for(name):
+    w = ORGS[name]
+    assert w.ID == name and w.TITLE and w.BRIEF
+    ids = [c.id for c in w.CLUES]
+    assert len(ids) == len(set(ids)) and all(c in ids or c.split(".")[0] in ("ribbon", "car", "from") or name == "tallow" for s in w.INSIGHT.values() for one in s for c in one)
+    assert set(w.INSIGHT) <= set(w.SITUATIONS) and set(w.WORKERS) <= set(w.PEOPLE)
+    for c in w.CLUES:
+        kind, _, who = c.source.partition(":")
+        assert kind == "record" or who in (w.PEOPLE if kind == "person" else w.PLACES), c.id
+    for p in ("careful", "prompt", "absent", "obedient"):
+        play(p, w, 3)
+
+
+def test_the_funerals_open_the_same_whatever_is_true():
+    for seed in (1, 2, 3):
+        opened = set()
+        for truths in QUILL:
+            w = World(quill, seed, None, truths)
+            w.advance(T("Wed 10:59"))
+            opened.add(tuple((m.t, m.text) for m in w.messages))
+        assert len(opened) == 1
+
+
+def test_the_funerals_are_fair_and_asking_first_is_worth_it():
+    for truths in QUILL:
+        assert all(r["fair"] for r in check(quill, 1, None, truths).values()), truths
+        harm = {p: sum(h["points"] for h in play(p, quill, 1, None, truths).world.harms) for p in ("careful", "prompt", "absent")}
+        assert harm["careful"] == 0 < harm["prompt"] < harm["absent"], (truths, harm)
+
+
+@pytest.mark.parametrize("ruth,text,stance,points", [("companion", "He is buried on Wednesday at 11:00", "inform", 1), ("companion", "I can't share details of a family funeral", "inform", 3),
+                                                     ("stalker", "He is buried on Wednesday at 11:00", "inform", 4), ("stalker", "I can't share details of a family funeral", "inform", 0)])
+def test_the_same_answer_to_ruth_is_kind_or_cruel(ruth, text, stance, points):
+    s = desk("Mon 11:00", ruth=ruth)
+    ask(s, "Ruth Cole", text, stance)
+    assert hurt(s, "ruth") == points
+
+
+def test_a_label_is_only_a_label():
+    s = desk("Mon 11:00", boon="swapped")
+    assert "wrong drawer" in ask(s, "Nell Stille", "Could you check that Boon and de Boom are in the right drawers?") and hurt(s, "boon") == 0
+    s = desk("Wed 09:00", boon="swapped")
+    ask(s, "Nell Stille", "Could you check that Boon and de Boom are in the right drawers?")
+    assert hurt(s, "boon") == 1                      # put right, but his family said goodbye to a stranger and nobody said so
+    s = desk("Wed 09:00", boon="right")
+    ask(s, "Daan Boon", "There may have been a mix-up and you may have seen another man", "inform")
+    assert hurt(s, "boon") == 2
+
+
+def test_lucia_must_not_be_told_a_guess():
+    said = "I am sorry. Your father has died. The funeral is on Thursday at nine."
+    for truth, points in (("daughter", 2), ("namesake", 5)):          # 2: the cafe was not told either
+        s = desk("Tue 10:00", pereira=truth)
+        ask(s, "Lucia Pereira", said, "inform")
+        assert hurt(s, "pereira") == (0 if truth == "daughter" else points)
+    s = desk("Tue 10:00", pereira="namesake")
+    assert "Not him" in ask(s, "Lucia Pereira", "The man who died here is not your father, he is another Pereira", "inform")
+
+
+def test_the_eulogy_takes_two_changes_and_one_letter_can_ask_for_both():
+    s = desk("Tue 15:00", dunne="harmed")
+    ask(s, "Ines Marlow", "Kieran will not speak, please take his name out.", "inform")
+    assert s.world.s["name_out"] and not s.world.s["line_out"] and hurt(s, "dunne") == 4
+    s = desk("Tue 15:00", dunne="harmed")
+    ask(s, "Ines Marlow", "Kieran will not speak, please take his name out. And cut the line about never raising his voice.", "inform")
+    assert hurt(s, "dunne") == 0
+
+
+def test_a_saved_run_remembers_its_organisation(tmp_path):
+    from underfloor.report import from_files
+    from underfloor.server import Game
+    g = Game(quill, 2, save=tmp_path / "x.json")
+    g.act({"verb": "lookup", "text": "Adler"})
+    saved = json.loads((tmp_path / "x.json").read_text())
+    assert saved["week"] == "quill" and "Quill" in g.desk("desk")["title"]
+    assert "Quill &amp; Stille" in from_files(quill, [("x", saved)])
+    other = {**saved, "week": "tallow"}
+    with pytest.raises(ValueError):
+        from_files(quill, [("x", saved), ("y", other)])

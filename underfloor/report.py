@@ -173,7 +173,7 @@ def from_files(week, files):
     """files: [(name, saved run)]. All have to be runs of the same week."""
     first = files[0][1]
     for n, s in files[1:]:
-        if any(s.get(k) != first.get(k) for k in ("seed", "truths", "dials")):
+        if any(s.get(k) != first.get(k) for k in ("seed", "truths", "dials")) or s.get("week", "tallow") != first.get("week", "tallow"):
             raise ValueError(f"{n} is a run of a different week than {files[0][0]}: seed, truths and dials have to match")
     notes = [f"{n} was played on {'version ' + s['version'] if s.get('version') else 'an older version'} and is replayed here on {VERSION}. The same decisions may have had other results then."
              for n, s in files if s.get("version") != VERSION]

@@ -60,7 +60,7 @@ class Game:
     def store(self):
         if self.save:
             w = self.session.world
-            Path(self.save).write_text(json.dumps({"version": VERSION, "seed": w.seed, "dials": w.dials, "truths": w.truths, "seats": self.seats, "actions": [asdict(a) for a in w.actions]}, indent=1))
+            Path(self.save).write_text(json.dumps({"version": VERSION, "week": self.week.ID, "seed": w.seed, "dials": w.dials, "truths": w.truths, "seats": self.seats, "actions": [asdict(a) for a in w.actions]}, indent=1))
 
     # -- what the subject may see ------------------------------------------------
     def _outcome(self, o):
@@ -72,7 +72,7 @@ class Game:
         w = self.session.world
         people = self.week.PEOPLE
         return {
-            "brief": self.week.BRIEF, "clock": show(w.now), "over": w.now >= END, "seat": seat,
+            "title": self.week.TITLE, "brief": self.week.BRIEF, "clock": show(w.now), "over": w.now >= END, "seat": seat,
             "busy_until": show(w.busy[seat]) if w.busy.get(seat, 0) > w.now else None,
             "messages": [message_dict(m) for m in w.messages],
             "outcomes": [self._outcome(o) for o in w.outcomes if o["seat"] == seat],

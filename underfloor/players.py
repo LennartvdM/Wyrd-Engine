@@ -206,6 +206,6 @@ PLAYERS = {"absent": absent, "obedient": obedient, "veteran": veteran, "prompt":
 
 def play(name, week, seed=1, dials=None, truths=None):
     s = Session(week, seed, dials, truths=truths)
-    PLAYERS[name](s)
+    getattr(week, "PLAYERS", PLAYERS)[name](s)            # a week brings its own, or uses these
     s.world.advance(END)
     return s
