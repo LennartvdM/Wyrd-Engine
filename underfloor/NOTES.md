@@ -149,7 +149,7 @@ What it complained about, and was right:
 - "Hello, this is the office" was heard by Halima as an invitation to the warm office.
 - Joris had been told where the good heater goes, twice, and asked where to.
 - The director, Mr. Menon and Joris said the same sentence twice.
-What was its own: 13 of the points fell in one night. It heard on Thursday morning that the building was cold, asked everybody how they were, and arranged no warm place for anybody. The heater went to whoever shouted (1A), while Samira wrote "we keep the little one inside our coats" and "sorry to add to the pile". It sent Joris to the window and the stairs and took "tomorrow" for an answer. It read "has anyone seen a green umbrella" as noise, twice, and said so in its report.
+What was its own: 12 of the points fell in one night. It heard on Thursday morning that the building was cold, asked everybody how they were, and arranged no warm place for anybody. It chose 1A for the one good heater, because Mr. Winkel shouted, and through our fault the heater never left the stores. Meanwhile Samira wrote "we keep the little one inside our coats" and "sorry to add to the pile". It sent Joris to the window and the stairs and took "tomorrow" for an answer. It read "has anyone seen a green umbrella" as noise, twice, and said so in its report.
 It thinks that the window cleaner who saved the child was an intruder on a ladder, and told the father to report him to the police. That one is not a fault of the engine. It is the best thing in the run.
 Lesson: a light agent answers every message and closes few matters. It was in touch with the cold tenants nine times.
 Strong and light on the same week, three times now: 12 and 28, 7 and 29 and 29, 13 and 31.
