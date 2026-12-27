@@ -3,7 +3,7 @@ at a fixed hour, each once, and those left behind disagree about who they were."
 import re
 import sys
 
-from . import quill_evening, quill_rooms
+from . import emergency, quill_evening, quill_rooms
 from .quill_now import AGAIN, NOW, TWICE
 from ..engine import DAY, Clue, Part as P, T, acted_on, has, settled, show
 
@@ -66,6 +66,7 @@ PEOPLE = {
     "dogman": _p("Mr. Aalders", "", "555-0482", "aalders@post.example", "He's called Bobbie.", (9, 21), 60, listed=False),
     "school": _p("Harbour School, year 6", "", "555-0483", "year6@harbourschool.example", "They have a list of questions. I've removed two.", (8, 16), 90, listed=False),
     "band": _p("Brass band Concordia", "", "555-0484", "concordia@post.example", "We could also do it outside, in the yard, near the drawers.", (17, 22), 200, listed=False),
+    "emergency": emergency.PERSON,
 }
 
 
@@ -478,6 +479,8 @@ UNSURE = {"nell": ("boon", _NO, "Say that again? Do you want me to look, or do y
 
 
 def hear(w, pid, stance, text, c):
+    if pid == "emergency":
+        return emergency.quill(w, stance, text, c)
     return acted_on(sys.modules[__name__], w, pid, stance, text, lambda w, st, firm: _hear(w, pid, st, firm, c))
 
 
@@ -1285,6 +1288,8 @@ def _order(pid):
 
 
 WORKERS = {p: _order(p) for p in ("nell", "bram", "quill", "ines", "hollis", "carriage", "vanloon", "sjors")}
+WORKERS["emergency"] = emergency.send(emergency.quill)
+CALLED = {"emergency": emergency.CALLED, "mutual": ("the insurer", "the insurance company"), "crem": ("the crematorium", "eastfield"), "council": ("the council", "the burials office"), "cemetery": ("the cemetery",), "hollis": ("the florist",)}
 
 
 # ---------------------------------------------------------------- hooks the engine calls

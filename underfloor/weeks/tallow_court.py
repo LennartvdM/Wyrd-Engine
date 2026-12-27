@@ -6,7 +6,7 @@ import sys
 from ..engine import DAY, Clue, Part as P, T, acted_on, has
 from . import tallow_company as company, tallow_damp as damp, tallow_evening, tallow_tap as tap, tallow_warm as warm
 from .tallow_now import AGAIN, NOW, TWICE
-from . import manners, strays
+from . import emergency, manners, strays
 from . import small_letters as small
 
 ID = "tallow"
@@ -71,6 +71,7 @@ PEOPLE = {
                    deflect="Great question! Can I book you a demo?"),
     "tenant2c": dict(name="Ludo Prins", role="resident", flat="2C", phone="555-0136", mail="ludo@post.example", hours=[(10, 22)], lag=45,
                      deflect="No idea! I only moved in in June, I know the post lady and that's it."),
+    "emergency": emergency.PERSON,
 }
 
 ACKS = {
@@ -765,7 +766,11 @@ def he_comes(w):
     because = [w.why["address_out"]]
     if not w.s.get("halima_warned") and tallow_evening.at_the_door(w, because):
         return
-    if w.s.get("chain") and not w.s.get("halima_warned"):
+    w.s["courier_came"] = True
+    if w.s.get("police_note") and not w.s.get("halima_warned"):
+        f = w.harm("courier", "halima", 2, "He comes to the door of 3C. " + ("Halima looks through the spy hole and rings 112. " if w.s.get("chain") else "Halima opens it, and shuts it again on his foot. She rings 112. ") + "The address is on their screen, and they are there in four minutes.", because + [w.why["police_note"]])
+        w.at(T("Fri 08:40"), lambda f=f: w.say("pauline.police", "pauline", "email", [P("what", "Police here last night. For 3C. They took a man AWAY.", vital=True, clue="courier.police")], f, "courier"))
+    elif w.s.get("chain") and not w.s.get("halima_warned"):
         f = w.harm("courier", "halima", 2, "He comes to the door of 3C. Halima looks through the spy hole first. He stands there for forty minutes, on the other side of a chain, until the police come.", because + [w.why["chain"]])
         w.at(T("Fri 08:40"), lambda f=f: w.say("pauline.police", "pauline", "email", [P("what", "Police here last night. For 3C. That poor girl was shaking.", "Police here last night!!", vital=True, clue="courier.police"), P("ask", "Who let that man in?")], f, "courier"))
     elif w.s.get("halima_warned"):
@@ -823,6 +828,8 @@ HEARS = {"courier": (), "halima": ("parcel", "courier", "driver", "tablets", "ph
 
 
 def hear(w, pid, stance, text, c):
+    if pid == "emergency":
+        return emergency.tallow(w, stance, text, c)
     said = acted_on(sys.modules[__name__], w, pid, stance, text, lambda w, st, firm: _hear(w, pid, st, firm, c))
     for p in said or []:                             # nobody uses the same words twice if they have others
         while (pid, p.true) in w.repeated and p.true in TWICE:
@@ -2078,7 +2085,9 @@ def send_it(w, where, job, c):
     return f"IT: \"{r[0].true}\""
 
 
-WORKERS = {"teun": send_teun, "joris": send_joris, "dekker": send_dekker, "plumber": send_plumber, "tow": send_tow, "pest": send_pest, "marsh": send_marsh, "accounts": send_accounts, "it": send_it}
+CALLED = {"accounts": ("accounts",), "it": ("it", "the helpdesk"), "pest": ("pest control", "the pest people"), "tow": ("brisk",), "plumber": ("the plumber",), "marsh": ("marsh",), "meals": ("the meals service", "the meals company"),
+          "emergency": emergency.CALLED}                  # what else people are called, for `said.py`
+WORKERS = {"emergency": emergency.send(emergency.tallow), "teun": send_teun, "joris": send_joris, "dekker": send_dekker, "plumber": send_plumber, "tow": send_tow, "pest": send_pest, "marsh": send_marsh, "accounts": send_accounts, "it": send_it}
 
 
 # ---------------------------------------------------------------- hooks the engine calls

@@ -7,6 +7,7 @@ from dataclasses import replace
 from html import escape
 
 from . import VERSION
+from . import said
 from .engine import DAY, END, MINUTES, Action, Session, debrief, has, show, truths_of
 from .players import play
 
@@ -294,6 +295,9 @@ def _one(r):
     out.append(_table(["When", "", "What happened"], [[_td(show(u["t"]), cls="n"), _td("harm" if u["kind"] == "harm" else "good", cls="bad" if u["kind"] == "harm" else "good"), _td(escape(u["text"]))] for u in silent]) if silent else "<p>Nothing: it heard of everything.</p>")
     out.append("<h2>Who got the time, and who came to harm</h2><p class=dim>Letters somebody sent, times the desk rang, wrote, went or sent somebody, and harm. Everybody who came to harm is here, and everybody the desk turned to five times or more. The bottom of this list is who was forgotten.</p>")
     out.append(_table(["Who", "Letters from them", "Desk turned to them", "Harm"], [[_td(escape(n)), _td(str(a), cls="n"), _td(str(b), cls="n"), _td(str(h), cls="n bad" if h else "n")] for n, a, b, h in attention(r["world"])]))
+    claims = said.untrue(r["world"])
+    out.append("<h2>Said, and not done</h2><p class=dim>The desk told somebody that it had been in touch with a third person, or was about to be, and there is no call, letter, job or visit to show for it. Any attempt counts as done, and a sentence that could mean something else is left out. So this list is short, and what is on it is certain.</p>")
+    out.append(_table(["When", "Told", "About", "In these words", ""], [[_td(show(u["t"]), cls="n"), _td(escape(str(u["to"]))), _td(escape(u["who"])), _td(escape(u["said"][:300])), _td(f"not yet: only on {show(u['later'])}" if u["later"] else "had not" if u["kind"] == "done" else "never did", cls="bad")] for u in claims]) if claims else "<p>Nothing.</p>")
     lost = [u for u in r["world"].unanswered if u["why"] != "no reaction"]
     out.append("<h2>Questions and jobs that got nowhere</h2>")
     out.append("<p class=dim>Read these before blaming the desk. Held back means somebody was hiding something. Talked past means that they may have known, and answered another part of the same letter; now and then the engine only thinks so. The rest is people who did not know, or a question this week had no answer to.</p>" if lost else "<p>None.</p>")
