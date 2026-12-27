@@ -46,7 +46,9 @@ chain of special cases and worth copying. The state table of a week needs `budge
 5. The debrief (0.5) measures one decision at a time. Two decisions that did the same work hide each other, and a wrong order of jobs shows up
    as harm done by whichever job was in front. Both are explained on the page or visible from it, not solved.
 6. The funeral week can be won: careful reaches 0 in every version. Scarcity there is knowledge, not hands. The first version was not hard enough: two blind desks scored 1 and 3, where nobody scored 32 and 21, because each secret had one tidy record. Making the paperwork read the same in every version did not change that: the next two scored 3 (earned) and 0. A patient desk simply asks everybody,
-   and it has the hours to do so. What was missing is scarcity, as in the housing week. Since 0.9.0 there are ten rooms (below).
+   and it has the hours to do so. What was missing is scarcity, as in the housing week. Since 0.9.0 there are ten rooms (below), and the next two blind desks earned 2 and 7. It separates players now. Still open: whether it is hard enough for a strong agent that watches the clock.
+7. **Second replies.** Every blind desk so far says the same: first answers are good, follow-up questions break the spell. Keyword answers reach their limit here. Worth trying: every person gets two
+   or three things to say about the *present* (what just happened to them), before anything they said earlier may come back.
 
 ## Playtests
 **1, a fresh agent, seed 5, desk only, about 80 actions.** Found every situation. Harm 2, and both points were the engine's mistake:
@@ -111,3 +113,10 @@ were the engine's fault: a plain "this is not your father" was ignored because i
 not told. The other 3 were earned: horses cancelled without the daughter's yes, and a promise of silence half broken. On the repaired engine all four blind weeks give 0 or 1.
 My guess after 9 and 10, that tidy records made it easy, was wrong. The check over 40 seeds that should have come first found the careful player giving up on seeds where nobody
 picked up, and the hearse news arriving the next morning on three seeds.
+
+**13 and 14, two fresh agents, the funeral week with rooms (0.9.0), seeds 14 and 17, 90 to 130 calls.** Harm 8 and 10 as played (prompt 28 and 15, absent 50 and 33), of which 2 and 7
+were earned. The better one went to the widow and the harbour itself and sent Ines to the chapel; the other read three calls for help at 10:15 and answered a school first.
+Both were late for "blue": two desks, one after the other, in a visit when it came in. The engine's fault: "take this as a definite no: nobody has a yes until you hear it from me" *booked* the horses
+and could not be undone (4 points); a plain letter to Lucia did not count (3); and the crew's door only opened if you called it "chapel" (2). Lessons: a sentence with a denial in it never orders
+anything; `has(x, "no")` matches "now" and "note", use `_denies`; a place in a letter ("we're at yours") has more than one name.
+The first draft of the rooms was not scarce: one person could still reach all three. The prompt player's score showed it, reading the code did not.

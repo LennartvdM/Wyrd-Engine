@@ -1140,3 +1140,28 @@ def test_people_can_say_how_it_was():
     s = desk("Wed 11:40")
     assert "BLUE" in ask(s, "Pilar Castellan", "How did it end, what is your mother wearing?")
     assert "Too late" in go(desk("Tue 14:55"), "bram", "harbour")
+
+
+def test_a_definite_no_with_a_yes_in_it_is_a_no():
+    s = desk("Mon 15:20")
+    ask(s, "Ferdinand Carriages", "Please take this as a definite no for now: nobody has a yes until you hear it from me. What would the glass coach have cost?")
+    assert s.world.s["horses"] == "off"
+    s = desk("Mon 15:20")
+    ask(s, "Ferdinand Carriages", "Please confirm the four horses.", "inform")
+    ask(s, "Ferdinand Carriages", "I am sorry, please cancel them after all.", "refuse")
+    assert s.world.s["horses"] == "off"                       # it is still Monday
+
+
+def test_a_sorry_is_not_a_booking():
+    s = desk("Mon 15:20")
+    ask(s, "Karel van Loon", "I've been asked to pass on a sorry, from nobody in particular. And would you have a coach for Thursday at two?")
+    assert not s.world.s.get("loan")
+    assert "Friday" in ask(s, "Karel van Loon", "Could we borrow a hearse on Friday morning?") and s.world.s["loan"]
+
+
+def test_tobias_keeps_quiet_once_he_knows():
+    s = desk("Tue 09:30", castellan="broke")
+    while "Lapsed" not in ask(s, "Tobias Quill", "The Castellan policy has lapsed. Please do not say yes to the horses."):
+        pass
+    s.world.advance(T("Tue 16:10"))
+    assert s.world.s["horses"] == "off"
