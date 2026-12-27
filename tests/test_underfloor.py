@@ -3027,3 +3027,92 @@ def test_nobody_is_brushed_off_three_times_about_the_password():
             w.advance(w.now + 15)
         said = [o["text"] for o in w.outcomes if o["verb"] == "call"]
         assert any("front door's" in x for x in said), (seed, said)
+
+
+# ---------------------------------------------------------------- playtest 33: said on the telephone
+def test_the_heater_can_be_sent_elsewhere_by_telephone():
+    s, w, _ = frozen_house(at="Thu 10:45")
+    w.set("heater_at", None, w.facts[-1].id)
+    says(w, "joris", "ask", "Please take the working loan heater from stores to Gert Winkel in 1A.")
+    assert w.s["heater_to"] == "1A"
+    assert "From 1A to 1C" in says(w, "joris", "ask", "Change of plan on the heater. The one working loan heater goes to the Aziz family in 1C, who have a small child, not to 1A.")
+    assert w.s["heater_to"] == "1C"
+    says(w, "joris", "inform", "The heater does not go to 1A, it stays where it is.")
+    assert w.s["heater_to"] == "1C"
+
+
+def test_marsh_and_daughter_can_hang_a_door():
+    s = Session(week, 75)
+    w = s.world
+    w.advance(T("Mon 10:00"))
+    s.act("desk", "send", {"to": "Marsh & Daughter", "where": "boiler room", "text": "The door does not close. Please adjust the latch and hinges so it shuts."})
+    w.advance(T("Tue 12:00"))
+    assert w.s.get("door_mended") and any("hinges" in m.text for m in w.messages if m.sender == "marsh")
+
+
+def test_the_heating_firm_answers_about_gas():
+    s, w, _ = frozen_house(at="Thu 09:40")
+    assert "their own kitchen" in says(w, "dekker", "ask", "There is a suspected gas problem. Have you checked for carbon monoxide?")
+    assert "lorry" in says(w, "dekker", "ask", "When is the engineer coming?")
+    w.advance(T("Fri 12:35"))
+    assert "measured" in says(w, "dekker", "ask", "The boiler runs again. Did your engineer check for carbon monoxide and the flue?")
+
+
+def with_teun(at="Wed 14:00", todo=("4B", "2D", "3D")):
+    s = Session(week, 75)
+    w = s.world
+    w.advance(T(at))
+    c = w.fact("desk", "x", kind="choice")
+    w.set("teun", "working", c)
+    w.s["teun_busy"], w.s["teun_list"] = True, [(p, "mend it", c) for p in todo]
+    return s, w, c
+
+
+def teun_order(w):
+    return [j[0] for j in w.s["teun_list"]]
+
+
+def test_teun_puts_a_job_where_the_letter_says():
+    from underfloor.weeks.tallow_court import send_teun
+    for where, text, expected in (
+            ("4D", "Kitchen tap drips every four seconds. Not before 4B, 2D and 3D.", ["4B", "2D", "3D", "4D"]),
+            ("4D", "Kitchen tap. Not urgent, after the window, the door and the fan.", ["4B", "2D", "3D", "4D"]),
+            ("4D", "Kitchen tap. After 4B please.", ["4B", "4D", "2D", "3D"]),
+            ("4D", "URGENT, straight after the other light and before 2D and 3D: the tap.", ["4B", "4D", "2D", "3D"]),
+            ("4D", "FIRST, now: the tap in the kitchen.", ["4D", "4B", "2D", "3D"]),
+            ("stores", "URGENT, first, now: a plug on the spare heater.", ["stores", "4B", "2D", "3D"]),
+            ("3D", "The fan. This one goes before 4B.", ["3D", "4B", "2D"]),
+            ("4D", "FIRST, now: the tap in the kitchen. The Menon window can wait for that.", ["4D", "4B", "2D", "3D"]),
+            ("4B", "The window, look after your fingers. Not urgent.", ["2D", "3D", "4B"])):
+        s, w, c = with_teun()
+        send_teun(w, where, text, c)
+        assert teun_order(w) == expected, text
+
+
+def test_two_things_have_to_go_first_on_the_telephone():
+    s, w, c = with_teun("Wed 14:00", ("3D", "4B", "Quay Row 5", "stores"))
+    said = says(w, "teun", "ask", "Teun, two things have to go FIRST, before 3D, 4B and Quay Row 5. One: the plug on the second loan heater in the stores, then bring it to me. Two: the light on the stairs above the third floor. Can you do both before two?")
+    assert teun_order(w) == ["stores", "3D", "4B", "Quay Row 5"] and "4A isnt on it" in said
+
+
+def test_a_second_job_in_the_same_letter_is_a_job():
+    from underfloor.weeks.tallow_court import send_teun
+    s, w, c = with_teun(todo=())
+    said = send_teun(w, "4D", "Kitchen tap at Astrid Bos, 4D, drips. On the way up, please check the flickering light on the top stairs outside 4A and 4D, the wiring and not only the bulb. The window in 4B can wait.", c)
+    assert teun_order(w) == ["4D", "4A"] and "4A down separately" in said
+    s, w, c = with_teun(todo=())
+    send_teun(w, "lobby", "The stairwell light above the third floor is out. Get light back today.", c)
+    assert teun_order(w) == ["4A"]
+
+
+def test_a_chain_on_the_door_of_3c_means_she_looks_first():
+    for chain in (False, True):
+        s = Session(week, 75)
+        w = s.world
+        w.advance(T("Wed 13:50"))
+        c = w.fact("desk", "x", kind="choice")
+        w.set("address_out", True, c)
+        if chain:
+            s.act("desk", "send", {"to": "Marsh & Daughter", "where": "3C", "text": "Fit a door chain, a spy hole and a new cylinder, all keys to the resident."})
+        w.advance(T("Fri 09:00"))
+        assert sum(h["points"] for h in w.harms if h["situation"] == "courier") == (2 if chain else 6)

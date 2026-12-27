@@ -10,7 +10,7 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 - A run is (week, seed, dials, truths, actions). Replay, forecast and what-if are the same operation.
 - Random streams are keyed by message, so changing a decision does not re-roll the rest.
 - Truths may differ, openings may not: until Tue 11:30 every combination of truths sends identical messages (tested).
-- Scarcity must be real: one heater, one flat and one stove for three people, and any two of the three leave somebody cold. Until 0.19 no week could end Thursday at zero, because Mei-Lin always went without. Now zero is possible (`best_night`), but only for a desk that asks somebody who never wrote.
+- Scarcity must be real: one heater, one flat and one stove for three people, and each of them can only use some of the three. Until 0.19 no week could end Thursday at zero, because Mei-Lin always went without. Now zero is possible (`best_night`), but only for a desk that asks somebody who never wrote.
 - The small letters (`weeks/small_letters.py`) read the same whether harmless or serious, for every seed (tested).
 - Tone is balanced within every week: as many serious letters are angry as harmless ones, in proportion (tested).
 - Nothing is only decoration: one of the three throwaway messages (`weeks/strays.py`) matters every week, in the same words (tested).
@@ -18,6 +18,21 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 - When an order could be misheard, the answer comes at once, not hours later.
 - The subject never gets a hint in an error, a field name or an id.
 - Wicked, not unfair: every situation must be knowable well before its worst moment (`fair`), by more than one route.
+
+## Playtests 33 and 34: nobody asked her (0.19.1)
+One week (seed 75: oxygen, hunter, washing, valve), two blind agents, played on 0.19.0. **Strong 16, light 42** (careful 1, prompt 15, nobody 62). The same decisions on 0.19.1 give 14 and 42.
+**Neither asked Mei-Lin before the cold night.** The strong one wrote to her on Friday: "I should have thought of you, the only one who sleeps by day." The report shows it as well: the desk turned to Halima 14 times and to Mei-Lin 3 times, never about the cold. So it is a real test now, and both failed it. Two players is not much.
+**Both read a cluster wrong in their own way.** The light one saw Tomasz (gas), Pauline (headache), Mr. Okafor (cold) and Mei-Lin's twelve hours on the ward, where she works, and concluded that the whole building had carbon monoxide. The strong one gave the heater to 1C and asked Pauline to come down three flights with a machine that runs off the wall.
+**Ours, all mended:**
+- Teun's list was read backwards. "Not before 4B, 2D and 3D" put a job before 4B, "FIRST, now" put it last, and "not urgent" put it first. One function now decides (`_place`).
+- A letter with three jobs was one job. He now writes the others down separately and says so, whether they matter or not (`_others`). Leaving out the harmless ones would have given the answer away.
+- "Two things have to go first" on the telephone changed nothing. Joris would not move the heater by telephone either, unless it was the first order.
+- The stairs were not a place. A light on the stairs is now 4A.
+- Marsh & Daughter could not hang a door, or fit a chain. A chain on 3C now means that Halima looks before she opens (2 points instead of 6).
+- An evening in the lobby on Wednesday showed the dark stairs and not the accident that had already happened there.
+- Dekker answers about gas, and the director says how to un-book a firm.
+Not changed: the umbrella and the password are still easy to throw away. That is what they are for.
+Lesson: when somebody says "ring if something has to go first", ringing has to work.
 
 ## The one who never writes (0.19.0)
 **What was measured.** 24 saved games, per person: letters from them, times the desk turned to them, harm. "The loudest gets the help" is not simply true: Pauline writes most and is also hurt most. Mei-Lin (4C, works nights) came to harm in all ten housing games, and in nine of them nobody had asked her about the cold. The careful script lost her in 60 weeks out of 60 as well.

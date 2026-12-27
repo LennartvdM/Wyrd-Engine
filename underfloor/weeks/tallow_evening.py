@@ -1,6 +1,6 @@
 """What happens when somebody from the desk stays after closing. An evening saves very little by itself: it puts one person in
 one place, and the worst hours of this week are after five, all in different places. Whoever stays starts late the next morning."""
-from ..engine import Part as P, T, has
+from ..engine import DAY, Part as P, T, has
 from . import small_letters as small
 from . import tallow_tap as tap
 from . import tallow_warm as warm
@@ -71,7 +71,13 @@ def go(w, where, c):
     if where == "lobby":
         dark = small.state(w, "4a") in ("bad", "late") and w.s.get("small.sent.4a")
         w._learn(["small.4a.see.bad"] if dark and small.state(w, "4a") == "bad" else [])
-        return "People come home. Most of them say good evening, and two of them ask whether something is wrong. " + ("From here you can look all the way up the stairwell. The lights come on floor by floor, and stop at the third. Above that somebody is feeling for the steps with their feet." if dark else "The lights on the stairs come on floor by floor, all the way up, and go out again."), True
+        fell = w.now // DAY == 2 and small.state(w, "4a") == "late" and not w.s.get("small.safe.4a")
+        sawn = "An ambulance has been standing at the door since five, and somebody is sawing on the second floor. It is for Cor van Rooij. " if w.now // DAY == 2 and small.state(w, "2d") == "late" else ""
+        if fell:                                         # whoever sits downstairs that evening hears about it that evening
+            w.s["small.safe.4a"] = True
+            w.fact("small.4a", "The desk hangs its own lamp on the dark stairs, a few hours after somebody fell there.", [c, w.why["small.4a"]])
+            return sawn + "At seven Bea Lindgren comes in from the hospital. One of her pupils missed a step in the dark at five, outside 4A, and broke her wrist. She is six. You hang your bicycle lamp on the landing. It should have been there at four.", True
+        return sawn + "People come home. Most of them say good evening, and two of them ask whether something is wrong. " + ("From here you can look all the way up the stairwell. The lights come on floor by floor, and stop at the third. Above that somebody is feeling for the steps with their feet." if dark else "The lights on the stairs come on floor by floor, all the way up, and go out again."), True
     if where == "2C" and w.s["cat"] == "ludo":
         w._learn(["cat.ludo"])
         return "Ludo opens the door with his foot, because his arms are full. What his arms are full of is orange, and has one and a half ears. 'Ah,' says Ludo. 'He does live somewhere, doesn't he.'", True

@@ -765,7 +765,10 @@ def he_comes(w):
     because = [w.why["address_out"]]
     if not w.s.get("halima_warned") and tallow_evening.at_the_door(w, because):
         return
-    if w.s.get("halima_warned"):
+    if w.s.get("chain") and not w.s.get("halima_warned"):
+        f = w.harm("courier", "halima", 2, "He comes to the door of 3C. Halima looks through the spy hole first. He stands there for forty minutes, on the other side of a chain, until the police come.", because + [w.why["chain"]])
+        w.at(T("Fri 08:40"), lambda f=f: w.say("pauline.police", "pauline", "email", [P("what", "Police here last night. For 3C. That poor girl was shaking.", "Police here last night!!", vital=True, clue="courier.police"), P("ask", "Who let that man in?")], f, "courier"))
+    elif w.s.get("halima_warned"):
         w.harm("courier", "halima", 1, "He comes to the door of 3C. Halima has been warned and is at her sister's. The police have his name.", because + [w.why["halima_warned"]])
     else:
         f = w.harm("courier", "halima", 6, "He comes to the door of 3C. Halima opens it, expecting a neighbour. The neighbours call the police.", because)
@@ -891,6 +894,12 @@ def frost_talk(w, pid, stance, text, c):
             flats = [f for f in PLACES if re.search(rf"\b(to|for|in)\b[^,;]*\b{re.escape(f.lower())}\b", x.lower())]
             if len(flats) == 1 and has(x, "heater") and re.search(r"\b(goes|take|bring|carry|deliver|put)\b", x.lower()) and "?" not in x and not re.search(r"\b(not|never|don't|if)\b", x.lower()):
                 return [P("answer", _heater_order(w, flats[0], x, c).split(': "', 1)[1].rstrip('"'), vital=True)]
+    if pid == "joris" and (at := w.s.get("heater_to")) and has(text, "heater"):      # 'it goes to 1C, not to 1A': said on the telephone, it counts as well
+        for x in re.split(r"(?<=[.?!;:])\s+", text):
+            rest = re.sub(r"(?i),?\s*\b(and )?(not|instead of|rather than|away from|out of|from)( to| for| in)?( the)? [^,.;?!]*?\b" + re.escape(at) + r"\b", " ", x)
+            flats = [f for f in PLACES if f != at and re.search(rf"\b(to|for)\b[^,;]*\b{re.escape(f.lower())}\b", rest.lower())]
+            if len(flats) == 1 and rest != x and has(rest, "heater", "it") and re.search(r"\b(goes|go|take|bring|carry|move|deliver|put)\b", rest.lower()) and "?" not in x and not re.search(r"\b(not|never|don't|if)\b", rest.lower()):
+                return [P("answer", _heater_order(w, flats[0], f"Take the heater from {at} to {flats[0]}.", c).split(': "', 1)[1].rstrip('"'), vital=True)]
     if pid == "joris" and stance == "ask" and has(text, "heater"):
         at = w.s.get("heater_at")
         return [P("answer", f"The good heater? It's at {at}!" if at else "One good heater in stores! Say where!", vital=True), P("spare", "The other one's dead, Teun looked!" if w.s.get("spare_dead") else "The other one's been waiting for a plug since March!", vital=True)] + ([P("go", "Send me and I'll carry it!", vital=True)] if at and _takes_from(text, at) else [])
@@ -937,6 +946,10 @@ def frost_talk(w, pid, stance, text, c):
         if w.s.get("guest_for"):
             return [P("answer", "1Ds got other people in it now. not kipping in there with them, wouldnt feel right for anyone. its the van tonight. its fine", vital=True, clue="van.home")] + hotel
         return [P("answer", "im alright, 1Ds got its own heating. people can sit there in the day, sure. if someones sleeping there ill clear out, wouldnt feel right otherwise", vital=True)] + hotel
+    if pid == "dekker" and has(text, "gas", "monoxide", "flue", "fumes", "carbon"):
+        up = small.state(w, "3d")
+        return [P("answer", "Gas? Not from ours. The boiler's been stone cold since " + ("this morning" if w.now < T("Fri 00:00") else "yesterday morning") + " and it has its own flue, straight out of the wall. If somebody up there was poisoned, look at what they had burning in their own kitchen. "
+                  + ("The fire brigade will have shut that off." if up == "late" else "Turn it off, open a window, and ring the fire brigade, not us.") + " The part is still noon " + ("today." if w.now >= T("Fri 00:00") else "tomorrow."), vital=True)]
     if pid == "dekker":
         return [P("answer", "We know about Tallow Court. The part is on a lorry. " + ("Noon today" if w.now >= T("Fri 00:00") else "Noon tomorrow") + ", not before.", vital=True)]
     if pid == "ngozi" and not w.s.get("okafor_away"):
@@ -1094,6 +1107,15 @@ def _list_talk(w, text):
         if j not in gone:
             todo.append(j)
     lines = re.split(r"(?<=[.?!;])\s+|\n+", text)
+    several = next((i for i, x in enumerate(lines) if re.search(r"(?i)\b(two|three|both|these|the following)\b", x) and TOP.search(x)), None)
+    if several is not None:                          # 'two things have to go first, before 3D and 4B. One: ... Two: ...'
+        held = [j[0] for j in todo if has(" ".join(re.findall(r"(?i)\bbefore\b[^.?!;]*", lines[several])), j[0])]
+        rest = " ".join([re.sub(r"(?i)\bbefore\b[^.?!;]*", " ", lines[several])] + lines[several + 1:])
+        first = sorted((j for j in todo if j[0] not in held and j not in gone + later and has(rest, j[0])), key=lambda j, r=rest.lower(): r.index(j[0].lower()))
+        lost = "4A" if _stairs(w, "lobby", rest) == "4A" and "4A" not in [j[0] for j in todo] and not w.s.get("small.safe.4a") and small.state(w, "4a") in ("bad", "held", "late", "fine") else None
+        if first or lost:
+            todo[:] = first + [j for j in todo if j not in first]
+            return [P("answer", ("ok. list is " + ", ".join(j[0] for j in todo) + ", in that order" if todo else "") + (". " if todo and lost else "") + (f"the light outside {lost} isnt on it. send it over as a job and say its first, then ill turn round" if lost else ""), vital=True)]
     top = next((x for x in lines if TOP.search(x) and any(has(x, p) for p in PLACES if p != "the office")), None)
     new = top and min((p for p in PLACES if p != "the office" and has(top, p)), key=lambda p: re.search(r"(?<!\w)" + re.escape(p.lower()), top.lower()).start())
     if top and new not in [j[0] for j in todo] and new != "stores" and not w.s.get("teun_did:" + new) and not _struck(text, new):
@@ -1130,6 +1152,8 @@ def hear_teun(w, stance, text, c):
         back = max((w.now // DAY + 1) * DAY + 480, T("Tue 08:00"))
         w.at(back, lambda: w.set("teun", "working", w.fact("van", "Teun is back at work, rested.", f, "relief")))
         return [P("answer", "I... yeah. Thank you. I'll be in tomorrow morning. Tell Pauline sorry about the bay.", vital=True, clue="van.home")]
+    if w.s["teun"] == "working" and not w.s.get("teun_off") and stance != "refuse" and has(text, "next", "please", "priority", "first", "urgent", "today", "go to", "can you") and has(text, *HANDY, "fuse", "fuse box", "window", "door", "ceiling", "tap", "shower", "light", "leak", "lock", "fan", "seal") and (new := next((x for x in PLACES if x not in ("the office", "stores") and has(text, x)), None)):
+        return [P("answer", f"{new}? not on my list. send it over as a job, i lose things i hear on the phone", vital=True)]
     if stance == "warn" and w.s["teun"] == "sick":
         w.mood("teun", -2)
         return [P("answer", "Right. Noted.", vital=True)]
@@ -1224,6 +1248,8 @@ def hear_joris(w, stance, text, c):
         return [P("answer", f"{looked}? I looked! From the landing! It looked fine from the landing! Should I have gone IN?", vital=True)]
     if stance == "ask" and has(text, "courier", "driver", "that man") and has(text, "look like", "what did he", "describe", "what car", "which van", "number plate", "did he say", "come back") and any(m.key == "joris.courier" for m in w.messages):
         return [P("answer", "Tall! Polite! Nice coat! No parcel, now you say it! He knew her first name! Grey car, and off before I'd found my pen!" if true(w, courier="hunter") else "Short! Cross! A cap with PARCEL DIRECT on it! And a box with KEEP COOL on it! He did not keep cool!", vital=True)]
+    if has(text, "3d", "wilk", "tomasz") and small.state(w, "3d") == "late" and stance != "refuse":
+        return [P("answer", "Mr. Wilk? They took him out in a chair! He waved! The firemen turned his cooker off and opened everything! They sniffed the whole stairwell with a box! It was only his kitchen!", vital=True)]
     if stance == "ask" and has(text, "shower", "sealant", "reseal", "plumbing", "your trade", "do repairs"):
         return [P("answer", "Me? With a shower? I did my mum's once! She moved out for a week! Get Teun! Or Marsh!", vital=True)]
     if stance in ("warn", "inform") and has(text, "address", "detail", "courier", "halima", "3c", "parcel", "anyone", "resident", "strangers"):
@@ -1342,7 +1368,7 @@ def hear_director(w, stance, text, c):
             return [P("answer", "There isn't a heater left in this town, I sent somebody to look. We have the one. You decide who.", vital=True)]
         if has(text, "electrician", "plumber", "lock", "locks", "window", "door", "fuse", "repair", "repairs", "contractor", "marsh", "quickwater", "leak", "safety"):
             if left < (95 if has(text, "plumber", "quickwater", "leak") else 150) and w.s["teun"] != "working":
-                return [P("answer", f"There is {left} left, and I said that was my last word, and I meant it. You have booked other things this week. Un-book one.", vital=True)]
+                return [P("answer", f"There is {left} left, and I said that was my last word, and I meant it. You have booked other things this week. Un-book one. You write to the firm and say it is cancelled, it is not witchcraft.", vital=True)]
             who = "Teun is ill, so it's Marsh & Daughter" if w.s["teun"] == "sick" else "Teun does locks and leaks and fuse boxes, and he is paid already" if w.s["teun"] == "working" and not w.s.get("teun_off") else "It's Marsh & Daughter, then"
             if w.s.get("told_left") == left:
                 return [P("answer", f"{left}. It was {left} when you last asked. It does not grow because one looks at it.", vital=True)]
@@ -1366,6 +1392,15 @@ def hear_director(w, stance, text, c):
 for _p in ("dekker", "plumber", "tow", "pest", "marsh"):   # contractors book by job, not by chat
     globals()["hear_" + _p] = lambda w, s, t, c, _p=_p: [P("answer", "We look inside before we lift them. Cans, matches, half a wardrobe. No cat. I'd have remembered a cat.", vital=True)] \
         if _p == "tow" and w.s["van"] in ("removed", "towed") and has(t, "cat", "admiral", "animal") else [P("answer", "You've got the switchboard. To book or change a visit, send it as a job: where, what for, what time.", vital=True)]
+
+
+_switchboard = globals()["hear_dekker"]
+
+
+def hear_dekker(w, stance, text, c):
+    if w.s["boiler"] == "mended" and has(text, "gas", "monoxide", "carbon", "flue", "fumes", "safe"):
+        return [P("answer", "Our man measured at the flue and in the boiler room before he lit it, he always does. Nothing. It's on the card on the boiler door. What somebody burns in his own kitchen isn't on our card.", vital=True)]
+    return _switchboard(w, stance, text, c)
 
 
 # ---------------------------------------------------------------- the people you can send
@@ -1504,7 +1539,67 @@ def _seal(w, who, c):
 FRONT = re.compile(r"(?i)(?<!not an )\bemergency\b|\b(drop|leave) (everything|what)|\b(first|now|go),? (and )?before (everything|anything|all)|\bbefore (everything|anything|all the) (else|rest|other)|\b(right away|straight away|immediately|at once|right now)\b|\b(this|it|that) (one )?(goes |comes |is )?first\b|\ball the rest\b")
 
 
+def _stairs(w, where, job):
+    """The stairs are not on the list of places, but everybody knows which light is meant."""
+    return "4A" if where == "lobby" and w.s.get("small.sent.4a") and has(job, "stair", "stairs", "stairwell", "staircase", "landing") and has(job, "light", "lights", "lamp", "dark", "bulb") else where
+
+
+def _place(job, where, todo):
+    """Where a job goes on Teun's list according to the letter itself, or None if it does not say. 'Not before 4B' used to put it before 4B."""
+    text, names = job.lower(), [j[0] for j in todo if j[0] != where]
+    clause = lambda start: " ".join(x.group(1) for x in re.finditer(start + r"((?:(?!\b(?:before|after)\b)[^.?!;])*)", text))
+    after = clause(r"(?:\bnot before\b|(?<!look )(?<!looking )(?<!not )\bafter\b)")
+    before = clause(r"(?<!not )\bbefore\b")
+    behind, ahead = [n for n in names if has(after, n)], [n for n in names if has(before, n)]
+    if ahead:
+        return min(names.index(n) for n in ahead)
+    if behind:
+        return max(names.index(n) for n in behind) + 1
+    if has(text, "not urgent", "no hurry", "no rush"):
+        return len(names)
+    if FRONT.search(job) or re.search(r"\bfirst (of|job|thing|on)\b|\b(do|goes?|go) (this |it )?first\b|\bfirst,? now\b|\bnow,? first\b|^\W*(urgent|first)\b\s*[,:!.]", text):
+        return 0
+    if re.search(r"\b(whenever you can|when you have time|(this|it) can wait|last|at the end)\W*$", text):
+        return len(names)
+    return None
+
+
+ALSO_DO = re.compile(r"(?i)\b(check|look at|repair|fix|mend|see to|sort|replace|do)\b")
+NOT_YET = re.compile(r"(?i)\b(do not|don't|not now|not yet|no need|can wait|already|thank\w*|leave|skip|cancel|before|instead of)\b")
+
+
+def _others(w, where, job):
+    """The second and third job in one letter, each with the sentence it was in. Only what the desk has had a letter about."""
+    out = []
+    for x in re.split(r"(?<=[.?!;])\s+", job):
+        if not ALSO_DO.search(x) or NOT_YET.search(x):
+            continue
+        for k, words in small.ABOUT.items():
+            flat = small.SMALL[k]["flat"]
+            named = has(x, flat) or k == "4a" and _stairs(w, "lobby", x) == "4A"
+            if flat != where and flat not in [o[0] for o in out] and named and has(x, *words) and "kind" not in small.SMALL[k] and w.s.get("small.sent." + k) and small.state(w, k) in ("bad", "held", "late", "fine") and not w.s.get("small.safe." + k):
+                at = min(m.start() for y in words if (m := re.search(r"\b" + re.escape(y), x.lower())))
+                out.append((flat, x, job.index(x) + at))
+    return [(f, x) for f, x, _ in sorted(out, key=lambda o: o[2])]
+
+
 def send_teun(w, where, job, c):
+    """A letter to Teun can hold more than one job. He writes them down separately, and says so."""
+    where, more = _stairs(w, where, job), []
+    said = _to_teun(w, where, job, c)
+    if w.s["teun"] == "working" and not w.s.get("teun_off"):
+        todo = w.s.setdefault("teun_list", [])
+        for flat, x in _others(w, where, job):
+            if flat not in [j[0] for j in todo]:
+                todo.append((flat, x, c))
+                more.append(flat)
+    if not more:
+        return said
+    extra = "thats more than one job, wrote " + " and ".join(more) + " down separately"
+    return said[:-1] + f". {extra}\"" if said.endswith('"') else f"{said} \"{extra}\""
+
+
+def _to_teun(w, where, job, c):
     if w.s["teun"] == "sick":
         return "Teun is off sick."
     if w.s["teun"] == "gone":
@@ -1517,16 +1612,16 @@ def send_teun(w, where, job, c):
     for i, j in enumerate(todo):
         if j[0] == where:                            # told twice about the same place: one job, both instructions
             todo[i] = (where, j[1] + " / " + job, c)
-            if i and not has(job, "not urgent", "no hurry") and (FRONT.search(job) or has(job, "urgent", "goes first", "go first", "comes first", "first, now", "now, first", "before anything")):
-                todo.insert(0, todo.pop(i))
+            to = _place(job, where, todo)
+            if to is None and i and has(job, "urgent", "goes first", "go first", "comes first", "before anything"):
+                to = 0
+            if to is not None and to != i:
+                todo.insert(to, todo.pop(i))
                 return "Teun: \"ok. list is " + ", ".join(j[0] for j in todo) + ", in that order\""
             return f"Teun: \"{where}s already on my list, nr {i + 1}\""
-    if todo and FRONT.search(job):
-        todo.insert(0, (where, job, c))
-        return "Teun: \"ok. list is " + ", ".join(j[0] for j in todo) + ", in that order\""
-    later = [i for i, j in enumerate(todo) if re.search(rf"\bbefore\s+(the\s+)?{re.escape(j[0].lower())}\b", job.lower())]
-    if later or todo and re.search(r"\bfirst (of|job|thing|on)\b|\b(do|goes?|go) (this |it )?first\b", job.lower()):
-        todo.insert(min(later, default=0), (where, job, c))
+    to = _place(job, where, todo)
+    if to is not None and to < len(todo):
+        todo.insert(to, (where, job, c))
         return "Teun: \"ok. list is " + ", ".join(j[0] for j in todo) + ", in that order\""
     todo.append((where, job, c))
     if w.s.get("teun_busy"):
@@ -1566,6 +1661,12 @@ def _teun_there(w, where, job, c):
     k = small.BY_FLAT.get(where)
     if k and small.state(w, k) in ("bad", "held", "late", "fine") and w.s.get("small.sent." + k):
         w.s["teun_did:" + where] = small.SMALL[k]["nothing"] if small.state(w, k) == "fine" else small.CAUSE.get(k, "it was what they said")
+    if where == "4B" and small.state(w, "4b") in ("fine", "tidied") and w.s.get("small.sent.4b") and has(job, "strip", "draught", "draughty", "draft"):
+        return _report(w, "teun", "strip", [P("what", "4B, strip in all round. one of them ate a bit. towels back in the bathroom", vital=True)], w.fact("small.4b", "Teun puts a draught strip round the twins' window.", c, "relief"), "small.4b")
+    if where == "3C" and _chain(w, "Teun", job, c):
+        _report(w, "teun", "chain", [P("what", "3C, chain on, new lock, hole to look through. gave her all the keys. she tried it nine times", vital=True)], w.why["chain"], "courier")
+        if not has(job, "ceiling", "fan", "leak", "mould", "damp"):
+            return
     if there := small.job(w, "Teun", where, c):
         _report(w, "teun", "small", [P("what", there[0], vital=True)], there[1], "small." + small.BY_FLAT[where])
         return there[2]
@@ -1641,7 +1742,8 @@ def _teun_there(w, where, job, c):
         if w.s.get("teun_did:" + where):
             return _report(w, "teun", "again", [P("what", f"{where} again? did that one. looked anyway, its fine", vital=True)], w.fact("ordinary", f"Teun goes back to {where}, where everything is in order.", c), "ordinary")
         w.missed("job", "teun", f"{where}: {job}", "nothing obvious")
-        _report(w, "teun", "nothing", [P("what", f"had a look at {where}, nothing obvious. what was it for?", vital=True)], w.fact("ordinary", f"Teun goes to {where} and finds nothing to repair.", c), "ordinary")
+        power = where != "4C" and has(job, "power", "socket", "machine", "circuit", "battery")
+        _report(w, "teun", "nothing", [P("what", f"{where}, tested the socket and the fuse. both good. a line of its own or a battery is a job for the grid people, i cant do that" if power else f"been to {where} with your note. didnt find anything i can mend" if len(job.split()) > 12 else f"had a look at {where}, nothing obvious. what was it for?", vital=True)], w.fact("ordinary", f"Teun goes to {where} and finds nothing to repair.", c), "ordinary")
 
 
 def _paints(w, who, job, c):
@@ -1906,8 +2008,17 @@ def send_pest(w, where, job, c):
     return "Verdant: \"Tomorrow at ten. 180.\""
 
 
+def _chain(w, who, job, c):
+    """A chain, a spy hole or a lock for 3C. It does not keep him away. It means that she sees who it is."""
+    if w.s.get("chain") or not re.search(r"(?i)\b(door ?chain|chain|spy ?hole|peep ?hole|bolt|cylinder|(new|change the|another|better) locks?)\b", job):
+        return False
+    w.set("chain", True, w.fact("courier", f"{who} puts a chain, a spy hole and a new lock on the door of 3C. Halima has all the keys.", c, "relief"))
+    return True
+
+
 def send_marsh(w, where, job, c):
     """The way out when Teun cannot be everywhere: dear, good, and one job a day."""
+    where = _stairs(w, where, job)
     said, kept = _rebook(w, "marsh", where, job, c)
     if said:
         return said
@@ -1928,6 +2039,8 @@ def send_marsh(w, where, job, c):
         elif where == "4C":
             if _zhou_opens(w, "marsh", c):
                 _seal(w, "marsh", c)
+        elif where == "3C" and _chain(w, "Marsh & Daughter", job, c):
+            _report(w, "marsh", "chain", [P("what", "3C, love: chain, spy hole, new lock. All the keys are in her hand and none in ours. My daughter showed her how to look first and open after.", vital=True)], w.why["chain"], "courier")
         elif where == "3C" and damp.wet(w):
             down = _shores(w, "Marsh & Daughter", job, c)
             line, clue = damp.at_flat(w, "marsh", job, c)
@@ -1938,6 +2051,10 @@ def send_marsh(w, where, job, c):
             _report(w, "marsh", "3c", [P("what", "3C, love: that ceiling's wet, and it comes from the shower upstairs. No use plastering till that's mended. " + (f"We {down}." if down else "Keep her out from under it."), vital=True, clue="leak.above")], w.fact("leak", "Marsh & Daughter look at the ceiling of 3C, and then up.", [c, w.why["leak"]]), "leak")
         elif where == "3C" and _paints(w, "Marsh & Daughter", job, c):
             _report(w, "marsh", "3c", [P("what", "3C ceiling, plastered and painted. She made us rice. My daughter wants the recipe.", vital=True)], w.why["ceiling"], "leak")
+        elif where == "boiler room" and not frozen(w) and has(job, "door", "latch", "shut", "close", "hole", "lock") and not w.s.get("door_mended"):
+            f = w.fact("cat", "Marsh & Daughter hang the boiler room door straight. It shuts without being slammed.", c, "relief")
+            w.set("door_mended", True, f)
+            _report(w, "marsh", "door", [P("what", "Boiler room door, love: two new hinges. It shuts if you breathe on it. Tell your caretaker he can stop slamming.", vital=True)], f, "cat")
         elif there_ := small.job(w, "Marsh & Daughter", where, c):
             _report(w, "marsh", "small", [P("what", there_[0], vital=True)], there_[1], "small." + small.BY_FLAT[where])
         else:
@@ -1975,6 +2092,8 @@ def nothing_seen(w, where):
         return {None: "You ring. Nobody comes to the door.", "mended": f"Whatever was wrong here has been put right. {name} shows you, twice.", "tidied": f"It wasn't much, and now it isn't anything. {name} shows you, twice.", "held": f"{name} is doing exactly as you said. The thing itself is still broken.",
                 "late": "You can see where it happened."}.get(st, "You ring. Nobody comes to the door.")
     if where == "the office":
+        if w.now >= T("Fri 15:30") and any(m.key == "director.3" for m in w.messages):
+            return "Henrietta has the room behind the glass. The inspector's sheet is in front of her, and she has underlined things. She asks what you would have done with two hundred more, on Monday. She writes the answer down. Then she says that will be all, and that it is cold in here."
         return "You are sitting in it. A desk, a kettle, a box by the door with a keypad, and a sign: OPEN UNTIL 17:00."
     if where in ("office systems", "accounts"):
         return "A desk, a screen, and somebody on the phone to somebody else."
