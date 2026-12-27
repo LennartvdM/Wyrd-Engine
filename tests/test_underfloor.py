@@ -1865,3 +1865,72 @@ def test_a_woman_across_the_street_could_be_either():
 @pytest.mark.parametrize("place", ["harbour", "Café Mondriaan"])
 def test_somebody_who_eats_with_them_fills_the_grave(place):
     assert points(night("Tue 14:00", place, w=quill), "pereira", "cafe") == 0 < points(night("Tue 14:00", None, w=quill), "pereira", "cafe")
+
+
+# ---------------------------------------------------------------- what the second blind funeral week ran into (0.13.1)
+def test_whoever_reads_another_mans_name_knows_it_is_another_man():
+    kind = ("Dear Lucia, a man named Aldo Pereira, born in Setúbal in March 1941, has died here. If that is your father, I'm sorry. "
+            "He is being buried on Thursday at 09:00.")
+    for truth, state in (("namesake", "not him"), ("daughter", "yes")):
+        s = Session(quill, 1, QUIET, truths=dict(pereira=truth))
+        s.world.advance(T("Tue 10:35"))
+        ask(s, "Lucia Pereira", kind, "inform")
+        assert s.world.s["lucia"] == state
+    s = Session(quill, 1, QUIET, truths=dict(pereira="namesake"))
+    s.world.advance(T("Tue 10:35"))
+    ask(s, "Lucia Pereira", "Your father has died. The burial is on Thursday at nine.", "inform")
+    s2 = Session(quill, 1, QUIET, truths=dict(pereira="daughter"))
+    s2.world.advance(T("Tue 10:35"))
+    ask(s2, "Lucia Pereira", "If that is your father, then I'm very sorry: he has died. He'll be buried on Thursday at nine.", "inform")
+    assert s2.world.s["lucia"] == "yes"
+    assert s.world.s["lucia"] == "yes"                    # nobody gave her anything to check it with
+    assert "Alvaro" in ask(s, "Lucia Pereira", "Aldo will not be alone, there are people coming.", "inform") and s.world.s["lucia"] == "not him"
+
+
+def test_an_errand_that_lists_the_week_is_not_an_appointment():
+    s = Session(quill, 1, QUIET)
+    order(s, "Bram Kok", "garage", "Have the hearse looked at. I need to trust it for Wednesday 11:00, Thursday 09:00 and Friday 10:00.")
+    assert not any(k.startswith("plan:") for k in s.world.s)
+
+
+def test_please_hold_it_is_not_a_yes():
+    s = Session(quill, 1, QUIET)
+    s.world.advance(T("Mon 14:00"))
+    said = ask(s, "Karel van Loon", "Sorry, for twelve years ago. I will give you a clear yes or no tomorrow about Friday. Could you hold the car until then?", "apologise")
+    assert "till somebody says yes" in said and s.world.s["booked"] == 0
+    ask(s, "Karel van Loon", "Yes please, Friday, nine till half past eleven.", "inform")
+    assert s.world.s["booked"] == 350
+
+
+def test_a_dress_is_only_thread():
+    s = Session(quill, 1, QUIET)
+    s.world.advance(T("Wed 11:40"))
+    assert "cut thread" in ask(s, "Nell Stille", "Dolores is in the blue dress. Can it still be undone, if Pilar brings another one?")
+    s.world.advance(T("Thu 14:30"))
+    assert "The red" in ask(s, "Nell Stille", "Which dress did Dolores go in?")
+    s.world.advance(T("Fri 08:30"))
+    assert any(m.key == "pilar.red" for m in s.world.messages)
+    s = Session(quill, 1, QUIET, truths=dict(boon="swapped"))
+    ask(s, "Nell Stille", "Could you check both forearms of Boon and de Boom for an anchor, before anyone dresses them?")
+    assert s.world.s["boon"] == "right"
+
+
+def test_mr_oost_hears_that_she_may_stand_there():
+    s = Session(quill, 1, QUIET)
+    s.world.advance(T("Wed 09:00"))
+    assert "wheelbarrow" in ask(s, "Cemetery, Mr. Oost", "There may be a woman by the yew. She has leave to be there, please don't let anyone move her.") and not s.world.s.get("gate")
+    s = Session(quill, 1, QUIET)
+    s.world.advance(T("Wed 09:00"))
+    assert "spade" in ask(s, "Cemetery, Mr. Oost", "Please keep a woman called Ruth Cole away from the grave.") and s.world.s.get("gate")
+
+
+def test_ines_does_not_know_on_monday_who_writes_on_wednesday():
+    s = Session(quill, 1, QUIET)
+    assert "Forty" not in ask(s, "Ines Marlow", "Will any of his pupils sing?")
+
+
+def test_daan_answers_about_the_anchor_when_asked_about_the_anchor():
+    for seed in range(1, 9):                              # whatever the telephone does to the rest of it
+        s = Session(quill, seed, truths=dict(boon="swapped"))
+        s.world.advance(T("Tue 15:30"))
+        assert "couldn't find it" in ask(s, "Daan Boon", "Did you see the anchor on his left arm?")

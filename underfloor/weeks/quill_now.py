@@ -79,7 +79,7 @@ NOW = [
     N("carriage", "Tue 16:00", "Thu 13:00", "The greys have been plaited, and one of them has eaten another one's plait. Thursday, two o'clock.", s_("horses", "on")),
     N("carriage", "Tue 09:00", "Fri 17:00", "No bill, my dear, it was only pencil. The greys are in the top field, being nobody's business.", s_("horses", "off")),
     N("carriage", "Thu 16:00", "Fri 17:00", "The priest wants money for a hedge.", s_("horses", "on")),
-    N("mutual", "Mon 09:00", "Fri 17:00", "We do say we're sorry, on page four."),
+    N("mutual", "Mon 09:00", "Fri 17:00", "There's a new system. It asks me how I feel after every call. I press four."),
     # Dunne
     N("kieran", "Mon 08:30", "Tue 13:00", "I went for a walk. I walked to the school, which was stupid. The bell went and I stood up straight."),
     N("kieran", "Tue 15:00", "Thu 12:00", "I bought a tie. It's the same as his. I took it back. Now I haven't got a tie."),
@@ -136,6 +136,17 @@ AGAIN = {
 
 # What somebody does or agrees to can come up twice. The second time it is said differently, and means the same.
 TWICE = {
+    "There's a night train. I have looked at it three times.": "I've got a ticket. It's in the fruit bowl. A ticket isn't the same as going.",
+    "I've got a ticket. It's in the fruit bowl. A ticket isn't the same as going.": "I've packed the small bag. I'll see how far I get.",
+    "Thank you. I shall stand at the back. I have had some practice.": "On the left, by the yew. I have never been given a place before. I shall be early.",
+    "Oh. ...Oh, no. We've been putting his coffee down. Thursday, nine. We'll close for an hour. We never close.": "Thursday at nine. There's a card on the door already: 'Closed for one hour. For Aldo.'",
+    "Oh. ...Oh, no. We've been putting his coffee down. When is it? Some of us would come.": "But when is it? We'd like to come. We'd close, for that.",
+    "There's nothing to read. That's sort of the point. He never raised his voice at school, you know.": "No. Nothing written down. I'd only like it not to be a lie, that's all I've got.",
+    "The tenor has a cold. We still mean well.": "We've practised in a car park. Somebody gave us two euros.",
+    "Still yes! Still no! Drives: yes! Mended: no! I start her every morning, she's fine once she's angry!": "She started! First go! Well, third! That's a YES!",
+    "It's sewn up the back. It's thread. I can cut thread. The red one has to be here by tonight, and nobody tells the aunts.": "The red. The blue one's folded up by her feet. So everybody's right.",
+    "By the yew. Then I've not seen her. I'll find something to do with the wheelbarrow till she's done.": "You said. She can stand there till Christmas, for me.",
+    "Forty of them? Then we put them at the back and let them surprise us.": "The class of 98. They've written to you, haven't they? At the back, all forty, one song, before the sister.",
     "Out, my dear. I've rubbed it out, you can see where it was.": "No horses, no coach, no bill. Shall I sing it?",
     "You again, not him. It isn't the money, I've told you. It's one word, and it's about singing. Ask him.": "The word is 'sorry'. There, now I've had to say it myself. It doesn't count when I say it.",
     "WALKING. Everybody's got flat shoes except me.": "Two o'clock, from the house, on FOOT. I've got plasters in my bag. I've got plasters for EVERYBODY.",

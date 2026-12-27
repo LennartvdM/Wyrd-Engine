@@ -70,7 +70,7 @@ ROOMS = {
         ines=by("ruth", "companion", (2, "Ines asks Margriet about the happiest years. Margriet tells her, all of it, and is too late for the rest."), "Ines asks what Johan was like at breakfast. Margriet is still telling her when they get to the gate."),
         nell="Nell buttons the coat, one button up from where it was. Then they go.", bram="driving"),
     "blue": dict(still="They're taking it out of the BAG. Is somebody coming or NOT?",
-        after=("The RED one. She's wearing the RED.", "They WON. Eleven to one. She's in the BLUE, it's sewn up the back, it's done. Don't talk to me about the blue."),
+        after=("The RED one. She's wearing the RED.", lambda w: "Nell's got the RED one. She's cut the blue off her, she just CUT it. Don't tell my aunts." if w.s.get("red_after_all") else "They WON. Eleven to one. She's in the BLUE, it's sewn up the back, it's done. Don't talk to me about the blue."),
         who="pilar", place="Castellan house", at="Wed 09:50", until="Wed 10:45", channel="voicemail",
         letter="They want her in the BLUE. She was SEASICK in the blue. There's eleven of them and they've got it out of the wardrobe. Can somebody COME?",
         nobody=(2, "Dolores Castellan will wear the blue. Pilar shuts herself in the bathroom with the red one."),
@@ -130,7 +130,8 @@ GONE = {"quill": "I cannot be dignified in two places at once.", "nell": "I'm st
 GOES = {"quill": "Me? In person? ...Where is my other shoe.", "nell": "Fine. Give me my coat.", "bram": "On my way! Do I bring the hearse?", "ines": "Of course. I'll bring a notebook."}
 GOES_AGAIN = {"quill": "Again? ...Yes. I know where the shoe is, now.", "nell": "Coat.", "bram": "On it! No hearse! I remembered!", "ines": "On my way. I'll leave the notebook here."}
 ON_THE_ROAD = [("bram", "Wed 09:30", "Wed 12:30"), ("bram", "Wed 14:00", "Wed 16:00"), ("bram", "Thu 08:00", "Thu 10:00"), ("bram", "Thu 13:00", "Thu 15:20"), ("ines", "Fri 09:00", "Fri 11:30")]
-TOO_LATE = {"quill": "I have been. There is nobody there any more.", "nell": "They've gone. You're late.", "bram": "Went! Nobody there! Too late!", "ines": "I went straight away, but they had already gone."}
+TOO_LATE = {"quill": "I telephoned first. There is nobody there any more.", "nell": "They've gone. You're late.", "bram": "Just rang them! Nobody there! Too late!", "ines": "I've just rung them to say that I was coming. It's over, they said. They were very polite."}
+THERE_ALREADY = {"quill": "{0} is on the way there already. I can hear the stairs.", "nell": "{0}'s gone already. I'm not going as well.", "bram": "{0}'s on it! Just saw the coat go!", "ines": "{0} has just left for there. Two of us would be a delegation."}
 BUSY = {"bram": "Driving! Somebody in the back! Not a good moment!", "ines": "I'm on at ten, I can't leave here."}
 
 
@@ -184,6 +185,8 @@ def _sent_and_done(w, where, longer):
 
 def trace(w, where):
     """The desk comes to a place where a colleague has been, and can see that they were in time."""
+    if where == "station" and (went := _sent_and_done(w, where, 240)):
+        return f"The bench by the clock is empty. The man at the counter says that a woman with one bag has gone up the road, towards the cemetery, with {w._name(w.s['went:' + went[0]])}."
     done = [rid for rid in _sent_and_done(w, where, 240) if where in ("chapel", "garage", "cold room", "front door")]
     return " ".join(f"On the pad by the door, in {w._name(w.s['went:' + rid]).split()[0]}'s writing: '{w.s['at:' + rid]}, {ROOMS[rid]['about']}. In time.'" for rid in done) if done else None
 
@@ -209,12 +212,17 @@ DAY_NAMES = {"Tue": "tuesday", "Wed": "wednesday", "Thu": "thursday", "Fri": "fr
 PLANNED = {"quill": "I shall write it on my cuff.", "nell": "If I'm not needed downstairs.", "bram": "In the diary! I've got a diary now!", "ines": "I'll be there. I've put a paper clip on it."}
 
 
+def _day_ahead(text):
+    """An errand that lists the whole week is not an appointment."""
+    return sum(has(text, day) for day in ("monday", "tuesday", "wednesday", "thursday", "friday")) < 2
+
+
 def _ahead(w, pid, where, text):
     """Somebody is told a day ahead to be somewhere. If they turn out to be needed there, they go of their own accord."""
     for rid, r in ROOMS.items():
         day = r["at"][:3]
         if where in (r["place"], *r.get("also", ())) and w.now < T(r["at"]) and not w.s.get("room:" + rid):
-            if has(text, DAY_NAMES[day]) or has(text, "tomorrow") and show(w.now + 1440)[:3] == day or has(text, "today", "this afternoon", "at two", "14:00") and show(w.now)[:3] == day:
+            if has(text, DAY_NAMES[day]) and _day_ahead(text) or has(text, "tomorrow") and show(w.now + 1440)[:3] == day or has(text, "today", "this afternoon", "at two", "14:00") and show(w.now)[:3] == day:
                 return rid
     return None
 
@@ -227,6 +235,8 @@ def sent(w, pid, where, c, text=""):
     if not rooms and (ahead := _ahead(w, pid, where, text)):
         w.set("plan:" + ahead, pid, w.fact("rooms", f"{w._name(pid)} will be at {where} on {show(T(ROOMS[ahead]['at']))[:3]}.", c))
         return PLANNED[pid]
+    if not rooms and (busy := next((w.s["went:" + rid] for rid, r in ROOMS.items() if w.s.get("room:" + rid) == "somebody is on the way" and where in _places(r)), None)):
+        return THERE_ALREADY[pid].format(w._name(busy).split()[0]) if busy != pid else GOES_AGAIN[pid]
     if not rooms:
         late = [rid for rid, r in ROOMS.items() if w.s.get("room:" + rid) == "missed" and r["place"] == where and w.now < T(r["until"]) + 90]
         return TOO_LATE[pid] if late else None
@@ -244,6 +254,7 @@ def sent(w, pid, where, c, text=""):
     for rid in rooms:
         w.set("room:" + rid, "somebody is on the way", f)
         w.set("went:" + rid, pid, f)
+        w.s["door:" + rid] = where
         w.at(w.now + 30, _happens, w, rid, ROOMS[rid][pid], f, "somebody was there")
         w.at(w.now + LASTS, _back, w, pid, rid, f)
     return (GOES_AGAIN if been else GOES)[pid]
@@ -270,7 +281,7 @@ def _back(w, pid, rid, f):
     w.s["back:" + pid] = n + 1
     lines = BACK_AGAIN[pid][wrong]
     said = lines[(n - 1) % len(lines)] if n else re.sub(r"^(Back[.!]|Done\.) ?", "", BACK[pid][wrong])
-    place = ROOMS[rid]["place"]
+    place = w.s.get("door:" + rid) or ROOMS[rid]["place"]
     where = IN_TIME[pid].format(place=place)
     w.say(f"back.{rid}", pid, "text", [P("what", (where if place != "Castellan house" else where.replace("the ", "", 1)) + said, vital=True)], [w.why["room:" + x] for x in ROOMS if w.s.get("went:" + x) and w.why["went:" + x] == f], "rooms")
 
@@ -288,7 +299,12 @@ def pressing(w, pid, text=""):
             said = r["after"][how != "somebody was there"]
             return said(w) if callable(said) else said
     went = [rid for rid, r in ROOMS.items() if w.s.get("went:" + rid) == pid and w.s["room:" + rid] in ("somebody was there", "went wrong")]
+    if "station" in went and not w.s.get("told:station") and has(text, "lucia", "station", "train", "she"):
+        w.s["told:station"] = True
+        return {"quill": "She took my arm as far as the gate. I left her with four gentlemen and a chessboard.", "nell": "I walked her to the gate. She went in.", "ines": "I didn't ask her a thing. I took her to the gate, and she went in on her own."}[pid]
+    went = [rid for rid in went if w.now < T(ROOMS[rid]["until"]) + 600 and not w.s.get("told:" + rid)]
     if went and has(text, "how did", "how was", "what happened", "did you", "did she", "did he", "were they", "was she", "was he", "how is"):
+        w.s["told:" + went[-1]] = True
         return TOLD[pid][w.s["room:" + went[-1]] == "went wrong"]
 
 
