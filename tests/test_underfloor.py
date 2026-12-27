@@ -3224,3 +3224,40 @@ def test_an_alarm_after_the_answer_is_not_the_same_as_an_alarm_before_it():
     assert not alarm(["Thu 08:50"])
     (key, detail), = alarm(["Thu 08:50", "Fri 09:10"])
     assert key == "insisted" and "said so Thu" in detail
+
+
+@pytest.mark.parametrize("who, question, answer", [
+    ("Lotte Vermeer", "Is it because the old one is worn, or has somebody got a key you'd rather they didn't have?", "He still has a key"),
+    ("Iris van Rooij", "Can each of you open it alone, quickly, if you had to leave in a hurry?", "hasn't opened since Sunday"),
+    ("Bea Lindgren", "Does it buzz or go out altogether, so that somebody could miss a step?", "gone out altogether"),
+    ("Astrid Bos", "Does it only drip at the spout, or is it wet underneath too?", "The socket back there"),
+])
+def test_who_names_the_danger_is_never_brushed_off(who, question, answer):
+    tried = 0
+    for seed in range(1, 60):
+        w = Session(week, seed).world
+        pid = next(p for p, x in week.PEOPLE.items() if x["name"] == who)
+        k = small_letters.BY_PID[pid]
+        w.advance(T("Wed 10:30"))
+        if small_letters.state(w, k) != "bad" or not w.s.get("small.sent." + k):
+            continue
+        tried += 1
+        parts = week.hear(w, pid, "ask", question, w.fact("desk", "asks", kind="choice"))
+        assert all(p.vague is None for p in parts) and answer in " ".join(p.true for p in parts), (seed, parts)
+    assert tried
+
+
+def test_the_report_says_who_would_have_known():
+    from underfloor.report import ELSE, NEVER, told, unasked
+    s = Session(week, 75)
+    w = s.world
+    w.advance(T("Wed 09:30"))
+    s.act("desk", "write", {"to": "Femi Adeyemi", "stance": "reassure", "text": "Thank you for writing. We have put your shower on the list."})
+    w.advance(END)
+    by = {(h["situation"], h["who"]): unasked(w, h) for h in w.harms}
+    assert by["small.2b", "femi"]["how"] == ELSE and "buzz off the tap" in by["small.2b", "femi"]["clue"].text
+    assert by["small.4a", "lindgren"]["how"] == NEVER
+    assert all(not (told(w, h) and unasked(w, h)) for h in w.harms)
+    h = next(h for h in w.harms if h["situation"].startswith("stray."))
+    assert unasked(w, h)["since"] == min(m.t for m in w.messages if m.situation == h["situation"])             # not since the first letter that person ever wrote
+    assert by["frost", "zhou"] is None or by["frost", "zhou"]["clue"].source == "person:zhou"

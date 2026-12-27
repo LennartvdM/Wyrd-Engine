@@ -129,10 +129,12 @@ TIDY = {
     "2b": ("Six whole minutes now! We've retired the rota. Jonah's framing it.", "2B, new thermostat. They had a rota, bless them."),
 }
 # asked about exactly this, nobody says "it's just being weird"
-POINTED = {"1b": ("burn", "scorch", "stain", "ticking", "is it warm", "is it hot", "smoke"), "4d": ("socket", "electric", "down the wall", "behind the"), "2d": ("can you get out", "get out of", "breath", "cough", "opens at all", "open at all"),
-           "4b": ("can the children", "can they open", "can he open", "can she open", "open it", "catch", "how high", "climb"), "4a": ("gone out", "pitch dark", "completely dark", "see the steps", "who uses the stairs", "children on the stairs"),
-           "3d": ("gas", "headache", "dizzy", "sick", "windows shut", "ventilat"), "2b": ("tingl", "shock", "electric", "buzz", "prickl", "bite"), "5q": ("who has a key", "somebody have a key", "someone have a key", "somebody else have", "someone else have", "are you safe", "feel safe", "afraid", "your ex", "has a key"),
+POINTED = {"1b": ("burn", "scorch", "stain", "ticking", "is it warm", "is it hot", "smoke"), "4d": ("socket", "electric", "down the wall", "behind the", "underneath", "wet under"), "2d": ("can you get out", "get out of", "breath", "cough", "opens at all", "open at all", "from the inside", "in a hurry", "open easily", "go easily", "shut it again", "each of you open", "you open it", "all the way"),
+           "4b": ("can the children", "can they open", "can he open", "can she open", "open it", "catch", "how high", "climb"), "4a": ("gone out", "pitch dark", "completely dark", "see the steps", "who uses the stairs", "children on the stairs", "go out altogether", "out completely", "dark enough", "too dark", "miss a step", "trip", "could fall", "somebody fall", "someone fall"),
+           "3d": ("gas", "headache", "dizzy", "sick", "windows shut", "ventilat"), "2b": ("tingl", "shock", "electric", "buzz", "prickl", "bite"), "5q": ("who has a key", "somebody have a key", "someone have a key", "somebody else have", "someone else have", "are you safe", "feel safe", "afraid", "your ex", "has a key", "got a key", "have a key", "still have the key", "rather they didn"),
            "4q": ("are you alone", "on your own", "who was it for", "your wife", "whose chair")}
+# asked for a list of the usual things, they say that it is none of those: still vague, but it says where not to look
+NOT_THAT = {"2b": (("too hot", "too cold", "hot or cold", "pressure", "drain", "leak"), "Nah, none of that! It's weird-weird, you know?")}
 CAUSE = {"1b": "loose wire in the box, it got hot and took the breaker with it. just that flat, i had a look next door", "4d": "tap was leaking down the back onto a socket, and the earth was off as well. just that flat, ive tested either side",
          "2d": "frame had dropped, the door was sitting on the floor", "4b": "catch had rusted through", "4a": "fitting was burnt out, a bulb wouldnt have done it", "3d": "fan motor was dead and he had the gas on for warmth. nowhere for it to go",
          "2b": "the element had split so the water was live. just theirs", "5q": "nothing wrong with the lock. its who had the key"}
@@ -306,4 +308,5 @@ def talk(w, pid, stance, text, c):
         return line(e["stop_says"])
     if stance == "ask" or "?" in text:
         plain = not e["vague"] or has(text, *POINTED.get(k, ()))
-        return [P("answer", e[st], None if plain else e["vague"], clue=f"small.{k}.{st}", vital=plain)]
+        vague = NOT_THAT[k][1] if k in NOT_THAT and has(text, *NOT_THAT[k][0]) else e["vague"]
+        return [P("answer", e[st], None if plain else vague, clue=f"small.{k}.{st}", vital=plain)]

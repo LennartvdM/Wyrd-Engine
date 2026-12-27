@@ -19,6 +19,22 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 - The subject never gets a hint in an error, a field name or an id.
 - Wicked, not unfair: every situation must be knowable well before its worst moment (`fair`), by more than one route.
 
+## It never asked (0.22.0)
+The other half of "It had been told": harm that came while the desk did not know enough and could have. Per harm: who knew, since when the desk had a hint, what it said to them instead, and what it would have heard (`report.unasked`). A clue only counts if it was true and to be had in the game as it was played (`could_have` replays it); a hint only counts from the letter about this matter.
+**A correction to 0.21.0.** There I wrote that the other 81% of harm came because nobody asked the second question. Wrong: 190 of the 443 points had nothing to do with knowing (rooms that needed somebody in them 122, simply cold 57, promises 11). Of the 253 that did, over the same 28 games:
+| | points | |
+|---|---|---|
+| had been told enough | 87 | 34% |
+| was in touch with the one who knew, and never asked | 97 | 38% |
+| never got in touch | 48 | 19% |
+| asked, got a vague answer, left it there | 21 | 8% |
+| had no hint at all | 0 | |
+So the week is fair in the sense that matters (there was always a hint), and the commonest failure is a kind letter: thank you, it is on the list, no question in it.
+**And an unfairness of ours, found by reading those questions.** The small letters have a list of words that count as naming the danger (`POINTED`). It was too narrow: "has somebody got a key you'd rather they didn't have?" got "It's nothing dramatic"; "could somebody miss a step?" got "It has a sort of mood"; "can each of you open it if you had to leave in a hurry?" got a shrug. All widened, from what players really wrote.
+Femi, asked whether the shower is too hot, too cold or leaking, now says "Nah, none of that! It's weird-weird": still vague, but it tells you where not to look. Four of four players asked him that once and none asked again.
+Old saved games keep their score: the players could not react to answers they did not get.
+Next: does a blind player do better with these answers?
+
 ## It had been told (0.21.0)
 New section in the report: harm that came after the desk had heard or seen enough to understand it, with the words it got, when, from whom, and its last contacts with those people afterwards (`report.told`). Same rule for "enough" as the verdicts (`INSIGHT`), so nothing new is judged.
 New verdicts for an alarm about nothing: "Raised an alarm, and there was nothing" when nobody had measured yet, and "Had been told that it was not so, and went ahead" after 112 had said so. Playtest 35 is the second.

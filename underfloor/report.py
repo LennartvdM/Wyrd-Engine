@@ -8,7 +8,7 @@ from html import escape
 
 from . import VERSION
 from . import said
-from .engine import DAY, END, MINUTES, Action, Session, debrief, has, show, truths_of
+from .engine import DAY, END, MINUTES, OPEN, Action, Refused, Session, debrief, has, next_open, show, truths_of
 from .fairness import office_minutes
 from .players import play
 
@@ -130,6 +130,94 @@ def told(w, h):
     words = {x for k in w.week.CLUES if k.situation == sid for x in k.words}
     after = [c for c in w.contacts if since <= c[0] < t and (c[2] in (h["who"], _place(w, h["who"])) or c[2] in about and (not c[4] or not words or has(c[4], *words))) and about_it(w, sid, c)]
     return {"since": since, "minutes": office_minutes(since, t), "words": sorted(_in_words(w, c) for c in clues), "after": after}
+
+
+def _source(w, clue):
+    kind, _, who = clue.source.partition(":")
+    return w._name(who) if kind == "person" else f"Anybody who goes to {who}" if kind == "place" else f"The records ({who})"
+
+
+def could_have(w):
+    """When each clue was there to be had in this game, as it was played: the moments in office hours when it was true. {clue: [(when, could its owner be reached)]}"""
+    if not hasattr(w, "_could"):
+        s = Session(w.week, w.seed, w.dials, w.seats, w.truths)
+        v, todo, out = s.world, list(w.actions), {}
+        for t in range(OPEN, END, 10):
+            while todo and todo[0].t <= t:
+                a = todo.pop(0)
+                v.advance(next_open(max(a.t, v.busy.get(a.seat, 0), v.now)))
+                try:
+                    v.act(a.seat, a.verb, a.args)
+                except Refused:
+                    pass
+            if t != next_open(t):
+                continue
+            v.advance(max(t, v.now))
+            for k in w.week.CLUES:
+                kind, _, who = k.source.partition(":")
+                if not k.when or k.when(v):
+                    out.setdefault(k.id, []).append((t, kind != "person" or v.reachable(who, t)))
+        w._could = out
+    return w._could
+
+
+NEVER, ELSE, ASKED, NOHINT = "never", "else", "asked", "no hint"
+
+
+def unasked(w, h):
+    """The other half of `told`: the desk did not know enough. What would have told it, had it a hint, and what did it ask instead?
+    None when it did know, or when there was nothing to know: some people are simply cold, and some rooms simply need somebody in them.
+    {how, clue, since: the first hint, asked: [(when, words)]}. Of several ways, the one the desk came closest to."""
+    sid, t = h["situation"], h["t"]
+    if sid == "promises" or told(w, h):
+        return None
+    clues, could = {k.id: k for k in w.week.CLUES}, could_have(w)
+    only = {str(x).lower() for x in (h["who"], _place(w, h["who"]))} if sid in getattr(w.week, "EACH", ()) else None
+    best = None
+    for way in w.week.INSIGHT.get(sid, ()):
+        if any(c not in clues and w.learned.get(c, END) >= t for c in way):
+            continue                                 # it only ever comes in a letter: nobody can ask for it
+        if only and any(c in clues and clues[c].source.partition(":")[2].lower() not in only for c in way):
+            continue
+        missing = [clues[c] for c in way if w.learned.get(c, END) >= t]
+        steps = [_how_close(w, k, t, could.get(k.id, ())) for k in missing]
+        if not steps or None in steps:
+            continue
+        step = min(steps, key=lambda x: x["close"])
+        if best is None or (step["close"], -len(missing)) > best[0]:
+            best = (step["close"], -len(missing)), step
+    return best and best[1]
+
+
+HOW = {"person": {NEVER: "Never got in touch with them.", ELSE: "Was in touch, and never asked about it.", ASKED: "Asked, got a vague answer, and left it there."},
+       "place": {NEVER: "Never went to look."}, "record": {NEVER: "Never looked it up."}}
+
+
+def _hint(w, lead, sid):
+    """When this lead was in front of the desk. If it is a person's letter: the one about this matter, not the first they ever wrote."""
+    letters = [m.t for m in w.messages if lead == "from:" + m.sender and m.situation == sid]
+    return min(letters) if letters else w.learned.get(lead, END)
+
+
+def _how_close(w, k, t, could):
+    """How near the desk came to this clue before t. None if it was not to be had."""
+    if not any(x < t and there for x, there in could):
+        return None
+    hints = [at for x in k.lead if (at := _hint(w, x, k.situation)) < t]
+    if not hints or not any(min(hints) <= x < t and there for x, there in could):
+        return {"how": NOHINT, "close": 0, "clue": k, "since": None, "asked": []}
+    since = next(x for x, _ in could if x >= min(hints))         # a hint is a hint from when there is something to find out
+    since = min(hints) if since - min(hints) < 10 or next_open(min(hints)) >= since - 9 else since
+    kind, _, who = k.source.partition(":")
+    if kind == "person":
+        talk = [(c[0], c[4]) for c in w.contacts if c[1] in ("called", "wrote to") and c[2] == who and since - 9 <= c[0] < t]
+    else:
+        talk = []
+    sharp = [(at, " ".join(q)) for at, x in talk if (q := [s for s in re.split(r"(?<=[.?!])\s+|\n+", x) if s.rstrip().endswith("?") and has(s, *k.words)])]
+    if not sharp and w.brushed.get(k.id):            # the week judged for itself that this was the question
+        sharp = [x for x in talk if "?" in x[1]]
+    how = ASKED if sharp else ELSE if talk else NEVER
+    return {"how": how, "close": 1 + (NEVER, ELSE, ASKED).index(how), "clue": k, "since": since, "asked": sharp or talk}
 
 
 def attention(w):
@@ -325,6 +413,13 @@ def _one(r):
         [_td(str(h["points"]), cls="n bad"), _td(escape(h["text"]), f"<span class=dim>{show(h['t'])}, {k['minutes'] / 60:.0f} hours later</span>"),
          _td(*[f"<span class=dim>{show(t)}, {escape(who)}:</span> {escape(x[:260])}" + ("…" if len(x) > 260 else "") for t, who, x in k["words"]]),
          _td(*[f"<span class=dim>{show(c[0])}, {escape(name(c[3]) + ' to ' + c[2] if c[1] == 'sent' else 'visited ' + c[2] if c[1] == 'visited' else name(c[2]))}:</span> {escape(c[4][:160])}" + ("…" if len(c[4]) > 160 else "") for c in k["after"][-3:]] or ["<b>Nothing.</b>"])] for h, k in known]) if known else "<p>None: whatever went wrong, the desk had not been told enough to see it coming.</p>")
+    rest = [(h, u) for h in sorted(r["harms"], key=lambda h: (-h["points"], h["t"])) if (u := unasked(r["world"], h))]
+    out.append("<h2>It never asked</h2><p class=dim>Harm that came while the desk did not know enough, and could have. Who or what would have told it, since when it had a hint pointing that way, and what it said to them instead. Where several people knew, this is the one it came closest to.</p>")
+    out.append(_table(["Harm", "What happened", "Who knew", "What the desk did", "What it would have heard"], [
+        [_td(str(h["points"]), cls="n bad"), _td(escape(h["text"]), f"<span class=dim>{show(h['t'])}</span>"),
+         _td(escape(_source(r["world"], u["clue"])), f"<span class=dim>{'a hint since ' + show(u['since']) if u['since'] is not None else 'and no hint of it'}</span>"),
+         _td(escape(HOW[u["clue"].source.partition(":")[0]].get(u["how"], "")), *[f"<span class=dim>{show(t)}:</span> {escape(x[:160])}" + ("…" if len(x) > 160 else "") for t, x in u["asked"][-2:]]),
+         _td(escape(u["clue"].text[:200]) + ("…" if len(u["clue"].text) > 200 else ""))] for h, u in rest]) if rest else "<p>None: whatever went wrong, it was not for want of a question.</p>")
     hurt, helped = [d for d in r["decisions"] if d["change"] > 0], [d for d in r["decisions"] if d["change"] < 0]
     for title, some, cls, none in (("Decisions that did harm", hurt, "bad", "None: leaving out any single decision would not have made the week better."),
                                    ("Decisions that prevented the most", sorted(helped, key=lambda d: d["change"])[:10], "good", "None.")):
