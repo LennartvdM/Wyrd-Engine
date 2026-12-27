@@ -39,6 +39,16 @@ Also: "THIS FIRST" in a job puts it on top of Teun's list; a telephone number re
 The other six points were the agent's own, three of them FlowDesk, thrown away as spam.
 Lesson: somebody who refuses help needs a condition under which they accept it, and has to say what it is. Otherwise a kind player and a careless one get the same answer.
 
+## Playtests 31 and 32: the hardest funeral week, a strong and a light agent (0.18.2)
+Seed 84, all five truths the hard way (stalker, swapped, daughter, broke, harmed), both on 0.18.0. **Strong 10, light 27** (careful 0, first come first served 29, nobody 47). Third pair after 15/16 and 17/18, and again a gap of a factor two to three. Replayed on 0.18.2: 6 and 21, where every point left is their own.
+**First blind use of evenings in the funeral week, and both went wrong, for opposite reasons.**
+- Light: Tuesday evening at the Dunne house, out of fear for Kieran. It heard once more what Moira had already said on the telephone, and lost Wednesday morning: Margriet, the blue dress and Geertje all asked for somebody before 10:30. A fair price for a badly aimed evening.
+- Strong: Wednesday evening at the station, because Lucia had said "there's a night train". It came at five past eight the next morning, inside the lock-out that the evening had caused, and asking her when it came got the same line. The kindest plan of the week was punished by something nobody could know. Now she says when it arrives, and whoever waits for her finds out at the counter, stays, and is there.
+**A garbled voicemail that nobody could clear up.** "I'm down to speak on Friday. I'm not going to" arrived as "I'm down to *sleep*". The light desk feared for his life all week, rang him six times, and got "I'd rather leave it there". The mishearing is what this engine is for. That he could not correct it was a fault: asked whether he is safe, he now says SPEAK.
+**The florist did one thing per letter.** Both desks ordered MAMI in time, both got MAMA: one because the letter also had flowers for Mr. Pereira, the other because it said of a different ribbon "do not print". Ines did not know that "the sister's material" was the passage about the open door (4 points). A second ribbon can be made for Pilar to keep; it does not undo the first.
+Also: Eastfield answers about papers and about stopping a cremation, Mr. Oost says who is coming, Pilar talks about the ribbon when that is what was said.
+Lesson: distort what arrives, never the way to ask about it.
+
 ## What a call was about (0.18.1)
 The owner's report says per harm how it came to that. Until now every call to anybody connected with a matter counted, whatever it was about. So the FlowDesk disaster read "Asked, and never got to the bottom of it. In touch 9 times", for a player who had thrown the pitch away unread: the nine calls were to the director and to Pauline, about other things.
 A call now counts when its words touch the matter (`report.about_it`), or when that person has nothing else to do with. What is left over is said: "Spoke to Henrietta Blom (4), never about this." On the cold night everybody has their own verdict (`EACH`): a heater for Pauline is not help for Mei-Lin. A broken promise is called that.

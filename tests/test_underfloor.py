@@ -2914,3 +2914,74 @@ def test_a_broken_promise_is_called_one():
     w.advance(T("Tue 09:00"))
     h = next(h for h in w.harms if h["situation"] == "promises")
     assert report.verdict(w, h)[0] == "promised" and "for Mon 15:00" in report.verdict(w, h)[1]
+
+
+# ---------------------------------------------------------------- playtests 31 and 32: the funeral week, twice
+HARD = {"ruth": "stalker", "boon": "swapped", "pereira": "daughter", "castellan": "broke", "dunne": "harmed"}
+
+
+def funerals(at, **truths):
+    s = Session(quill, 84, truths={**HARD, **truths})
+    s.world.advance(T(at))
+    return s, s.world
+
+
+def quill_says(w, pid, stance, text):
+    return " ".join(p.true for p in w.week.hear(w, pid, stance, text, w.fact("desk", "x", kind="choice")) or [])
+
+
+@pytest.mark.parametrize("text", [
+    "Castellan, Thursday: the ribbon says MAMI, with an I, not Mama. Pereira, Thursday 09:00: could you make something small and good?",
+    "Please change the Castellan ribbon to read MAMI in capitals, as the daughter asked. The Dunne ribbon is on hold, please do not print it until I tell you.",
+])
+def test_two_orders_in_one_letter_to_the_florist(text):
+    s, w = funerals("Tue 11:50")
+    quill_says(w, "hollis", "ask", text)
+    assert w.s["ribbon"]
+
+
+def test_a_ribbon_that_must_wait_still_waits():
+    s, w = funerals("Tue 11:50")
+    quill_says(w, "hollis", "ask", "The Castellan ribbon may have to say Mami. Do not print it until I have asked her daughter.")
+    assert not w.s["ribbon"]
+
+
+def test_a_ribbon_that_comes_too_late_is_for_pilar():
+    s, w = funerals("Thu 16:00")
+    assert "For the girl" in quill_says(w, "hollis", "ask", "It said MAMA. Can you make a new one by hand, Goodbye Mami?")
+    w.advance(T("Fri 10:00"))
+    assert any(m.key == "pilar.mami" for m in w.messages)
+    assert "biscuit tin" in quill_says(w, "pilar", "apologise", "I'm sorry about the ribbon.")
+    assert any(h["situation"] == "ribbon" for h in w.harms)            # it does not undo the first one
+
+
+@pytest.mark.parametrize("told_her", [True, False])
+def test_whoever_waits_all_night_is_there_in_the_morning(told_her):
+    s, w = funerals("Wed 14:00")
+    if told_her:
+        quill_says(w, "lucia", "inform", "I am sorry, your father Aldo Pereira has died. He is buried on Thursday at nine.")
+        assert "five past eight" in quill_says(w, "lucia", "ask", "When does the night train get in?")
+    s.act("desk", "evening", {"where": "station"})
+    w.advance(T("Thu 10:30"))
+    assert (w.s.get("room:station") == "somebody was there") == told_her
+    assert ("flask before" in w.outcomes[-1]["text"]) == told_her
+    assert not any("09:12" in f.text for f in w.facts)
+
+
+def test_kieran_said_speak():
+    s, w = funerals("Tue 10:00")
+    assert "SPEAK" in quill_says(w, "kieran", "ask", "I only need to know: are you safe right now?")
+    assert "only ones" in quill_says(w, "kieran", "ask", "Are you still safe?")
+
+
+def test_the_sisters_material_is_the_open_door():
+    s, w = funerals("Tue 13:30")
+    quill_says(w, "ines", "refuse", "Ines, no, not like this. Please take out the line about Kieran speaking, and do not use the sister's material.")
+    assert w.s["line_out"] and w.s["name_out"]
+
+
+def test_eastfield_and_mr_oost_answer_the_question():
+    s, w = funerals("Tue 12:00")
+    said = quill_says(w, "crem", "ask", "Patrick Dunne, Friday 10:00. Please hold the slot until the medical papers are in. What do you need?")
+    assert "Two doctors" in said and "in writing" in said
+    assert "nobody's told me" in quill_says(w, "cemetery", "ask", "Is the Pereira burial ready? And is anyone from the council coming?")

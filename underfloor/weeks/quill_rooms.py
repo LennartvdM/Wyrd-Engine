@@ -146,6 +146,9 @@ def _opens(w, rid):
         return
     f = w.fact("rooms", f"Somebody has to be at {r['place']} before {show(T(r['until']))}, for {w._name(r['who'])}.", w.why.get("rooms", ()))
     w.set("room:" + rid, "open", f)
+    if rid == "station" and w.s.get("bench"):
+        said = _happens(w, rid, r["desk"], w.why["bench"], "somebody was there")
+        return w.outcomes.append({"t": w.now, "seat": w.s["bench"], "verb": "evening", "args": {"where": "station"}, "text": "Five past eight. She sees the flask before she sees you. " + said})
     w.say("room." + rid, r["who"], r["channel"], [P("what", r["letter"], vital=True)], f, "rooms", exact=True)
     w.at(T(r["until"]), _late, w, rid)
     if w.s.get("plan:" + rid):

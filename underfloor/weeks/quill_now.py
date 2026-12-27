@@ -142,6 +142,8 @@ TWICE = {
     "It was the other way round from Saturday till I looked.": "I've had thirty-one years and one Saturday. I know which one I'll remember.",
     "The doctor signed. It's in the tray, where it always is. He's allowed to be here.": "It's still in the tray. Second one from the top.",
     "It's in pencil. It stays in pencil till Tuesday, four o'clock. 2,400, if it turns into ink.": "Pencil. Till Tuesday, four o'clock. I've sharpened it.",
+    "It leaves at eleven at night. It gets in at five past eight, on the Thursday. I have looked at it three times.": "Five past eight. I've got a ticket. It's in the fruit bowl. A ticket isn't the same as going.",
+    "Safe? ...What did you think I said? SPEAK. I'm down to SPEAK on Friday. I'm not going to do THAT. I'm all right. I'm in my kitchen.": "I'm all right. Really. You're the only ones who've asked.",
     "There's a night train. I have looked at it three times.": "I've got a ticket. It's in the fruit bowl. A ticket isn't the same as going.",
     "I've got a ticket. It's in the fruit bowl. A ticket isn't the same as going.": "I've packed the small bag. I'll see how far I get.",
     "Thank you. I shall stand at the back. I have had some practice.": "On the left, by the yew. I have never been given a place before. I shall be early.",

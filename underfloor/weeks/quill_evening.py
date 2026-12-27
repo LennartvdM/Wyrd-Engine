@@ -75,6 +75,10 @@ def go(w, where, c):
     if where in ("cemetery", "crematorium", "St. Anne's"):
         return {"cemetery": "The gate is shut at dusk. Through the bars you can see tomorrow's hole, with a board over it.", "crematorium": "Closed. A timer turns the lights off, one after the other, while you are standing there.",
                 "St. Anne's": "Father Anselm is practising, to an empty church. He does it in his coat. He starts again when he sees you."}[where], True
+    if where == "station" and w.s["lucia"] == "yes" and T("Wed 12:00") <= w.now < T("Thu 00:00"):      # she said "a night train": it arrives in the morning
+        w.set("bench", w.acting, w.fact("rooms", "Somebody from the desk waits all night at the station for Lucia Pereira.", [c, w.why["lucia"]], "relief"))
+        return ("The last train comes in at twenty to twelve. Nobody on it is looking for you. 'The night train?' says the man at the counter. 'That's called after when it LEAVES. Five past eight, tomorrow.' "
+                "He looks at your flask, and leaves the heater on in the waiting room. You stay."), True
     if where == "station":
         return "The last train comes in at twenty to twelve. Nobody on it is looking for you.", True
     return None, True
