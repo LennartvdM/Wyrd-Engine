@@ -44,7 +44,8 @@ chain of special cases and worth copying. The state table of a week needs `budge
    The sales pitch and the umbrella have not been the dangerous one in a blind run yet.
 5. The debrief (0.5) measures one decision at a time. Two decisions that did the same work hide each other, and a wrong order of jobs shows up
    as harm done by whichever job was in front. Both are explained on the page or visible from it, not solved.
-6. The funeral week can be won: careful reaches 0 in every version. Scarcity there is knowledge, not hands. The first version was not hard enough: two blind desks scored 1 and 3, where nobody scored 32 and 21, because each secret had one tidy record. The paperwork now reads the same in every version (tested); the next blind runs say whether that was the reason.
+6. The funeral week can be won: careful reaches 0 in every version. Scarcity there is knowledge, not hands. The first version was not hard enough: two blind desks scored 1 and 3, where nobody scored 32 and 21, because each secret had one tidy record. Making the paperwork read the same in every version did not change that: the next two scored 3 (earned) and 0. A patient desk simply asks everybody,
+   and it has the hours to do so. **What is missing is scarcity, as in the housing week: too much that only the desk can do, in the same hour, and truths that arrive late.** That is the next thing to build.
 
 ## Playtests
 **1, a fresh agent, seed 5, desk only, about 80 actions.** Found every situation. Harm 2, and both points were the engine's mistake:
@@ -103,3 +104,9 @@ Both read Ruth, the policy, the photograph and the Dunnes straight from the file
 taken for a no because a later sentence said "you don't have to"; asking for a price cancelled the horses; Pilar forgot that she had agreed to walk; going to a
 funeral showed nothing; "Nell, H. Vos" answers came for any question with her name in it. Both said that first replies were good and second ones broke the spell.
 Lesson: judge an order sentence by sentence, never by the whole letter. The control room also broke on a situation without clues, which only a browser showed.
+
+**11 and 12, two fresh agents, the funeral week with honest paperwork, seeds 8 and 11, about 85 calls each.** Harm 5 and 0 (prompt 16 and 18, absent 28 and 25). Two of the 5
+were the engine's fault: a plain "this is not your father" was ignored because it was sent without the inform stance, and a widow who had told the desk everything counted as
+not told. The other 3 were earned: horses cancelled without the daughter's yes, and a promise of silence half broken. On the repaired engine all four blind weeks give 0 or 1.
+My guess after 9 and 10, that tidy records made it easy, was wrong. The check over 40 seeds that should have come first found the careful player giving up on seeds where nobody
+picked up, and the hearse news arriving the next morning on three seeds.

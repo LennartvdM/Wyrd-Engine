@@ -1006,3 +1006,45 @@ def test_whoever_goes_to_a_funeral_sees_it():
     assert "by the hedge" in ask_place(s, "crematorium")
     s = desk("Thu 08:30")
     assert "bury Aldo" in ask_place(s, "cemetery")
+
+
+def test_a_letter_that_only_states_a_thing_still_counts():
+    s = desk("Tue 11:50", pereira="namesake")
+    ask(s, "Lucia Pereira", "Then it is not him. The man here was born in Setúbal, not in Faro. This is not your father.")
+    assert hurt(s, "pereira") <= 2 and s.world.s["lucia"] == "not him"
+    s = desk("Tue 11:50", pereira="namesake")
+    ask(s, "Lucia Pereira", "I do not know whether he is your father. What was his first name?")
+    assert s.world.s["lucia"] == "no"
+
+
+def test_a_widow_who_told_you_herself_has_been_told():
+    s = desk("Mon 11:00", ruth="companion")
+    while "yew" not in ask(s, "Margriet Adler", "Johan wrote: about R.C., Margriet knows. What would you like us to do?"):
+        pass
+    ask(s, "Ruth Cole", "He is buried on Wednesday at 11:00, at the cemetery.", "inform")
+    assert hurt(s, "ruth") == 0
+
+
+def test_the_castellans_talk_to_each_other():
+    s = desk("Tue 14:00", castellan="broke")
+    ask(s, "Mateo Castellan", "The policy has lapsed and Pilar wants to borrow the money.", "inform")
+    assert "soup" in ask(s, "Pilar Castellan", "Mateo knows about the policy now. Is that all right?")
+    ask(s, "Ferdinand Carriages", "Please cancel the horses.", "inform")
+    assert "we walk" in ask(s, "Pilar Castellan", "I have let the booking for the four greys go. The horses are cancelled.", "inform")
+    assert not [h for h in s.world.harms if "waiting for four horses" in s.world.facts[int(h["fact"][1:]) - 1].text] and hurt(s, "castellan") == 1
+
+
+def test_nobody_answers_about_the_wrong_funeral():
+    s = desk("Wed 14:00")
+    assert "Forty" not in ask(s, "Ines Marlow", "Aldo Pereira, Thursday at nine: five minutes. He caulked the Trijntje in '98.", "inform")
+    assert "Adler and Boon" in ask(s, "Hollis Flowers", "You print Wednesday at four. Will the ribbons for Adler and Boon be in time?")
+    assert "cold church" not in ask(s, "Brass band Concordia", "Would you play for Dolores Castellan at St. Anne's, Thursday at two?") and not s.world.s.get("band_there")
+    assert "Tuesday" in ask(s, "Bram Kok", "Please have the hearse repaired, it makes a noise.")
+
+
+@pytest.mark.parametrize("seed", range(1, 25))
+def test_the_funerals_hold_on_other_seeds(seed):
+    """Three seeds hid a hearse that broke down too late to be told and a careful player who gave up."""
+    for truths in QUILL[seed % 8::8]:
+        assert all(r["fair"] for r in check(quill, seed, None, truths).values()), truths
+        assert sum(h["points"] for h in play("careful", quill, seed, None, truths).world.harms) == 0, truths
