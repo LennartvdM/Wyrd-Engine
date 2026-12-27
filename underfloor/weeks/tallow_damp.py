@@ -38,9 +38,29 @@ CLUES = [
     C("see.4c.edge", "leak", "place:4C", (), "Mei-Lin lets you in, half asleep. The edge of the shower is black. You press on the floor beside it: hard, and dry as a biscuit.", None, ("see.3c.damp",), when=lambda w: own(w) and w.s.get("zhou_told") and not w.s.get("sealed")),
     C("see.4c.new", "leak", "place:4C", (), "A clean white line of new sealant round the shower. The floor is dry, and Mei-Lin says that it always was.", None, ("see.3c.damp",), when=lambda w: own(w) and w.s.get("zhou_told") and w.s.get("sealed")),
 ]
+def dripping(w):
+    return w.s["leak"] == "seeping" and w.now >= T("Wed 19:00") and not w.s.get("ceiling")
+
+
+def bare(w):
+    return w.s["leak"] == "seeping" and w.s.get("ceiling") == "off"
+
+
+CLUES += [
+    C("see.3c.pan", "leak", "place:3C", (), "The stain is bigger, and round underneath, like a spoon. It drips into a pan, slowly. Directly above it is 4C's shower.", None, ("from:halima",), when=lambda w: dripping(w) and not own(w)),
+    C("see.3c.pan.damp", "leak", "place:3C", (), "The stain is bigger, and round underneath, like a spoon. It drips into a pan, slowly. Directly above it is 4C's shower. The walls are running as well. Small shirts on the line, the window shut, and tape over the grille of the fan.",
+      None, ("from:halima",), when=lambda w: dripping(w) and own(w)),
+    C("see.3c.bare", "leak", "place:3C", (), "Bare beams over the bath, and a bag of wet plaster by the door. Water comes along one of them, from under 4C's shower.", None, ("from:halima",), when=lambda w: bare(w) and not own(w)),
+    C("see.3c.bare.damp", "leak", "place:3C", (), "Bare beams over the bath, dry on top and wet underneath. A bag of plaster by the door. Small shirts on the line, the window shut, and tape over the grille of the fan.", None, ("from:halima",), when=lambda w: bare(w) and own(w)),
+]
+for _c in CLUES:
+    if _c.id in ("see.3c.damp", "see.3c.again"):
+        _c.when = lambda w, when=_c.when: when(w) and not dripping(w) and not bare(w)
 BY_SEAL = {"leak.stain", "see.3c", "leak.shower", "see.4c.in", "see.4c.after", "see.3c.down", "zhou.dry"}         # what is only so when it really is the shower
 TWIN = {"leak.stain": "leak.washing", "see.3c": "see.3c.damp", "leak.shower": "leak.edge"}
-INSIGHT = [("see.3c.damp",), ("see.3c.again",), ("leak.washing",), ("leak.fan",), ("leak.rosa",)]
+TAPE = "You can hear everybody through it. All of them, up and down, even what they have for supper. So they can hear me. I put the tape on in March. And I can't hang it outside, there are names in the collars."
+KEY = "Is she drying in the bathroom again? I'd given her a key to the drying room, next to the boiler. With a lock on the inside. They'll have wanted it back when I left."
+INSIGHT = [("see.3c.pan",), ("see.3c.bare",), ("see.3c.pan.damp",), ("see.3c.bare.damp",), ("see.3c.damp",), ("see.3c.again",), ("leak.washing",), ("leak.fan",), ("leak.rosa",)]
 
 
 def start(past, rosa):
@@ -62,9 +82,29 @@ def dries(w, text, because):
     w.set("leak", "fixed", w.fact("leak", text, because, "relief"))
 
 
+def _about_the_fan(text):
+    """The sentences that ask after the tape. People put three questions in one letter, and this is the one that matters."""
+    parts = re.split(r"(?<=[.?!;])\s+|\n+", text)
+    first = next((i for i, x in enumerate(parts) if re.search(r"(?i)\b(tap(e|ed|ing)|fan|grille|vent)\b", x)), None)
+    if first is None or not re.search(r"(?i)\b(why|reason|worr\w+|understand|bother\w*|hear|noise|voices|because|afraid|on purpose)\b", " ".join(parts[first:first + 5])) or "?" not in " ".join(parts[first:first + 5]):
+        return None
+    last = max(i for i, x in enumerate(parts[first:first + 5], first) if re.search(r"(?i)\b(tap(e|ed|ing)|fan|grille|vent|why|reason|worr\w+|understand|hear|noise|voices)\b", x))
+    return " ".join(parts[:first] + parts[last + 1:])
+
+
 def talk(w, pid, stance, text, c):
+    if own(w) and pid == "halima" and w.s.get("fan_new") and has(text, "fan", "flap") and stance != "refuse":
+        return [P("answer", "It shuts by itself. I stood under it and said my own name, quite loud. Nothing came back.", vital=True)]
+    if own(w) and w.s["leak"] == "down" and pid == "halima" and has(text, *QUIET) and has(text, *FAN):
+        w.set("fan_ok", True, c)
+        return [P("answer", "One that shuts by itself? And nobody hears? ...Then he can come, yes. If he rings first, and says his name through the door.", vital=True)]
     if not wet(w):
         return None
+    if pid == "rosa" and has(text, "3c", "halima") and has(text, *FAN, "bathroom", "damp", "dripping", "ceiling"):
+        return [P("answer", KEY, vital=True, clue="leak.rosa")]
+    if pid == "halima" and stance != "refuse" and not has(text, *QUIET) and "leak.tape" not in w.learned and (rest := _about_the_fan(text)) is not None:
+        more = w.week.hear_halima(w, stance, rest, c) if rest.strip() else None
+        return (more or []) + [P("tape", TAPE, vital=True, clue="leak.tape")]
     line = lambda x, clue=None: [P("answer", x, vital=True, clue=clue)]
     if pid == "joris" and has(text, "drying room") and not has(text, "3c", "halima"):
         return line("The drying room? Next to the boiler? There's a KEY for that! It's in the cupboard with the keys! Nobody's asked for it since I got here!")
@@ -94,6 +134,7 @@ def at_flat(w, who, job, c):
     name = {"teun": "Teun", "marsh": "Marsh & Daughter", "plumber": "The plumber"}[who]
     if has(job, *FAN) and who != "plumber":
         if w.s.get("fan_ok") or has(job, *QUIET):
+            w.s["fan_new"] = True
             dries(w, f"{name} fits a fan in 3C with a flap that shuts by itself. Nobody hears anything through it, in either direction.", [c, w.why["leak"]])
             return {"teun": "3C new fan in, one with a flap. i shouted up it from the stairs, she couldnt hear a thing. she laughed", "marsh": "3C, new fan with a flap on it. My daughter sang down it from the roof. Not a peep. She's a dear, isn't she."}[who], None
         f = w.fact("leak", f"{name} takes the tape off the fan in 3C. The bathroom starts to dry.", [c, w.why["leak"]])
@@ -108,6 +149,14 @@ def at_flat(w, who, job, c):
 def _tapes(w, f):
     if wet(w) and not w.s.get("taped"):
         w.set("taped", "again", w.fact("leak", "Halima sits in the dark and hears the third floor through the open fan. She tapes it shut again. Nobody had asked her why it was taped.", f))
+
+
+def after(w, who, job, c):
+    """The ceiling is in the bath already. The fan is still worth doing."""
+    if not own(w) or w.s["leak"] != "down" or w.s.get("fan_new") or not (has(job, *QUIET) or has(job, "new fan", "replace") and has(job, "fan")):
+        return None
+    w.set("fan_new", True, w.fact("leak", "3C gets a fan with a flap that shuts by itself. It is a day late, and it is still the first thing anybody has put in for her.", [c, w.why["leak"]], "relief"))
+    return "3C plasters out of the bath, new fan in, one with a flap. i shouted up it from the stairs, she couldnt hear a thing" if who == "teun" else "3C, new fan with a flap on it, and we took the plaster down with us. Not a peep through it, love."
 
 
 def sealed(w, who, c):

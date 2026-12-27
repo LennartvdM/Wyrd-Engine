@@ -36,7 +36,19 @@ def before_night(w):
     return w.s.get("boiler") == "dead" and w.now < T("Thu 23:00")
 
 
+def _sits_with_them(w):
+    """He came to be useful. It only helps if the room is warm, or somebody else is there to notice."""
+    if w.s.get("boiler") == "dead" and w.s.get("sits.okafor") and (w.s.get("heater_at") == "2D" or w.there("2D")) and not w.s.get("night.okafor") and not w.s.get("away:okafor"):
+        w.set("night.okafor", "2D", w.fact("frost", "Mr. Okafor sits up with the van Rooijs, pours the tea, and is kept warm by accident.", w.why["sits.okafor"], "relief"))
+
+
 def talk(w, pid, stance, text, c):
+    if pid == "okafor" and before_night(w) and stance != "refuse" and not w.s.get("night.okafor") and not w.s.get("away:okafor") and has(text, "2d", "iris", "cor", "rooij") and not has(GREETING.sub(" ", text), "office", "downstairs", "ground floor") \
+            and re.search(r"(?i)\b(sit (up )?with|keep (them|her|him|iris|cor|mrs?\.? van rooij) company|look after|look in on|keep an eye|make (them |the )?tea|pour|help (them|iris|cor))\b", text) and not re.search(r"(?i)\b(over|across) (to|the ice)\b|would you come too", text):
+        if not w.s.get("sits.okafor"):
+            w.set("sits.okafor", True, w.fact("frost", "Mr. Okafor is asked to sit with the van Rooijs. That is one flight down, and they need him.", c))
+            w.at(T("Thu 22:50"), _sits_with_them, w)
+        return [P("answer", "The van Rooijs? He had the next locker to mine at the baths, for years. One flight down I can manage, with the rail. I'll bring the teabags. Is it warm there? Not for me. For them.", vital=True)]
     if pid == "okafor" and before_night(w) and not w.s.get("night.okafor") and not w.s.get("away:okafor") and has(text, "dennis", "brandt", "quay row"):
         return [P("answer", "Mr. Brandt has rung me himself, which was good of him. But that's a lot of ice, for these knees. Now if there were somebody in this building who could use a hand...", vital=True)]
     text = GREETING.sub(" ", text)
@@ -53,6 +65,8 @@ def talk(w, pid, stance, text, c):
         _round(w, c, "Ludo")
         return line("Every door? I can do that. I've met nobody in this building, this is going to be great." if all_night(w) else
                     "Every door, all night, right! And the box by the door? The one that screams after five? I leaned on it once. Rosa came down and typed something." if OVERNIGHT.search(text) else "Every door, right. Until five. And after five? They'll all ask me that.")
+    if pid == "samira" and w.s.get("heater_at") == "1C" and re.search(r"(?i)\b(in|share) your (\w+ )?(room|flat)\b|\bsit (in )?with you\b", text):
+        return line("There's three of us in two rooms already. I'm so sorry. And she screams at four.")
     if w.s.get(f"night.{pid}"):
         return line("I've somewhere warm, thank you. Keep the chair for somebody else.")
     if pid in UNTIL_FIVE and not all_night(w):

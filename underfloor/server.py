@@ -96,7 +96,7 @@ class Game:
             "directory": [{"name": p["name"], "role": p["role"], "flat": p.get("flat"), "phone": p["phone"]}
                           for k, p in people.items() if k in w.known and p.get("kind") != "stranger"],
             "jobs": [people[k]["name"] for k in self.week.WORKERS], "places": self.week.PLACES,
-            "promises": [{"to": people[p.to]["name"], "what": p.what, "by": show(p.by), "note": "done" if w.promise_done(p) else "time has passed" if w.now >= p.by else ""} for p in w.promises],
+            "promises": [{"to": people[p.to]["name"], "what": p.what, "by": show(p.by), "note": "done" if w.promise_done(p) else "reported done" if p.what == "repair" and w.s.get("teun_did:" + str(people[p.to].get("flat"))) else "time has passed" if w.now >= p.by else ""} for p in w.promises],
             "cases": [c for c in w.cases if c["seat"] == seat], "spent": sum(x["amount"] for x in w.spent),
             "budget": {"week": w.s["budget"], "booked": w.s["booked"]},
             **({} if len(self.seats) == 1 else {

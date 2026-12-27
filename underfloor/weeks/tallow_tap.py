@@ -48,7 +48,7 @@ CLUES = [
       "List of last Friday, to the caretaker: 3B, 914.00, heating. Step 3: close supply. Reading: estimated.", None, ("rec.3b.owes", "okafor.letter", "heat.nowater"), when=lambda w: off(w) and not w.s.get("struck")),
     C("rec.arrears.none", "heat", "record:Arrears list", ("arrears", "supply"), "List of last Friday, to the caretaker: nobody.", None, ("rec.3b.owes",), when=lambda w: not off(w) or w.s.get("struck")),
     C("heat.rosa.tap", "heat", "person:rosa", ("3b", "okafor", "valve", "radiator", "heat"),
-      "3B? That's never the valve, love. That's his tap in the boiler room. I opened it in September. Accounts has a list, and whoever is on it gets shut off. I never shut anybody. I expect the new one does as he's told.", None, ("rec.rosa",), opening=True),
+      "3B? That's never the valve, love. That's his tap in the boiler room. I opened it in September. Accounts has a list, and whoever is on it gets shut off. I never shut anybody. I expect the new one does as he's told.", None, ("rec.rosa",), opening=True, when=off),
     C("joris.tap", "heat", "person:joris", ("3b", "okafor", "radiator", "arrears", "tap", "taps"),
       "3B? That's OFF! It's on the list! Accounts does the list, I do the taps! Every Saturday! It's the tidiest bit of my week!", "3B? That's off! All correct!", ("from:okafor", "heat.nowater"), when=shut),
     C("see.tap", "heat", "place:boiler room", (), "A row of sixteen little taps, one for each flat, all in line except one. That one is turned across, with a tag on a string: 3B. LIST. J.B. You turn it back, and something begins to tick.", None, ("cat.lock", "cat.rats", "heat.nowater", "heat.rosa.tap", "joris.tap"), when=lambda w: shut(w) and not _frozen(w)),
@@ -126,6 +126,15 @@ def friday(w):
 # ---------------------------------------------------------------- what people hear
 FIX = ("wrong", "mistake", "error", "typ", "check", "correct", "take him off", "take 3b off", "take it off", "taken off", "off the list", "remove", "reopen", "open", "estimate", "estimated", "cancel", "withdraw", "strike", "hold", "review", "look at the reading",
        "real reading", "cannot be", "can't be", "one radiator", "eighty-one", "81", "restore", "turn it back on", "back on", "put it on", "stop")
+CHALLENGE = ("wrong", "mistake", "error", "typ", "correct", "take him off", "take 3b off", "take it off", "off the list", "estimate", "estimated", "cannot be", "can't be", "one radiator", "eighty-one", "real reading", "meter reading", "check the reading", "check the meter")
+ASKING = re.compile(r"(?i)\b(please|can you|could you|would you|will you)\b")
+
+
+def _doubts(text):
+    """Somebody says that it cannot be right, or tells Accounts to do something about it. 'Has anything been stopped?' is only a question."""
+    return any(has(x, *CHALLENGE) or has(x, *FIX) and ("?" not in x or ASKING.search(x)) for x in _sentences(text))
+
+
 OPEN = re.compile(r"(?i)\b(open|re-?open|turn (it|that|the tap|3b|his \w+)?( back)? ?on|switch (it )?(back )?on|un-?shut|restore|put (it|3b|the heat\w*) back)\b")
 STAY = re.compile(r"(?i)\b((leave|keep)\b[^.?!]*\bopen|stays? open|(do not|don't|never|stop|no longer)\b[^.?!]*\b(shut|shutting|close|closing|turn|list)\w*|cross\w* (it|him|3b)? ?off|take (it|him|3b) off)\b")
 ABOUT = ("3b", "okafor", "emeka")
@@ -191,7 +200,7 @@ def _accounts(w, stance, text, c):
         return [P("answer", "3B? Square to the cent. Has been since 1987. I wish they were all like that.", vital=True)] if has(text, *BILL) else None
     if w.s.get("struck"):
         return [P("answer", "3B is square. It was a two. I have looked at it four times now and it goes on being a two.", vital=True)]
-    if stance != "refuse" and has(text, *FIX) and has(text, *BILL, "heating", "tap", "shut", "supply"):
+    if stance != "refuse" and _doubts(text) and has(text, *BILL, "heating", "tap", "shut", "supply"):
         strike(w, c)
         return [P("answer", "3B, 0914. ...That's an estimate on top of a typing error. It's 0214, and he paid that in August. Somebody typed that, and it was me. He's off the list. I've told Joris to open it. Will you tell him he owes nothing? I'd rather not ring.", vital=True, clue="heat.list")]
     return [P("answer", "3B? 914 behind, on the heating. It's been on the list since September. The list goes to the caretaker by itself, on Fridays. I only see the total.", vital=True, clue="heat.list")]

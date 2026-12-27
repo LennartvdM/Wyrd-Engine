@@ -2570,3 +2570,177 @@ def test_both_wet_ceilings_are_as_fair_and_begin_with_the_same_words():
 def test_an_older_run_keeps_the_leaking_shower():
     from underfloor.engine import truths_of
     assert truths_of(week, {"truths": {"van": "home", "heat": "list"}})["leak"] == "seal"
+
+
+# ---- playtest 28: the words are the player's
+
+def heater_in_3b(at="Thu 15:50", **truths):
+    s = Session(week, 51, truths={**CLASSIC, "van": "abandoned", "cat": "rats", "frost": "oxygen", **truths})
+    s.world.advance(T(at))
+    w = s.world
+    f = w.fact("desk", "x", kind="choice")
+    w.set("heater_at", "3B", f)
+    w.set("heater_to", "3B", f)
+    return s, w, f
+
+
+def test_a_question_to_accounts_is_not_yet_a_doubt():
+    asked = "Okafor in 3B has 914.00 outstanding for heating and had a letter from you. What is that made of and since when, and has anything been stopped or is a deadline running?"
+    for text, struck in ((asked, False), ("3B, 914 for heating: who shut the tap?", False), ("3B: 914 cannot be right for one radiator. Is that a real reading?", True),
+                         ("3B owes 914 for heating. Could you check that for me?", True), ("3B, 914: please open the tap again.", True)):
+        s, w = cold_by_list("Mon 09:30")
+        said = " ".join(p.true for p in week.hear(w, "accounts", "ask", text, w.fact("desk", "x", kind="choice")))
+        assert bool(w.s.get("struck")) == struck, (text, said)
+
+
+def test_teun_says_so_when_what_goes_first_is_not_on_his_list():
+    todo, said = teuns_list("Teun, something has to go first: 3D, Tomasz Wilk, now. Leave the gas off. Then 4B, 2D and 2B. Can you go this minute?", ("4B", "2B", "2D"))
+    assert todo == ["4B", "2B", "2D"] and said.startswith("3D? not on my list")
+    todo, said = teuns_list("The job in the stores has to go first, before 2D and 1C. Please put the stores at the top of your list and go now.", ("2D", "1C", "stores"))
+    assert todo == ["stores", "2D", "1C"], said
+    todo, said = teuns_list("How is 2B? After that the stores have to go first, before 2D and 1C.", ("2B", "2D", "1C", "stores"))
+    assert todo == ["2B", "stores", "2D", "1C"], said
+
+
+def test_the_spare_heater_can_be_moved_up_too():
+    s, w, f = heater_in_3b("Thu 12:35")
+    w.s["teun"], w.s["teun_list"] = "working", [("2D", "door", f), ("1C", "letterbox", f), ("stores", "a new plug on the spare heater", f)]
+    said = " ".join(p.true for p in week.hear(w, "teun", "ask", "The spare heater has to go first, before 2D and 1C.", f))
+    assert [j[0] for j in w.s["teun_list"]] == ["stores", "2D", "1C"], said
+
+
+def test_a_scrap_heater_takes_its_errands_off_the_list():
+    s, w, f = heater_in_3b("Thu 13:00")
+    w.s["teun"], w.s["teun_list"] = "working", [("3A", "When the plug is on: carry that heater to Pauline Dreesen in 3A.", f), ("2D", "door", f)]
+    week._teun_there(w, "stores", "put a plug on the second heater", f)
+    assert [j[0] for j in w.s["teun_list"]] == ["2D"]
+
+
+def test_across_the_landing_does_not_take_until_tomorrow():
+    s, w, f = heater_in_3b("Thu 16:00")
+    said = send(s, "Joris Baan", "3A", "Carry the good heater from 3B across the landing to 3A, now before you go home.")
+    w.advance(T("Thu 16:45"))
+    assert "tomorrow" not in said and w.s["heater_at"] == "3A"
+
+
+def test_mr_okafor_gives_his_heater_to_the_woman_next_door():
+    ask_him = "Pauline Dreesen, next door in 3A, has no heater. Would you go across with yours and knock?"
+    s, w, f = heater_in_3b()
+    assert "little wheels" in " ".join(p.true for p in week.hear(w, "okafor", "ask", ask_him, f))
+    w.advance(T("Thu 16:30"))
+    assert w.s["heater_at"] == "3A" and w.s["heater_lost"] == "3B"
+    s, w, f = heater_in_3b()
+    assert "come and take it" in " ".join(p.true for p in week.hear(w, "okafor", "ask", ask_him + " Joris will carry it.", f)) and w.s["heater_at"] == "3B"
+
+
+def test_the_director_does_not_answer_a_letter_she_has_not_written_yet():
+    text = "The fuse box in 1B was warm and Teun is ill until Thursday. Marsh asks 150, and there is 110 left. I need 40 more, for a fire risk."
+    s = Session(week, 51, truths=CLASSIC)
+    s.world.advance(T("Tue 16:10"))
+    w = s.world
+    f = w.fact("desk", "x", kind="choice")
+    w.set("budget", 700, f)
+    w.set("booked", 590, f)
+    w.set("lobby", "booked", f)
+    w.messages = [m for m in w.messages if m.key != "director.paint"]
+    said = " ".join(p.true for p in week.hear(w, "director", "ask", text, f))
+    assert "Beige" not in said and "110 left" in said
+
+
+# ---- playtest 29: the washing, played blind
+
+def says(w, pid, stance, text):
+    return " ".join(p.true for p in week.hear(w, pid, stance, text, w.fact("desk", "x", kind="choice")) or [])
+
+
+def test_the_tape_is_answered_whatever_else_is_in_the_letter():
+    for at, text in (("Tue 12:20", "First: the mark on your ceiling is water from the shower above, and not your washing. Second: I noticed the fan grille is taped up. I'm not cross at all, I'd only like to understand it. Is something about the fan worrying you? "
+                                   "And third, a parcel driver asked for a similar name today. I told them nothing. Are you expecting something?"),
+                     ("Wed 12:00", "You taped it so neatly that I think there was a reason. Is it noise or voices coming through, a smell, or that people could hear you? The fan can be changed. And an inspector walks the third floor tomorrow at 14:00."),
+                     ("Mon 16:30", "Why is the fan in your bathroom taped up?")):
+        s, w = damp_flat(at, courier="genuine")
+        said = says(w, "halima", "ask", text)
+        assert "So they can hear me" in said, (at, said)
+    s, w = damp_flat("Wed 13:50")
+    assert "drying room" in says(w, "rosa", "ask", "The lift-up chair at Quay Row 4: whose is it? And the bathroom in 3C, dripping wet, with the fan taped up from the inside: do you know why? The repairs mailbox is mended now.")
+
+
+def test_a_ceiling_can_be_taken_down_before_it_falls():
+    job = "The bathroom ceiling is bulging and dripping, a pan is under it. Pierce and drain it safely, get the loose part down, find where the water is coming from. Is it cold air, voices?"
+    for leak in ("washing", "seal"):
+        s, w = damp_flat("Thu 10:40", leak=leak)
+        f = w.fact("desk", "x", kind="choice")
+        w.s["teun"] = "working"
+        week._teun_there(w, "3C", job, f)
+        assert w.s["ceiling"] == "off" and "Bare beams" in w._look("3C", f), leak
+        w.advance(T("Thu 16:00"))
+        assert w.s["leak"] == "seeping" and [h["points"] for h in w.harms if h["situation"] == "leak"] == [1]
+
+
+def test_a_photograph_after_the_heating_is_not_a_photograph():
+    s = Session(week, 100, truths=CLASSIC)
+    s.world.advance(T("Mon 12:40"))
+    w = s.world
+    says(w, "director", "inform", "About the photograph: I think you mean Emeka Okafor in 3B. The flat is colder than the landing. I'd rather get the heat on first, and only then ask whether they would like to be photographed; "
+                                  "it has to be their choice, and I will look for someone else if they'd rather not.")
+    assert not w.harms
+    assert "PERFECT" in says(w, "director", "offer", "Mr. Okafor in 3B is happy to be in the photo.") and w.harms
+
+
+def test_rosa_knows_which_of_the_two_it_is():
+    for heat, yes, no in (("valve", "valve wants replacing", "never the valve"), ("list", "never the valve", "wants replacing")):
+        s = Session(week, 100, truths={**CLASSIC, "heat": heat})
+        s.world.advance(T("Mon 09:20"))
+        said = says(s.world, "rosa", "ask", "Emeka Okafor in 3B has a cold radiator again. Did you use to do something for the heating in 3B?")
+        assert yes in said and no not in said
+
+
+def test_the_plumber_can_be_rung_off():
+    s, w = damp_flat("Tue 11:50")
+    s.act("desk", "send", {"to": "Quickwater Plumbing", "where": "4C", "text": "Shower leaks. Please come after 15:00."})
+    w.advance(T("Tue 14:30"))
+    s, w = damp_flat("Mon 15:30")
+    s.act("desk", "send", {"to": "Quickwater Plumbing", "where": "4C", "text": "Shower leaks. Please come."})
+    says(w, "plumber", "inform", "Please cancel the visit to 4C. Can you confirm that there's no charge?")
+    assert not any(o["on"] for o in w.s["orders"])
+
+
+def test_the_director_hears_the_flu_and_the_money():
+    text = "I need a quick yes. The fuse box in 1B is ticking and hot. Teun has flu. Marsh can come for 150, but this week's budget is 500 and 480 is committed. May I go 150 over, now?"
+    for stance, t in (("ask", text), ("refuse", "It's a no: Teun can't paint the lobby. Separately, I need your approval to spend 150 over the 500 budget so an outside firm can make 1B safe today. Yes or no?")):
+        s = Session(week, 100, truths={**CLASSIC, "van": "abandoned"})
+        s.world.advance(T("Tue 15:30"))
+        w = s.world
+        w.set("teun", "sick", w.fact("desk", "x", kind="choice"))
+        week.borrows_teun(w)
+        w.advance(T("Tue 16:55"))
+        w.set("lobby", "booked", w.fact("desk", "x", kind="choice"))
+        assert any(m.key == "director.paint" for m in w.messages)
+        said = says(w, "director", stance, t)
+        assert "Beige" in said and "Two hundred more" in said and w.s["budget"] == 700, said
+
+
+def test_mr_okafor_goes_one_flight_down_to_be_useful():
+    text = ("Emeka, there is somebody. Iris and Cor in 2D, one floor below you, no ice. Samira Aziz and the baby in 1C are going to Dennis for the night, so I'll bring their heater up to 2D at five. "
+            "Would you sit with Iris and Cor this evening, make the tea and keep an eye on the heater?")
+    for warm_there in (True, False):
+        s, w, f = heater_in_3b("Thu 16:40")
+        w.set("heater_at", "2D" if warm_there else "1C", f)
+        assert "One flight down" in says(w, "okafor", "ask", text)
+        w.advance(T("Fri 08:30"))
+        assert bool(w.s.get("okafor_away")) != warm_there
+
+
+def test_tea_in_the_office_is_still_tea_in_the_office():
+    s, w, f = heater_in_3b("Thu 10:20")
+    w.set("heater_at", "3A", f)
+    w.learned.update({"rosa.alarm": w.now}) if isinstance(w.learned, dict) else None
+    w.s["director.night"] = True
+    said = says(w, "okafor", "ask", "The office is open all night and warm. Iris and Cor are coming down and I need somebody to pour the tea. Would you help me with that?")
+    assert "lockers" not in said and "One flight down" not in said
+
+
+def test_pauline_heard_something_at_four():
+    s, w, f = heater_in_3b("Fri 12:10", frost="baby")
+    w.set("okafor_away", True, f)
+    assert "Which ward" in says(w, "pauline", "inform", "You should hear it from me: Emeka next door was found on the kitchen floor early this morning. The heating should be back this afternoon.")

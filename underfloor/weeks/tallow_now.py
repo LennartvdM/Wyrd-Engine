@@ -54,6 +54,7 @@ AGAIN = {
 
 # Said once, and then in other words. The second line may point to a third.
 TWICE = {
+    "Getting there. Slowly.": "Today was better than yesterday. I'm not saying more than that, it might hear me.",
     "He drew the man on the ladder. He's drawn him very big. We're all right. I think we're all right.": "It was the window cleaner. I went down to thank him and I couldn't get a word out. He said, that's all right, sir, he knew all their names. The dinosaurs.",
     "I'll ring the daughter myself. And buy heaters. I don't care what it does to the Christmas party.": "I have rung her. She was civil, which was worse. The heaters are my affair now, leave them to me.",
     "NOW you ring.": "They've put two stickers on my chest and told me to avoid TAPS.", "They've put two stickers on my chest and told me to avoid TAPS.": "I am FINE. I am FURIOUS, but I am fine.",

@@ -282,7 +282,7 @@ def talk(w, pid, stance, text, c):
         return line("It's in. I've locked it four times, just to hear it.") if stance == "ask" or "?" in text else None
     if st == "mended":
         return line(e["thanks"]) if stance == "ask" or "?" in text else None
-    if st == "late" and k == "4b" and w.s.get("small.safe.4b") and has(text, "catch", "restrictor", "nail", "lock", "real", "shut"):
+    if st == "late" and k == "4b" and w.s.get("small.safe.4b") and any(m.key == "small.4b.after" and m.t < w.now for m in w.messages) and has(text, "catch", "restrictor", "nail", "lock", "real", "shut"):
         return line("A real catch, yes. With a key. The key's on top of the fridge, and he can't reach the fridge. I've checked. So has he.")
     if st == "late":
         return line(LATE[pid])
