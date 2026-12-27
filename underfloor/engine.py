@@ -261,6 +261,7 @@ class World:
         self.evenings, self.staying, self.nights = {}, {}, []       # (day, seat) -> where they mean to go tonight, and who is out there now
         self.heading = {}                          # where each seat is on its way to, and when it gets there
         self._said = {}
+        self.spoke = {}                                                     # when each of them was last on the telephone
         self.told_plainly, self.repeated, self.said_now = set(), set(), set()   # what people have told the desk already
         week.start(self)
         self.advance(0)
@@ -491,6 +492,8 @@ class World:
         t = self.now if t is None else t
         if self.s.get(f"away:{pid}"):
             return False
+        if getattr(self.week, "at_home", lambda *x: False)(self, pid, t):
+            return True
         return any(a * 60 <= t % DAY < b * 60 for a, b in self.week.PEOPLE[pid]["hours"])
 
     def _tell(self, pid, run, how):
@@ -550,6 +553,7 @@ class World:
         if not self.reachable(pid):
             v = self.week.PEOPLE[pid].get("voicemail")
             return f"No answer. Voicemail: \"{v}\"" if v else "No answer."
+        self.spoke[pid] = self.now
         parts, _ = self._tell(pid, run, "called")
         self._said[pid] = n = self._said.get(pid, 0) + 1
         text, _, clues = self._bend(stream(self.seed, "call", pid, n), self._already(pid, run["text"]) + (parts or self._ack(pid, n, run["text"])))
@@ -577,10 +581,12 @@ class World:
         if parts:
             parts = self._already(pid, run["text"]) + parts
             self._said[pid] = n = self._said.get(pid, 0) + 1
-            self.at(self.now + self.week.PEOPLE[pid].get("lag", 90), self._reply, pid, n, parts, c)
+            self.at(self.now + self.week.PEOPLE[pid].get("lag", 90), self._reply, pid, n, parts, c, self.now)
         return "Sent."
 
-    def _reply(self, pid, n, parts, because):
+    def _reply(self, pid, n, parts, because, sent):
+        if self.spoke.get(pid, -1) > sent:            # letters are slower than telephones, and people know it
+            parts = [Part("crossed", "Written before you rang.", vital=True)] + parts
         self.say(f"reply.{pid}.{n}", pid, "email" if self.week.PEOPLE[pid].get("kind") != "stranger" else "text",
                  parts, because, "reply")
 
@@ -688,6 +694,7 @@ class World:
                 and (kind or not k.guarded)]
         scored = [(sum(has(text, x) for x in k.words), k) for k in mine]
         hits = [k for n, k in sorted(scored, key=lambda x: -x[0]) if n][:2]              # what the question touches most
+        hits = [k for k in hits if not (k.id in self.learned and k.id in self.told_plainly)] or hits      # and then what they have not said yet
         if only_hits and (not hits or all(k.id in self.learned for k in hits) and max(n for n, _ in scored) < 2):
             return None
         if not hits and has(text, "what", "how", "why", "anything", "tell", "happen", "wrong", "matter", "going on", "explain", "?"):

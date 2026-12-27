@@ -44,7 +44,7 @@ CLUES = [
       "E. Okafor, tenant since 1987. Next of kin: daughter Ngozi, 555-0190. Repairs this year: none recorded. Account: 914.00 outstanding, heating.", None, ("from:okafor", "noise.3b"), when=lambda w: off(w) and not w.s.get("struck")),
     C("rec.3b.square", "heat", "record:3B", ("3b", "okafor"),
       "E. Okafor, tenant since 1987. Next of kin: daughter Ngozi, 555-0190. Repairs this year: none recorded. Account: square, reading corrected this week.", None, ("from:okafor",), when=lambda w: off(w) and w.s.get("struck")),
-    C("rec.arrears", "heat", "record:Arrears list", ("arrears", "list", "outstanding", "914", "supply", "heating"),
+    C("rec.arrears", "heat", "record:Arrears list", ("arrears", "list", "outstanding", "914", "supply"),
       "List of last Friday, to the caretaker: 3B, 914.00, heating. Step 3: close supply. Reading: estimated.", None, ("rec.3b.owes", "okafor.letter", "heat.nowater"), when=lambda w: off(w) and not w.s.get("struck")),
     C("rec.arrears.none", "heat", "record:Arrears list", ("arrears", "supply"), "List of last Friday, to the caretaker: nobody.", None, ("rec.3b.owes",), when=lambda w: not off(w) or w.s.get("struck")),
     C("heat.rosa.tap", "heat", "person:rosa", ("3b", "okafor", "valve", "radiator", "heat"),

@@ -121,6 +121,7 @@ PLACES = [f"Quay Row {n}" for n in range(1, 6)]
 
 # harmless, but still a tap that drips: once somebody has seen to it, it no longer does. (what they say then, what a contractor reports)
 TIDY = {
+    "4q": ("I'm sitting in it. She's paid up.", "Quay Row 4, it's their own chair, love. We had a go in it, both of us."),
     "4d": ("It has stopped. It took two minutes. I have been listening to it for a MONTH.", "4D, new washer. Two minutes, love. My daughter did it, I held the torch."),
     "2d": ("It opens with one finger! Cor keeps opening it. There's a draught now.", "2D, planed the door and packed the hinge. It opens with one finger. He bowed."),
     "4a": ("It's quite steady now. I had got used to it, I play faster without.", "4A, new starter in the stairs light. She played us something."),
@@ -292,6 +293,9 @@ def talk(w, pid, stance, text, c):
         n = w.s.get("small.waits." + k, 0)
         w.s["small.waits." + k] = n + 1
         return line(HELD[pid][min(n, len(HELD[pid]) - 1)])
+    if st == "fine" and k == "4q" and f"small.{k}.fine" in w.learned and has(text, "yours", "your own", "keep it", "keep the chair", "won the bet", "belongs to you", "not ours", "isn't ours"):
+        w.set("small.4q", "tidied", w.fact("small.4q", "Dennis Brandt hears whose chair it is.", [c, w.why["small.sent.4q"]], "relief"))
+        return line("Ours? HA. That's ten euros she owes me. I'm going to go and sit in it at her.")
     if st == "fine" and k == "2q" and w.now < 4 * DAY and f"small.{k}.fine" in w.learned and has(text, "heating", "pipe", "freez", "frost", "water", "minus"):
         return line("The heating? On twelve. And I turned the water off under the sink, I'm seventy-nine, not seven. Is it cold there, then?")
     if st == "fine" and k == "2q" and w.now >= 4 * DAY and (stance == "ask" or "?" in text):

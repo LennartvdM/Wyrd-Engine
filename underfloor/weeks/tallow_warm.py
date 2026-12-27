@@ -3,6 +3,7 @@ Rosa, invited half the building, and nobody could come. The director opens it un
 An invitation is not enough for everybody. Who comes, and what it takes, is different for each of them."""
 import re
 from ..engine import Part as P, T, has
+from . import small_letters as small
 
 ASKED = ("warm", "open", "come", "down", "tea", "stay", "sleep", "night", "bring", "sit")
 FAVOUR = ("favour", "favor", "need you", "need someone", "need somebody", "could use", "would you help", "could you help", "can you help", "help me", "help us", "help with", "give me a hand", "a hand with",
@@ -18,7 +19,13 @@ COMES = {
 STAYS = {"halima": "No. Thank you. There'll be people. I'll stay up here, I've blankets.", "winkel": "I've a STOVE. What would I want with an office.",
          "zhou": "On an office floor, with tea and people? I've twelve hours on the ward after. I need a bed or nothing. But thank you."}
 NIGHT = "the office"
-GREETING = re.compile(r"(?i)\b(this is|it's|it is|here is|from|ring|call|phone|contact|write to|reach) (the|our) (office|front desk)( at tallow court)?\b")      # not an invitation
+GREETING = re.compile(r"(?i)\b(this is|it's|it is|here is|from|ring|call|phone|contact|write to|reach) (the|our) (office|front desk)( at tallow (court|& quay|and quay))?\b")      # not an invitation
+
+
+OVERNIGHT = re.compile(r"(?i)\b(all night|through the night|the whole night|overnight|(until|till) (the )?(morning|friday|tomorrow)|(does not|doesn't|will not|won't|never) (close|shut)|after five|one minute past|round the clock)\b")
+BOX = {  # told that it stays open, by somebody who does not know the code: they remember what happens at five
+    "okafor": "All night? There's a box by that door that shouts, after five. Rosa had the number for it. I'd only set it off.", "samira": "All night? But the box by the door screams after five. Rosa always saw to that. She'd never settle again.",
+    "pauline": "All NIGHT? And the BOX by the door? It goes OFF at five. Only Rosa ever had the number.", "zhou": "All night? That alarm went off once in August. I heard it up here, asleep. Has somebody got the number? Rosa had it."}
 
 
 def all_night(w):
@@ -35,16 +42,21 @@ def talk(w, pid, stance, text, c):
     text = GREETING.sub(" ", text)
     if has(text, "1d", "guest flat") and pid in ("okafor", "samira", "zhou") and not re.search(r"\b(is|are) (full|taken|occupied)\b", text.lower()) or pid == "okafor" and has(text, "winkel", "gert") and not has(text, *FAVOUR):
         return None                                  # another place is on offer, and that is what they answer
+    if pid == "dennis" and before_night(w) and re.search(r"\b(join us|join me|come (and|over|across|round|to|sit)|sit with us|invite you|you're welcome|you are welcome|a chair for you)\b", text.lower()) and has(text, "office", "warm room", "with us", "join us"):
+        return line_dennis(w, c)
+    if pid == "winkel" and has(text, "stove", "host") and re.search(r"\b(let|have|take|sit|host|join|share)\b[^.!]*\b(with you|by your|at yours|to yours|in\b|your stove)", text.lower()):
+        return None                                  # asked to have somebody in, not to come down
     if pid in STAFF or not before_night(w) or not has(text, "office", "warm room") or not has(text, *ASKED) or w.s.get("away:" + pid):
         return None
     line = lambda x: [P("answer", x, vital=True)]
     if pid == "tenant2c" and has(text, "knock", "every door", "everybody", "everyone", "go round", "tell people", "spread the word"):
         _round(w, c, "Ludo")
-        return line("Every door? I can do that. I've met nobody in this building, this is going to be great." if all_night(w) else "Every door, right. Until five. And after five? They'll all ask me that.")
+        return line("Every door? I can do that. I've met nobody in this building, this is going to be great." if all_night(w) else
+                    "Every door, all night, right! And the box by the door? The one that screams after five? I leaned on it once. Rosa came down and typed something." if OVERNIGHT.search(text) else "Every door, right. Until five. And after five? They'll all ask me that.")
     if w.s.get(f"night.{pid}"):
         return line("I've somewhere warm, thank you. Keep the chair for somebody else.")
     if pid in UNTIL_FIVE and not all_night(w):
-        return line(UNTIL_FIVE[pid])
+        return line((BOX if OVERNIGHT.search(text) else UNTIL_FIVE)[pid])
     if pid == "okafor":
         if not has(text, *FAVOUR):
             return line("That's kind. Give my chair to somebody who needs it.")
@@ -61,7 +73,39 @@ def talk(w, pid, stance, text, c):
         return line(STAYS[pid])
     if pid in COMES:
         w.set("office:" + pid, True, c)
+        if pid == "rooij" and small.state(w, "2d") == "late":
+            return line("I'll come by myself, then. I don't like it up here, with the door like that. He'd want to know if there were biscuits.")
         return line(COMES[pid])
+
+
+def line_dennis(w, c):
+    """Quay Row is warm. He would not come for the warmth."""
+    said = lambda x: [P("answer", x, vital=True)]
+    if small.state(w, "4q") == "late":
+        return None
+    if w.s.get("night.teun") == "Quay Row 4":
+        return said("I can't, I've a guest. He's asleep in the chair. I'd not like to wake him.")
+    lonely = small.state(w, "4q") in ("bad", "held")
+    f = w.fact("frost", "Dennis Brandt has a warm house, and comes over to the office all the same.", c, "relief")
+    w.set("office:dennis", True, f)
+    if lonely:
+        small._mend(w, "4q", "Dennis Brandt spends the evening among people.", f)
+    return said("Tonight? With everybody? I'd have to find a shirt. ...I'll bring the fish, there's always too much for one." if lonely else "I'm warm enough, but I'll come and look. My daughter says I should get out of her way.")
+
+
+# who sits where, for whoever stays the evening
+SITTING = {"rooij": "Cor van Rooij has the good chair, and Iris has Cor's feet.", "sam": "Sam works at the spare desk, with a pan of soup on the printer.", "holt": "Dagmar Holt pours from a thermos as if it were a depot.",
+           "femi": "Four students are laminating things.", "menon": "The Menon twins have photocopied their hands, eleven times.", "lindgren": "Bea Lindgren has a metronome on the windowsill. Nobody knows how to ask.",
+           "wilk": "Tomasz Wilk is asleep sitting up, with a bag of onions on his lap.", "bos": "Astrid Bos has taken the MEETING ROOM and shut the door.", "dennis": "Dennis Brandt has brought fish for nine."}
+
+
+def sitting(w):
+    """What the evening looks like at seven o'clock."""
+    here = [x for p, x in SITTING.items() if w.s.get("office:" + p) and not w.s.get("away:" + p)]
+    if small.state(w, "2d") == "late":
+        here = ["Iris van Rooij sits by the door, with her coat on and a bag packed for the hospital." if x == SITTING["rooij"] else x for x in here]
+    here += ["Samira and Noor are putting up a tent."] * bool(w.s.get("office_samira")) + ["Teun is asleep under your desk."] * (w.s.get("night.teun") == NIGHT) + ["Mr. Okafor goes round with the teapot, and will not sit down."] * (w.s.get("night.okafor") == NIGHT)
+    return " ".join(here) if here else "By seven nobody has come. You put a second sign on the door, with an arrow."
 
 
 def _okafor(w, c, how):

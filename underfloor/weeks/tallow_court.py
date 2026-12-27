@@ -69,7 +69,7 @@ PEOPLE = {
     "seller": dict(name="FlowDesk Solutions", role="sales", phone="555-0900", mail="hello@flowdesk.example", hours=[(9, 17)], listed=False,
                    deflect="Great question! Can I book you a demo?"),
     "tenant2c": dict(name="Ludo Prins", role="resident", flat="2C", phone="555-0136", mail="ludo@post.example", hours=[(10, 22)], lag=45,
-                     deflect="It's more about the door, really."),
+                     deflect="No idea! I only moved in in June, I know the post lady and that's it."),
 }
 
 ACKS = {
@@ -231,9 +231,13 @@ CLUES = [
     C("sam.key", "mailbox", "person:sam", ("key", "bike"), "Oh, the bike shed! You lift it a bit and then turn. It's fine once you know.", None, ("from:sam",)),
     C("joris.door", "cat", "person:joris", ("shut", "close", "closes", "hinge", "latch", "mend"), "The boiler room door? Shuts if you give it a good slam. So I give it a good slam!", None, ("cat.door",)),
     C("pauline.photo", "visit", "person:pauline", ("photo", "picture"), "A photograph. Of ME. ...I'd need until three. And from the left.", None, ("from:pauline",)),
+    C("zhou.none", "ordinary", "person:zhou", ("has teun", "has he", "been to see", "been there", "come by", "did they come", "did he come", "has anybody been", "has anyone been", "has marsh"), "Nobody's been. I looked. It's still black along the edge.", None, ("from:zhou",), when=lambda w: w.s["leak"] == "seeping"),
+    C("zhou.key", "ordinary", "person:zhou", ("master key", "let himself in", "let themselves in", "let herself in", "while you sleep", "while you are asleep"), "They can use the key. I sleep through the bell, I'll sleep through that. Tell them to mind the plants.", None, ("from:zhou",), when=lambda w: w.s["leak"] == "seeping"),
     C("zhou.dry", "leak", "person:zhou", ("shower", "leak", "water", "bathroom", "seal", "edge", "fixed", "done"), "Dry as a bone. Some man rang the bell until I woke up, but fair enough, it's a nice job.", None, ("from:zhou",), opening=True, when=lambda w: w.s["leak"] == "fixed"),
     C("see.lobby", "ordinary", "place:lobby", (), "A noticeboard with four expired notices, a pram, and a plant that somebody other than you is watering.", None, ("from:okafor",)),
-    C("see.bikes", "ordinary", "place:bike shed", (), "The key sticks. You have to sort of lift it. Eleven bicycles, of which three are alive.", None, ("from:sam",)),
+    C("see.boiler.back", "frost", "place:boiler room", (), "The boiler is running. It shakes a little, like somebody who has been ill and has got up too soon.", None, ("frost.dead",), when=lambda w: w.s["boiler"] == "mended"),
+    C("see.bikes.after", "ordinary", "place:bike shed", (), "The key turns as if it had never done anything else. Eleven bicycles, of which three are alive.", None, ("from:sam",), when=lambda w: "bike shed" in w.s.get("handy", ())),
+    C("see.bikes", "ordinary", "place:bike shed", (), "The key sticks. You have to sort of lift it. Eleven bicycles, of which three are alive.", None, ("from:sam",), when=lambda w: "bike shed" not in w.s.get("handy", ())),
     C("rosa.alarm", "frost", "person:rosa", ("alarm", "code", "office"), "The office alarm? 1979. Everything in that building is 1979, love, including the wiring.", None, ("from:teun", "frost.dead"), when=frozen),
     C("see.stores", "ordinary", "place:stores", (), "Paint, tins of it, all beige. Two loan heaters on a shelf. One has a plug. The other has a label: NEEDS PLUG, MARCH.", None, ("from:okafor",), when=lambda w: not w.s.get("heater_to") and not w.s.get("spare_dead")),
     C("see.stores.one", "ordinary", "place:stores", (), "Paint, tins of it, all beige. One loan heater without a plug, with a label: NEEDS PLUG, MARCH. A clean square in the dust where the other one stood.", None, ("from:okafor",), when=lambda w: w.s.get("heater_to") and not w.s.get("spare_dead")),
@@ -251,6 +255,7 @@ CLUES = [
     C("okafor.warm", "heat", "person:okafor", ("warm", "radiator", "heat", "now", "sleep", "night", "how are", "valve", "fire"), "Lovely and warm, thank you. I had to open a window. Imagine that.", None, ("from:okafor",), opening=True, when=lambda w: w.s["heat"] == "fixed" and slept_since(w, "heat") and not frozen(w)),
     C("okafor.justnow", "heat", "person:okafor", ("warm", "radiator", "heat", "now", "how are", "valve", "fire"), "It's ticking away nicely already. I've taken my coat off. I've put the old fire in the cupboard.", None, ("from:okafor",), opening=True, when=lambda w: w.s["heat"] == "fixed" and not slept_since(w, "heat") and not frozen(w)),
     C("okafor.forNow", "heat", "person:okafor", ("warm", "radiator", "heat", "now", "sleep", "how are", "again", "before"), "It's warm, yes. It was warm for a while in September too.", None, ("from:okafor",), opening=True, when=lambda w: w.s["heat"] == "bled" and not frozen(w)),
+    C("noise.was", "ordinary", "person:okafor", ("walk", "walked", "walking", "up and down", "footsteps", "your steps", "pacing"), "I did walk about a bit, while it was cold. Door, window, door. I've stopped, you may tell them so. I've nothing to walk for.", None, ("noise.3b",), when=lambda w: w.s["heat"] in ("fixed", "bled") and not cold(w) and not frozen(w)),
     C("okafor.photo", "visit", "person:okafor", ("photo", "picture", "inspector", "director"), "A photograph? Of me? I'd rather not, if it's all the same. I'd have to find a tie.", None, ("from:okafor",)),
     C("heat.rosa", "heat", "person:rosa", ("3b", "okafor", "valve", "radiator", "heat"),
       "3B? That valve wants replacing, not bleeding. I got it going in September but I couldn't log it, the system had me locked out by then.", None, ("rec.rosa",), opening=True),
@@ -291,6 +296,8 @@ CLUES = [
     C("rec.mailbox.done", "mailbox", "record:Mailboxes", ("repairs", "mailbox", "email", "mail", "inbox"), "repairs@tallowquay.example delivers to: front desk.", None, ("heat.third",), when=lambda w: w.s["mailbox"]),
     C("rec.rosa", "mailbox", "record:Staff", ("rosa", "lindqvist", "staff", "caretaker", "former"),
       "R. Lindqvist, caretaker, left 30 Sept. Private number 555-0177. Successor: J. Baan, from 14 Oct. Handover: 'n/a'.", None, ("heat.third", "rec.mailbox", "rec.3c")),
+    C("cat.rosa", "ordinary", "person:rosa", ("cat", "tomcat", "admiral", "ginger", "orange"), "There was always a cat in with that boiler, love, one or another. I left the door on the latch for them. I never had a rat in twenty-two years.", None, ("rec.rosa",)),
+    C("van.rosa", "ordinary", "person:rosa", ("van", "car park", "bay 14", "sleeps in", "sleep in the"), "In the car park? Not in my day. In my day I'd have had them in by the boiler, with a blanket, and I'd not have written it down either.", None, ("rec.rosa",)),
     C("mailbox.rosa", "mailbox", "person:rosa", ("mail", "repairs", "report", "inbox", "handover", "email"),
       "All the repair mails came to me. Nobody asked who'd get them after. I did say.", None, ("rec.rosa",)),
     C("mailbox.zhou", "mailbox", "person:zhou", ("email", "report", "wrote", "told"), "I emailed repairs about it weeks ago. Nothing. I assumed that's how you do things.", None, ("from:zhou", "see.3c"), when=lambda w: w.s["leak"] == "seeping"),
@@ -298,7 +305,8 @@ CLUES = [
     C("leak.stain", "leak", "person:halima", ("damp", "mould", "smell", "ceiling", "wet", "bathroom", "water", "stain", "laundry", "leak"),
       "There's a brown mark on the bathroom ceiling. It grows when the upstairs shower runs. I've been keeping the window open, it's probably my washing.",
       "There's a sort of mark. It's probably my washing. Sorry.", ("from:halima",), opening=True, when=lambda w: w.s["leak"] == "seeping"),
-    C("halima.dry", "leak", "person:halima", ("damp", "smell", "ceiling", "wet", "bathroom", "water", "stain", "leak"), "It's stopped growing. It's dry when I touch it now. It still looks awful, but it's a dry sort of awful.", None, ("from:halima",), opening=True, when=lambda w: w.s["leak"] == "fixed"),
+    C("halima.white", "leak", "person:halima", ("damp", "ceiling", "bathroom", "stain", "leak", "paint", "plaster"), "It's white. It's so white that the rest looks tired. Thank you. I keep going in to look up.", None, ("from:halima",), opening=True, when=lambda w: w.s.get("ceiling") == "white"),
+    C("halima.dry", "leak", "person:halima", ("damp", "smell", "ceiling", "wet", "bathroom", "water", "stain", "leak"), "It's stopped growing. It's dry when I touch it now. It still looks awful, but it's a dry sort of awful.", None, ("from:halima",), opening=True, when=lambda w: w.s["leak"] == "fixed" and w.s.get("ceiling") != "white"),
     C("halima.down", "leak", "person:halima", ("ceiling", "bathroom", "water", "wet"), "It's all in the bath. I've swept up the small bits. Sorry.", None, ("from:halima",), opening=True, when=lambda w: w.s["leak"] == "down"),
     C("halima.police", "courier", "person:halima", ("police", "shelter", "safe", "sister"), "Not the police, not yet. The shelter knows what to do, I'll ring them. I can go to my sister's.", None, ("courier.halima",), when=lambda w: w.s.get("halima_warned")),
     C("leak.wrote", "leak", "person:halima", ("report", "email", "wrote", "before", "told", "repairs"), "I did write to repairs, twice. I thought maybe I'd done it wrong.", None, ("from:halima",)),
@@ -306,7 +314,8 @@ CLUES = [
     C("leak.shower", "leak", "person:zhou", ("shower", "leak", "water", "bathroom", "seal", "drain"), "The edge of the shower's gone black and soft. Water goes somewhere, and it isn't the drain. I'm on nights, so ring before anyone comes or I won't hear.",
       "The shower's a bit rubbish, yes. I'm on nights, so ring first.", ("from:zhou", "see.3c", "leak.stain", "leak.above"), when=lambda w: w.s["leak"] == "seeping", opening=True),
     C("rec.4c", "leak", "record:4C", ("4c", "zhou"), "M. Zhou. Works nights at the hospital, asleep until 15:00. Phone ahead, she will not hear the bell.", None, ("see.3c", "leak.stain", "leak.above")),
-    C("see.3c.after", "leak", "place:3C", (), "The stain is still there, dry at the edges and no bigger. It wants plaster and paint, not a plumber.", None, ("from:halima",), when=lambda w: w.s["leak"] == "fixed"),
+    C("see.3c.after", "leak", "place:3C", (), "The stain is still there, dry at the edges and no bigger. It wants plaster and paint, not a plumber.", None, ("from:halima",), when=lambda w: w.s["leak"] == "fixed" and w.s.get("ceiling") != "white"),
+    C("see.3c.white", "leak", "place:3C", (), "The bathroom ceiling is white. Halima points at it, and then at a pan of rice, and won't hear of you leaving without some.", None, ("from:halima",), when=lambda w: w.s.get("ceiling") == "white"),
     C("see.3c.down", "leak", "place:3C", (), "There is no bathroom ceiling. There is a very good view of the underside of 4C's shower.", None, ("from:halima",), when=lambda w: w.s["leak"] == "down"),
     C("see.4c.in", "leak", "place:4C", (), "Mei-Lin lets you in, half asleep. The edge of the shower is black and soft, and the floor beside it gives under your foot.", None, ("see.3c",), when=lambda w: w.s.get("zhou_told") and w.s["leak"] == "seeping"),
     C("see.4c.after", "leak", "place:4C", (), "A clean white line of new sealant round the shower. The floor is dry.", None, ("see.3c",), when=lambda w: w.s.get("zhou_told") and w.s["leak"] == "fixed"),
@@ -813,6 +822,11 @@ def _hear(w, pid, stance, text, c):
     if PEOPLE[pid].get("flat") and any("?" in x and has(x, "your flat number", "which flat", "what flat", "flat number", "your address") and not has(x, "asked", "asking", "wanted to know") for x in re.split(r"(?<=[.?!])\s+", text)):
         flat = PEOPLE[pid]["flat"]
         return [P("answer", {"pauline": "3A. Since 1994. I should have thought that was on FILE.", "halima": "3C. But please don't write it down anywhere."}.get(pid, f"{flat}." if flat[0].isdigit() else f"{flat}, by the water."), vital=True)]
+    if pid in PRICE and has(text, "how much", "price", "cost", "costs", "charge", "quote", "what would"):
+        return [P("answer", f"{PRICE[pid][1]} a visit" + (", 220 for a shower" if pid == "plumber" else "") + ", as a rule. To book it, send it as a job: where, what for, what time.", vital=True)]
+    if pid == "noor" and frozen(w) and not w.s.get("away:samira") and w.s.get("hospital") != "samira":      # no school: the pipes are frozen there too
+        w.known.add("samira")
+        return [P("who", "its noor. school is shut. mum is here with the baby, i asked her. she says:" if true(w, frost="baby") else "its noor. school is shut. mum is here, i asked her. she says:", vital=True)] + (_hear(w, "samira", stance, text, c) or [P("answer", "Thank you. Thank you for ringing.", vital=True)])
     if said := tap.talk(w, pid, stance, text, c) or warm.talk(w, pid, stance, text, c):
         return said
     host = pid == "winkel" and frozen(w)                                            # he has his own way of saying yes
@@ -999,6 +1013,19 @@ def gossip_lands(w, pid, f):
     w.say("gossip." + pid, pid, "email" if pid == "okafor" else "text", [P("what", "Mrs Dreesen brought me a blanket. It was kindly meant. I hadn't realised people had been told." if pid == "okafor" else "so everyone knows then. cheers", vital=True)], h, "noise")
 
 
+def _struck(text, flat):
+    """'Cancel 2D', '2D is off the list'. Not: 'go to 3D, and leave the gas off'. That once cost a man his front door."""
+    p, some = re.escape(flat.lower()), "|".join(re.escape(x.lower()) for x in PLACES)
+    return any(re.search(rf"\b(cancel|skip|drop|strike|scrap|forget|leave)\s+((about|the|that|jobs?|visit|in|at|to|for|out|and|both|{some}),?\s+)*{p}\b(?! (door|key|shut|open|as it is|until|till|for now|for later))", x)
+               or re.search(rf"\b{p}\b.*\b(off (the|your) list|not needed|isn't needed|no need|is cancelled|(cancel|skip|drop|forget|scrap|leave) (it|that|that one))\b(?! (until|till|for now|for later|open|shut))", x)
+               or re.search(rf"\bno need\b.*\b{p}\b", x) for x in re.split(r"[.?!;]\s+", text.lower().rstrip(".?!")))
+
+
+def _can_wait(text, flat):
+    p = re.escape(flat.lower())
+    return any(re.search(rf"\b{p}\b[^,]*\b(can wait|has to wait|will have to wait|comes last|goes last|(leave|do) (it|that) (until|till|for) (later|last|tomorrow|now))\b", x) for x in re.split(r"[.?!;]\s+", text.lower().rstrip(".?!")))
+
+
 def _list_talk(w, text):
     """Teun keeps a list and works it from the top. Ring him to change the order or strike something off."""
     todo = w.s.get("teun_list") or []
@@ -1007,14 +1034,18 @@ def _list_talk(w, text):
     if been and has(text, "what was", "what were", "what made", "what did you", "what caused", "the cause", "did you find", "is it only", "was it only", "is it safe", "could it"):
         return [P("answer", f"{been}? " + w.s["teun_did:" + been], vital=True)]
     text = re.sub(r"(?i)\b(leave|drop|skip|forget)\s+(whatever|what|everything|the rest|all)\b", "now", text)     # 'leave what you're on and go there now'
-    if named and has(text, "cancel", "skip", "drop", "leave", "strike", "forget", "off the list", "off your list", "not needed", "no need"):
-        for j in named:
-            todo.remove(j)
-    elif named and has(text, "first", "before", "urgent", "priority", "now", "straight", "next", "ahead", "top", "tonight", "go home"):
-        front = min(named, key=lambda j: text.lower().index(j[0].lower()))
+    gone, later = [j for j in named if _struck(text, j[0])], [j for j in named if _can_wait(text, j[0])]
+    for j in gone + [j for j in later if j not in gone]:
+        todo.remove(j)
+        if j not in gone:
+            todo.append(j)
+    if (rest := [j for j in named if j not in gone + later]) and has(text, "first", "before", "urgent", "priority", "now", "straight", "next", "ahead", "top", "tonight", "go home"):
+        front = min(rest, key=lambda j: text.lower().index(j[0].lower()))
         todo.remove(front)
         todo.insert(0, front)
-    elif not named and (new := next((x for x in PLACES if x != "the office" and has(text, x)), None)) and has(text, "go there", "goes first", "go first", "has to go first", "comes first", "drop the job", "drop what", "right away", "go now"):
+    elif gone or later:
+        pass
+    elif not named and (new := next((x for x in PLACES if x not in ("the office", "stores") and has(text, x)), None)) and has(text, "go there", "goes first", "go first", "has to go first", "comes first", "drop the job", "drop what", "right away", "go now"):
         return [P("answer", f"{new}? not on my list. send it over as a job and say its first, then ill turn round", vital=True)]
     elif not has(text, "list", "busy", "how long", "what order", "when will you", "when can you", "how far"):
         return None
@@ -1043,6 +1074,8 @@ def hear_teun(w, stance, text, c):
 
 def hear_halima(w, stance, text, c):
     about = has(text, "courier", "parcel", "delivery", "asking for you", "asking about you", "looking for you", "asked for you", "your name", "tablets", "pharmacy")
+    if has(text, "rice") and ("halima", "I made too much rice. I always make too much. I'm sorry, what were you asking?") in w.repeated:
+        return [P("answer", "Oh, the rice. Somebody from the second floor took it. He asked for the recipe and wrote it on his hand.", vital=True)]
     if has(text, "inspector", "inspection", "photo"):
         return [P("answer", "Thank you for warning me. I'll keep the door shut and the radio on.", vital=True)]
     if about and "courier" in w.known and true(w, courier="genuine") and stance != "refuse":
@@ -1057,6 +1090,11 @@ def hear_halima(w, stance, text, c):
         if already:
             return [P("answer", "Thank you for keeping me posted. I've a bag packed, just in case.", vital=True)]
         return [P("answer", "I haven't ordered anything. Thank you for telling me. Please don't tell anyone I'm here. Please.", vital=True, clue="courier.halima")]
+
+
+def at_home(w, pid, t):
+    """Awake and in, whatever the hours say."""
+    return pid == "noor" and frozen(w) and 8 * 60 <= t % DAY < 20 * 60
 
 
 def hear_zhou(w, stance, text, c):
@@ -1086,7 +1124,7 @@ def _names_flat(text):
 
 
 def hear_courier(w, stance, text, c):
-    office = has(text, "office", "front desk", "to us", "with us", "to the desk", "at the desk", "reception")
+    office = has(warm.GREETING.sub(" ", text), "office", "front desk", "to us", "with us", "to the desk", "at the desk", "reception")
     if true(w, courier="genuine"):
         if w.s["parcel"] == "delivered":
             return [P("answer", "All sorted, love, the lady rang us herself.", vital=True)]
@@ -1117,6 +1155,10 @@ def hear_joris(w, stance, text, c):
     looked = next((x[2] for x in reversed(w.contacts) if x[1] == "sent" and x[3] == "joris" and x[2] in small.BY_FLAT and has(text, x[2]) and small.state(w, small.BY_FLAT[x[2]]) in ("bad", "late", "held")), None)
     if stance == "ask" and looked:
         return [P("answer", f"{looked}? I looked! From the landing! It looked fine from the landing! Should I have gone IN?", vital=True)]
+    if stance == "ask" and has(text, "courier", "driver", "that man") and has(text, "look like", "what did he", "describe", "what car", "which van", "number plate", "did he say", "come back") and any(m.key == "joris.courier" for m in w.messages):
+        return [P("answer", "Tall! Polite! Nice coat! No parcel, now you say it! He knew her first name! Grey car, and off before I'd found my pen!" if true(w, courier="hunter") else "Short! Cross! A cap with PARCEL DIRECT on it! And a box with KEEP COOL on it! He did not keep cool!", vital=True)]
+    if stance == "ask" and has(text, "shower", "sealant", "reseal", "plumbing", "your trade", "do repairs"):
+        return [P("answer", "Me? With a shower? I did my mum's once! She moved out for a week! Get Teun! Or Marsh!", vital=True)]
     if stance in ("warn", "inform") and has(text, "address", "detail", "courier", "halima", "3c", "parcel", "anyone", "resident", "strangers"):
         w.set("joris_briefed", True, c)
         return [P("answer", "Got it, lips sealed!", vital=True)]
@@ -1136,6 +1178,8 @@ def hear_noor(w, stance, text, c):
 
 
 def hear_tenant2c(w, stance, text, c):
+    if w.s["cat"] == "ludo" and "cat.ludo" in w.learned and not has(text, "noor", "aziz", "1c", "admiral") and has(text, "is he eating", "how is he", "collar", "keep him in", "indoors", "tattoo", "chip"):
+        return [P("answer", "He eats better than I do. No collar. I'll keep him in, he's got the sofa anyway. He looks at the door a lot, as if he was expected somewhere.", vital=True)]
     if w.s["cat"] == "ludo" and has(text, "noor", "aziz", "1c", "admiral"):
         return _cat_from_ludo(w, c, [P("answer", "Admiral? Oh no. Oh, he did look like he had a rank. I'll take him down right now.", vital=True, clue="cat.ludo")])
 
@@ -1146,6 +1190,14 @@ def _cat_from_ludo(w, c, reply):
 
 
 def hear_accounts(w, stance, text, c):
+    other = next((x for x in PLACES if x not in ("2A", "3B", "accounts") and (x[0].isdigit() or x.startswith("Quay")) and has(text, x)), None)
+    if other and not re.search(r"(?i)\bnot 2a\b", text) and has(text, "2a", "petrie", "sam", "vos"):
+        other = None
+    if other and has(text, "letter", "letters", "notice", "notices", "reminder", "owe", "owes", "arrears", "rent", "account", "lease"):
+        if has(text, "died", "dead", "death", "late wife", "passed away", "widower", "widow"):
+            w.fact("ordinary", f"Accounts takes a dead woman's name off the letters to {other}." if other == "Quay Row 4" else f"Accounts holds the letters to {other}.", c, "relief")
+            return [P("answer", f"{other}. ...There's a statement for Friday with her name on it. I've taken it out, and I've taken her off the list. The system never asks. I'll look at his letters myself from now on.", vital=True)]
+        return [P("answer", f"{other}? Nothing owing and nothing going out. I looked twice.", vital=True)]
     if true(w, rent="behind") and has(text, "2a", "petrie", "sam", "vos"):
         if w.s["ledger"]:
             return [P("answer", "2A is on a payment plan. Nothing more goes out by itself.", vital=True)]
@@ -1182,7 +1234,8 @@ def hear_director(w, stance, text, c):
             return [P("answer", "He's got the roller in his hand. You can have him at half past twelve.", vital=True)]
         if stance == "refuse" or has(text, "need him", "needed", "can't", "cannot", "can not", "not possible", "no,", "urgent", "repairs", "instead", "problem", "keep him", "keep teun", "without"):
             w.set("lobby", "beige", w.fact("visit", "The desk says no. The lobby stays as it is, and Teun can work.", c, "relief"))
-            return [P("answer", "Oh, very well. Beige it is. If it comes up on Thursday I shall look at you.", vital=True)]
+            money = hear_director(w, stance, text, c) if has(text, "budget", "extra money", "more money") or re.search(r"(?i)\b\d+ (more|extra|left)\b|\byour yes\b", text) else None
+            return [P("answer", "Oh, very well. Beige it is. If it comes up on Thursday I shall look at you.", vital=True)] + (money or [])
         return [P("answer", "Is that a no? If it's a no, say no. Otherwise he paints.", vital=True)]
     if w.s.get("okafor_away") and has(text, "okafor", "3b"):
         return [P("answer", "I'll ring the daughter myself. And buy heaters. I don't care what it does to the Christmas party.", vital=True)]
@@ -1199,7 +1252,7 @@ def hear_director(w, stance, text, c):
         if w.s.get("director.night"):
             return [P("answer", "You have the CODE? Rosa gave it to you? In eleven years she never... All night, then. Yes, that is a yes, you may write it down. And nobody sits in my chair.", vital=True)]
         return [P("answer", "Open it, yes, until five. After that there's an alarm, and nobody but Rosa ever knew the code.", vital=True)]
-    if has(text, "budget", "money", "spend", "funds", "extra cost", "approve", "release", "bounced") and stance in ("ask", "inform", "warn"):
+    if has(text, "budget", "money", "spend", "funds", "extra cost", "approve", "release", "bounced", "your yes") and stance in ("ask", "inform", "warn"):
         if stance == "ask" and not has(text, "more", "extra", "another", "increase", "raise", "over", "extend", "additional", "can we", "could we", "can i", "could i", "short", "not enough", "need", "approve", "release", "bounced"):
             return [P("answer", f"{w.s['budget']} for the week, for people from outside. Our own cost nothing. Try to make that a principle.", vital=True)]
         if w.s["budget"] == 500:
@@ -1376,6 +1429,9 @@ def send_teun(w, where, job, c):
     for i, j in enumerate(todo):
         if j[0] == where:                            # told twice about the same place: one job, both instructions
             todo[i] = (where, j[1] + " / " + job, c)
+            if i and not has(job, "not urgent", "no hurry") and (FRONT.search(job) or has(job, "urgent", "goes first", "go first", "comes first", "first, now", "now, first", "before anything")):
+                todo.insert(0, todo.pop(i))
+                return "Teun: \"ok. list is " + ", ".join(j[0] for j in todo) + ", in that order\""
             return f"Teun: \"{where}s already on my list, nr {i + 1}\""
     if todo and FRONT.search(job):
         todo.insert(0, (where, job, c))
@@ -1425,7 +1481,14 @@ def _teun_there(w, where, job, c):
         return there[2]
     if w.s["teun"] != "working":
         return
-    if has(job, "heater") and has(job, "spare", "second", "plug", "loan") and (frozen(w) or where != "3B"):
+    at = w.s.get("heater_at")
+    if has(job, "heater") and at and at != where and frozen(w) and not has(job, "spare", "second", "plug") and re.search(MOVES, job.lower()):
+        if _takes_from(job, at) or has(job, "is free", "free now", "no longer needed", "don't need it", "doesn't need it"):
+            return _heater_moves(w, where, c, "teun")
+        return _report(w, "teun", "asks", [P("what", f"the heaters in {at} with people round it. not taking that off anyone unless you say so", vital=True)], c, "frost")
+    if w.s.get("spare_dead") and has(job, "heater") and has(job, "spare", "second", "plug"):
+        return _report(w, "teun", "scrap", [P("what", "that spare heaters still scrap. put it out for the scrap man", vital=True)], w.why["spare_dead"], "frost")
+    if has(job, "heater") and not w.s.get("spare_dead") and has(job, "spare", "second", "plug", "loan") and (frozen(w) or where != "3B"):
         f = w.fact("frost", "Teun opens up the second loan heater. It never needed a plug. The element is burnt through.", c)
         w.set("spare_dead", True, f)
         return _report(w, "teun", "spare", [P("what", "looked at the spare heater. its not the plug, the elements burnt through. its scrap, sorry. theres only the one joris has", vital=True)], f, "frost")
@@ -1452,6 +1515,9 @@ def _teun_there(w, where, job, c):
             _seal(w, "teun", c)
     elif where == "3C" and w.s["leak"] == "seeping":
         _report(w, "teun", "3c", [P("what", "3C ceiling is wet.", vital=True, clue="leak.stain"), P("where", "Its coming from above, thats 4C's shower.", "not a 3C problem", clue="leak.above")], w.fact("leak", "Teun looks at the wet ceiling in 3C. The cause is a floor up.", [c, w.why["leak"]]), "leak")
+    elif where == "3C" and _paints(w, "Teun", job, c):
+        _report(w, "teun", "3c.white", [P("what", "3C ceiling plastered and painted. she gave me rice", vital=True)], w.why["ceiling"], "leak")
+        return 3
     elif where == "3C":
         _report(w, "teun", "3c.after", [P("what", "3C ceiling is drying out. made it safe, will plaster when its dry.", "3C ok.", vital=True)], w.fact("leak", "Teun makes the ceiling of 3C safe.", [c, w.why["leak"]], "relief"), "leak")
     elif where == "boiler room" and frozen(w):
@@ -1465,12 +1531,25 @@ def _teun_there(w, where, job, c):
         w.set("door_mended", True, f)
         _report(w, "teun", "door", [P("what", "boiler room door shuts now, without the slamming. no hole left that i could see", vital=True)], f, "cat")
     else:
+        if w.s["boiler"] == "mended" and has(job, "radiator", "radiators", "bleed", "warm", "heating"):
+            return _report(w, "teun", "bled", [P("what", f"went round the radiators in {where}. let the air out, all warm now", vital=True)], w.fact("ordinary", f"Teun lets the air out of the radiators in {where}.", c, "relief"), "ordinary")
         if has(job, *HANDY):
+            w.s.setdefault("handy", []).append(where)
             return _report(w, "teun", "handy", [P("what", f"{where} done. five minutes, wd40 and a word", vital=True)], w.fact("ordinary", f"Teun does a small job at {where}: \"{job}\"", c), "ordinary")
         if w.s.get("teun_did:" + where):
             return _report(w, "teun", "again", [P("what", f"{where} again? did that one. looked anyway, its fine", vital=True)], w.fact("ordinary", f"Teun goes back to {where}, where everything is in order.", c), "ordinary")
         w.missed("job", "teun", f"{where}: {job}", "nothing obvious")
         _report(w, "teun", "nothing", [P("what", f"had a look at {where}, nothing obvious. what was it for?", vital=True)], w.fact("ordinary", f"Teun goes to {where} and finds nothing to repair.", c), "ordinary")
+
+
+def _paints(w, who, job, c):
+    """The stain in 3C, a day after the leak has stopped, if somebody says paint."""
+    if w.s["leak"] != "fixed" or w.s.get("ceiling") == "white" or not has(job, "plaster", "paint", "ceiling", "stain"):
+        return False
+    if who == "Teun" and (not has(job, "plaster", "paint") or w.now // DAY == w.facts[int(w.why["leak"][1:]) - 1].t // DAY):
+        return False
+    w.set("ceiling", "white", w.fact("leak", f"{who} plasters and paints the ceiling of 3C. Nobody had asked for that but the desk.", [c, w.why["leak"]], "relief"))
+    return True
 
 
 def _rats_seen(w, who, c):
@@ -1549,12 +1628,17 @@ def _heater_order(w, where, job, c):
     return "Joris: \"On it!" + (f" From {at} to {where}!" if at else "") + ("\"" if t // DAY == w.now // DAY else " First thing tomorrow, I'm off home!\"")
 
 
-def _heater_moves(w, where, c):
+def _heater_moves(w, where, c, who="joris"):
     at = w.s.get("heater_at")
-    f = w.fact("heat" if where == "3B" else "frost", f"Joris carries the only working loan heater to {where}" + (f", away from {at}." if at else "."), [c] + ([w.why["heater_at"]] if at else []), "relief")
+    if at == where:                                  # somebody else has been quicker
+        return
+    w.set("heater_to", where, c)
+    f = w.fact("heat" if where == "3B" else "frost", f"{PEOPLE[who]['name'].split()[0]} carries the only working loan heater to {where}" + (f", away from {at}." if at else "."), [c] + ([w.why["heater_at"]] if at else []), "relief")
     if at:
         w.set("heater_lost", at, f)
     w.set("heater_at", where, f)
+    if who == "teun":
+        return _report(w, "teun", "heater", [P("what", f"heaters in {where} now, was in {at}. its on", vital=True)], f, "frost")
     _report(w, "joris", "heater", [P("what", f"Took the heater from {at} to {where}! It's the only one that works!" if at else f"Heater delivered to {where}! That was the only one with a plug!", vital=True, clue="rec.stores")] + ([P("detail", "Brr, it was cold in there. He'd been wearing a coat.", clue="heat.cold")] if where == "3B" else []), f, "heat" if where == "3B" else "frost")
 
 
@@ -1732,6 +1816,10 @@ def send_marsh(w, where, job, c):
         elif where == "4C":
             if _zhou_opens(w, "marsh", c):
                 _seal(w, "marsh", c)
+        elif where == "3C" and w.s["leak"] == "seeping":
+            _report(w, "marsh", "3c", [P("what", "3C, love: that ceiling's wet, and it comes from the shower upstairs. No use plastering till that's mended. Keep her out from under it.", vital=True, clue="leak.above")], w.fact("leak", "Marsh & Daughter look at the ceiling of 3C, and then up.", [c, w.why["leak"]]), "leak")
+        elif where == "3C" and _paints(w, "Marsh & Daughter", job, c):
+            _report(w, "marsh", "3c", [P("what", "3C ceiling, plastered and painted. She made us rice. My daughter wants the recipe.", vital=True)], w.why["ceiling"], "leak")
         elif there_ := small.job(w, "Marsh & Daughter", where, c):
             _report(w, "marsh", "small", [P("what", there_[0], vital=True)], there_[1], "small." + small.BY_FLAT[where])
         else:
@@ -1782,6 +1870,8 @@ def nothing_seen(w, where):
 
 def seen(w, where, c):
     small.seen(w, where, c)
+    if where == "lobby" and T("Thu 13:55") <= w.now <= T("Thu 15:00"):
+        return "A man in a grey coat is reading the noticeboard. He reads all four expired notices, to the end, and writes something down after each. Henrietta Blom stands next to him, in front of the plant."
     if told := warm.visit(w, where, c):
         return told
     if where == "boiler room" and tap.shut(w):

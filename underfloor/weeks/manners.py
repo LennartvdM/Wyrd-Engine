@@ -8,6 +8,7 @@ from . import small_letters as small
 GUEST = ("teun", "akkerman", "okafor", "emeka", "winkel", "gert", "pauline", "dreesen", "zhou", "mei-lin", "samira", "aziz", "iris", "cor", "rooij", "neighbour", "neighbor", "technician", "colleague", "resident",
          "someone", "somebody", "anyone", "anybody", "him", "her", "them", "one of", "a man", "a woman", "a family", "a person", "guest")
 _BED = re.compile(r"\b(host|sofa|couch|armchair|warm corner|spare (bed|room|chair)|put \w+ up|take (?!the |your |a |you )[\w.' ]{1,25} in\b|share your|(chair|bed|place|corner|room|seat) (by|at|near|beside|with|for|free)\b"
+                  r"|take in (one|a|some\w+|mr|mrs|ms|him|her)\b|(would|could|will|can) you (have|take) (mr|mrs|ms|one|some(one|body)|him|her|a (quiet |single )?(guest|man|woman|neighbou?r))\b(?! (a )?(word|call|look|ring|message|down|up|home|back|over|to|there|out|outside|a |the |some))"
                   r"|(sit|sit down|sleep|stay|night|warm up|be|come) (\w+ )?(at|with|by|beside|in|on) (yours\b|you\b(?! (sister|family|daughter|mother))|your (place|house|home|flat|sofa|floor|stove|fire|heater|living|spare|kitchen)))")
 
 BEDS = {
@@ -27,7 +28,7 @@ COLD = {
     "femi": "We're all in one room under everything we own. It's honestly kind of nice.", "halima": "I have blankets. Thank you for asking. People don't, usually.", "sam": "I've got oven gloves on, so I can't type much. It's fine though.",
     "tenant2c": "Two jumpers and a very small stove for camping. Not lit! Not lit.", "winkel": "I've a stove. I've always had a stove. They laughed at me in 1994.",
 }
-OFFICE = {"rooij": "We're down in your office. Cor has the good chair. He says he's never going home.", "sam": "I'm at your spare desk. Somebody rang for you, I took a message, it was about bins.", "femi": "We're all in your office! Jonah's found the laminator.",
+OFFICE = {"dennis": "I'm at your office most of the time, I think. Nobody has asked me to leave.", "rooij": "We're down in your office. Cor has the good chair. He says he's never going home.", "sam": "I'm at your spare desk. Somebody rang for you, I took a message, it was about bins.", "femi": "We're all in your office! Jonah's found the laminator.",
           "bos": "I am in your MEETING ROOM. It has a DOOR. I may STAY.", "holt": "I'm down in your office with the thermos. It's like the canteen in '84."}
 WARM_HERE = {"lotte": "It's warm, yes. We've our own boilers on the Row.", "dennis": "It's warm here, yes. We've our own boilers on the Row. There's a chair free, if it comes to that."}
 
@@ -41,6 +42,8 @@ def _dennis(w, text, c):
     """The one door nobody planned for. Three out of three blind players rang it, so now it opens."""
     if has(text, "okafor", "emeka"):
         return "He's welcome. But I rang him, to say so, and he won't cross that ice with his knees. He said to give it to somebody who needs it."
+    if has(text, "winkel", "gert") and not has(text, "guest", "somebody", "someone"):
+        return "Winkel, with the hedge? He's got a stove. He told me about it in 1994, and most winters since. He'd not leave it."
     if not has(text, "teun", "akkerman", "technician", "repairman"):
         return "I'd not know what to say to a lady. A man on his own, who's had a day's work, him I could manage. Have you got one of those?"
     if w.s.get("night.teun"):
@@ -62,7 +65,9 @@ def talk(w, pid, stance, text, c, frozen):
     st = small.state(w, k) if k and w.s.get("small.sent." + k) else None
     if pid == "dennis" and frozen and st != "late" and has(text, "teun", "akkerman") and has(text, "come to you", "come over", "come round", "have him", "supper", "the night", "stay with you"):
         return line(_dennis(w, text, c))
-    if bed_asked(text) and not (pid == "okafor" and has(text, "winkel", "gert")):
+    if pid == "halima" and frozen and w.now < T("Thu 23:00") and stance in ("offer", "ask") and has(text, "a warm house", "one of the houses", "guest", "small room", "a room", "another flat", "other place", "warm place", "somewhere warm"):
+        return line("No. Thank you. I don't sleep in houses I don't know. Here I know what every sound is.")
+    if bed_asked(text) and not (pid == "okafor" and has(text, "winkel", "gert")) and not (pid == "rosa" and has(text, "code", "alarm")):
         if pid == "dennis" and frozen and st != "late":
             return line(_dennis(w, text, c))
         if pid == "dennis":
@@ -84,7 +89,7 @@ def talk(w, pid, stance, text, c, frozen):
         return line("They've got a tube in his nose and he's told the whole ward about our plants. Not this week, they say.")
     if pid == "rooij" and st == "late" and has(text, "your door", "the door", "yourself", "and you", "family", "stay with"):
         return line("I leave the door open now. There's a draught, but I leave it open.")
-    if frozen and w.s.get("office:" + pid) and has(text, "warm", "cold", "heating", "freezing", "heater", "tonight", "last night", "through the night", "office"):
+    if frozen and w.s.get("office:" + pid) and not (pid == "rooij" and st == "late") and has(text, "warm", "cold", "heating", "freezing", "heater", "tonight", "last night", "through the night", "office"):
         return line(OFFICE.get(pid, "We came down to your office in the end. It was warm. Somebody kept pouring tea."))
     if frozen and has(text, "warm", "cold", "heating", "freezing", "heater", "tonight", "last night", "through the night"):
         if pid in WARM_HERE and st != "late":

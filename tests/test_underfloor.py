@@ -2346,3 +2346,158 @@ def test_asking_whether_the_tap_is_open_opens_nothing():
     week.hear(w, "joris", "ask", "Is 3B open?", w.fact("desk", "x", kind="choice"))
     s.world.advance(T("Mon 15:00"))
     assert w.s["heat"] == "cold"
+
+
+# ---- 0.16.1: what two games by strong players turned up
+
+def teuns_list(text, todo=("2D", "3D", "2B")):
+    s = Session(week, 42, truths={**CLASSIC, "van": "abandoned"})
+    s.world.advance(T("Wed 12:15"))
+    w = s.world
+    w.s["teun"], w.s["teun_list"] = "working", [(x, "a job", w.fact("desk", "x", kind="choice")) for x in todo]
+    said = week.hear(w, "teun", "inform", text, w.fact("desk", "x", kind="choice"))
+    return [j[0] for j in w.s["teun_list"]], " ".join(p.true for p in said or [])
+
+
+def test_leaving_the_gas_off_does_not_take_a_job_off_the_list():
+    assert teuns_list("3D has to go first, before 2D. The gas is off and the window is open. Leave the gas off until it's safe.")[0] == ["3D", "2D", "2B"]
+    assert teuns_list("Please go to 3D now and drop the tools off later.")[0] == ["3D", "2D", "2B"]
+    assert teuns_list("2D first, please. Leave the door open when you go.")[0] == ["2D", "3D", "2B"]
+
+
+def test_a_job_is_struck_when_the_words_are_about_that_job():
+    for text in ("Please cancel 2D.", "2D is off the list.", "2D: no need any more, it is not needed.", "You can skip 2D.", "Forget about 2D.", "Take 2D off your list."):
+        assert teuns_list(text)[0] == ["3D", "2B"], text
+    assert teuns_list("Skip 2D and do 2B first.")[0] == ["2B", "3D"]
+
+
+def test_a_job_that_can_wait_goes_to_the_back():
+    assert teuns_list("2D can wait.")[0] == ["3D", "2B", "2D"]
+
+
+def test_first_moves_a_job_that_is_already_on_the_list():
+    s = tuesday(minutes=1440 + 900)
+    for where in ("1B", "4D", "4B"):
+        send(s, "Teun Akkerman", where)
+    assert "list is 4B, 1B, 4D" in send(s, "Teun Akkerman", "4B", "URGENT, a child can open that window")
+    assert "already on my list" in send(s, "Teun Akkerman", "4D", "Not urgent, but the tap drips as well")
+
+
+def test_told_it_stays_open_all_night_they_ask_about_the_alarm_until_somebody_has_the_code():
+    for pid in ("pauline", "samira", "zhou", "okafor", "tenant2c"):
+        text = "The office stays open and warm all night, please come down." if pid != "tenant2c" else "The office is open all night. Would you knock on every door?"
+        w, _, said = told(week, "Thu 15:10", pid, text, **{**CLASSIC, "frost": "oxygen"})
+        assert "Rosa" in said, (pid, said)
+        w._learn(["rosa.alarm"])
+        again = " ".join(p.true for p in week.hear(w, pid, "inform", text, w.fact("desk", "x", kind="choice")) or [])
+        assert "Rosa" not in again and "Until" not in again, (pid, again)
+
+
+def test_accounts_answers_about_the_house_that_was_asked_about():
+    w, _, said = told(week, "Wed 14:00", "accounts", "Quay Row 4: Mrs Brandt died on the 3rd. Please stop every letter in her name.", **CLASSIC)
+    assert "Quay Row 4" in said and "2A" not in said
+    assert "2A" in told(week, "Wed 14:00", "accounts", "Is any letter going out to 2A?", **CLASSIC)[2]
+    assert "1B" in told(week, "Wed 14:00", "accounts", "Does 1B owe any rent?", **CLASSIC)[2]
+
+
+def test_dennis_can_be_invited_and_can_be_asked():
+    w, _, said = told(week, "Thu 15:00", "dennis", "Come over and sit with us in the office tonight.", "offer", **CLASSIC)
+    assert w.s.get("office:dennis") and "boilers" not in said
+    assert not told(week, "Thu 15:00", "dennis", "Could you have Teun in your spare chair tonight? The office is full.", "ask", **CLASSIC)[0].s.get("office:dennis")
+
+
+def test_taking_a_cat_down_to_1c_is_not_a_request_for_a_bed():
+    from underfloor.weeks.manners import bed_asked
+    assert not bed_asked("Would you take him down to 1C today after four?") and not bed_asked("Could you have a word with him?")
+    assert bed_asked("Would you take in one quiet guest for tonight?") and bed_asked("Would you have Mr Winkel by your warm stove today?")
+
+
+def test_a_refused_parcel_is_not_invited_to_the_counter():
+    text = "Hello, this is the office at Tallow & Quay. We don't tell anyone who lives here. Please return the parcel to the sender."
+    w, _, said = told(week, "Tue 10:40", "courier", text, "refuse", **{**CLASSIC, "courier": "genuine"})
+    assert w.s["parcel"] == "depot" and "counter" not in said
+
+
+def test_rosa_gives_the_code_when_asked_for_the_code():
+    text = "I want to keep the office open tonight as a warm room for somebody who can't cope. What is the alarm code? And who should stay with you?"
+    assert "1979" in told(week, "Thu 11:50", "rosa", text, "ask", **CLASSIC)[2]
+
+
+def test_marsh_paints_a_ceiling_that_is_dry_and_not_one_that_is_wet():
+    for leak, line in (("fixed", "plastered and painted"), ("seeping", "from the shower upstairs")):
+        s = Session(week, 42, truths=CLASSIC)
+        s.world.advance(T("Mon 15:00"))
+        w = s.world
+        if leak == "fixed":
+            w.set("leak", "fixed", w.fact("leak", "x"))
+        s.act("desk", "send", {"to": "Marsh & Daughter", "where": "3C", "text": "Bathroom ceiling: plaster and paint."})
+        s.world.advance(T("Tue 12:00"))
+        assert any(line in m.text for m in w.messages) and (w.s.get("ceiling") == "white") == (leak == "fixed")
+
+
+def test_teun_can_carry_the_heater_and_does_not_take_it_from_anybody():
+    for text, at in (("Take the loan heater out of 1C, please, and bring it to 3C.", "3C"), ("Please bring the heater to 3C.", "1C")):
+        s = Session(week, 42, truths={**CLASSIC, "van": "abandoned"})
+        s.world.advance(T("Thu 08:30"))
+        w = s.world
+        w.s["teun"] = "working"
+        s.act("desk", "send", {"to": "Joris Baan", "where": "1C", "text": "Take the good loan heater to 1C."})
+        s.world.advance(T("Thu 11:00"))
+        assert w.s["heater_at"] == "1C"
+        s.act("desk", "send", {"to": "Teun Akkerman", "where": "3C", "text": text})
+        s.world.advance(T("Thu 16:00"))
+        assert w.s["heater_at"] == at, text
+
+
+def test_a_letter_that_crossed_a_telephone_call_says_so():
+    s = Session(week, 42, truths=CLASSIC)
+    s.world.advance(T("Mon 09:00"))
+    s.act("desk", "write", {"to": "Gert Winkel", "stance": "ask", "text": "What is the matter with the hedge?"})
+    s.act("desk", "call", {"to": "Gert Winkel", "stance": "ask", "text": "Good morning, how are you?"})
+    s.world.advance(T("Mon 13:00"))
+    assert any(m.key.startswith("reply.winkel") and "before you rang" in m.text for m in s.world.messages)
+
+
+def test_noor_is_at_home_when_the_school_is_frozen():
+    s = Session(week, 42, truths={**CLASSIC, "frost": "baby"})
+    s.world.advance(T("Tue 10:00"))
+    assert not s.world.reachable("noor")
+    s.world.advance(T("Thu 10:00"))
+    assert s.world.reachable("noor")
+    s.act("desk", "call", {"to": "Noor Aziz", "stance": "offer", "text": "Please move into the guest flat 1D, all of you."})
+    assert s.world.s.get("guest_for") == "samira" and "samira" in s.world.known
+
+
+def test_places_change_when_something_has_been_done_there():
+    s = Session(week, 42, truths=CLASSIC)
+    w = s.world
+    w.advance(T("Mon 10:00"))
+    c = w.fact("desk", "x", kind="choice")
+    assert "sticks" in w._look("bike shed", c)
+    w.s["handy"] = ["bike shed"]
+    assert "sticks" not in w._look("bike shed", c)
+    w.advance(T("Thu 14:20"))
+    assert "grey coat" in w._look("lobby", c)
+    w.advance(T("Fri 13:00"))
+    assert "is running" in w._look("boiler room", c)
+
+
+def test_whoever_stays_in_the_office_sees_who_came():
+    for invited in (True, False):
+        s = Session(week, 42, truths=CLASSIC)
+        w = s.world
+        w.advance(T("Thu 15:00"))
+        w._learn(["rosa.alarm"])
+        if invited:
+            week.hear(w, "holt", "offer", "Please come down to the office, it is warm and open all night.", w.fact("desk", "x", kind="choice"))
+        s.act("desk", "evening", {"where": "the office"})
+        w.advance(T("Fri 09:00"))
+        saw = next(o["text"] for o in w.outcomes if o["verb"] == "evening" and "digits" in o["text"])
+        assert ("thermos" in saw) == invited and ("nobody has come" in saw) == (not invited)
+
+
+def test_searching_for_a_cold_flat_does_not_hand_over_the_list():
+    for words, found in (("3B heating", False), ("Okafor radiator cold", False), ("914 outstanding", True), ("arrears list", True)):
+        s, w = cold_by_list("Mon 09:00")
+        s.act("desk", "lookup", {"text": words})
+        assert ("close supply" in w.outcomes[-1]["text"]) == found, words

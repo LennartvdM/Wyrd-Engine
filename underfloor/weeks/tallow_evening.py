@@ -58,6 +58,7 @@ def go(w, where, c):
             return "At six a box by the door starts to count back from thirty, out loud, and wants four digits. You don't have four digits. You are home by seven.", False
         if w.s["boiler"] != "dead":
             return "You know the code, so the alarm lets you be. Nobody rings. You read old post until the letters move, and none of it is news.", True
+        w.at(T("Thu 19:00"), lambda: w.happened(OFFICE, warm.sitting(w)))
         w.at(T("Thu 21:00"), _head_count, w, c)
         return "You give the alarm its four digits, put the kettle on and turn all the lights up.", True
     if where == "1D" and w.s["boiler"] == "dead":
@@ -95,7 +96,7 @@ def _head_count(w, c):
         return
     if not any(x[0] >= T("Thu 08:00") and x[2] in ("okafor", "3B") for x in w.contacts):
         w.fact("frost", "At nine nobody in the warm office misses Mr. Okafor, because nobody there had thought of him.", c)
-        return w.happened(OFFICE, "By nine every chair is taken. It smells of soup and wet wool.")
+        return w.happened(OFFICE, "By nine every chair is taken. It smells of soup and wet wool." if any(w.s.get("office:" + p) for p in warm.COMES) else "At nine you turn half the lights off again.")
     warm._okafor(w, c, "At nine the desk counts heads in the warm office, finds one too few, and goes up. Mr. Okafor cannot say no to somebody standing in his kitchen.")
     w.happened(OFFICE, "At nine you count heads, and there is one too few. You go up to 3B. He says no, thank you, and then he looks at you, and gets his cardigan.")
 
