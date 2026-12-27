@@ -3334,3 +3334,72 @@ def test_the_electrician_is_no_secret():
     other.advance(T("Tue 14:00"))
     said = week.hear(other, "director", "ask", "Who do you use for electrical work? Please tell me the firm.", other.fact("desk", "asks", kind="choice"))
     assert "The daughter is the electrician" in said[0].true
+
+
+def _go_and_look(wk, seed, when, where, before=()):
+    s = Session(wk, seed)
+    for t, verb, args in before:
+        s.world.advance(T(t))
+        s.act("desk", verb, args)
+    s.world.advance(T(when))
+    s.act("desk", "visit", {"where": where})
+    return s.world
+
+
+SOMEBODY = ("nobody", "no answer", "opens", "lets you in", "shows you", "talks to you", "through the letterbox", "everybody", "somebody", "small boy")
+
+
+@pytest.mark.parametrize("when", ["Mon 11:00", "Wed 11:00", "Thu 15:00", "Fri 10:00", "Fri 14:30"])
+@pytest.mark.parametrize("seed", [1, 2])
+def test_a_visit_says_who_is_there_or_that_nobody_is(when, seed):
+    flats = {}
+    for p in week.PEOPLE.values():
+        if p.get("flat"):
+            flats.setdefault(p["flat"], []).extend(p["name"].split())
+    for flat, names in flats.items():
+        if flat in ("3C", "1B", "4A", "4B", "4D", "2B", "Quay Row 2") and "late" not in str(_go_and_look(week, seed, when, flat).s.get("small." + str(small_letters.BY_FLAT.get(flat)))):
+            continue                                     # there the thing itself is the answer
+        text = _go_and_look(week, seed, when, flat).outcomes[-1]["text"]
+        assert any(n in text for n in names) or any(x in text.lower() for x in SOMEBODY), (flat, text)
+
+
+def test_nobody_offers_tea_from_a_hospital():
+    for seed in (1, 2, 3, 5):
+        w = _go_and_look(week, seed, "Fri 10:00", "3B")
+        assert w.s.get("okafor_away") and "Nobody is home" in w.outcomes[-1]["text"] and "tea" not in w.outcomes[-1]["text"]
+
+
+@pytest.mark.parametrize("when", ["Mon 11:00", "Tue 15:00"])
+def test_112_does_not_send_you_to_the_hospital_for_somebody_on_her_kitchen_floor(when):
+    s = Session(week, 2)
+    w = s.world
+    assert small_letters.state(w, "2q") == "bad"
+    w.advance(T(when))
+    s.act("desk", "call", {"to": "112", "stance": "ask", "text": "Greta Kuipers at Quay Row 2 is not answering the door and nobody has seen her. Please do a welfare check."})
+    assert "She's on the floor, and she's talking" in w.outcomes[-1]["text"] and small_letters.state(w, "2q") == "mended"
+    w.advance(END)
+    assert not any(h["situation"] == "small.2q" for h in w.harms)
+    assert not any(m.key == "small.2q" for m in w.messages) or when.startswith("Tue")
+
+
+def test_who_goes_to_look_before_the_letter_finds_what_the_letter_is_about():
+    w = _go_and_look(week, 2, "Mon 11:00", "Quay Row 2")
+    assert "a voice, very small" in w.outcomes[-1]["text"] and small_letters.state(w, "2q") == "mended"
+    w.advance(END)
+    assert not any(m.key.startswith("small.2q") for m in w.messages)
+    w = _go_and_look(week, 1, "Mon 11:00", "2D")
+    assert "through the letterbox" in w.outcomes[-1]["text"]
+    w.advance(T("Tue 14:00"))
+    assert any(m.key == "small.2d" for m in w.messages), "they write all the same"
+
+
+def test_nobody_is_at_home_during_the_funeral():
+    from underfloor.weeks import quill_stille as quill
+    for where, when in (("Adler house", "Wed 11:00"), ("Boon house", "Wed 14:45"), ("Dunne house", "Fri 09:40")):
+        assert "Nobody is in" in _go_and_look(quill, 1, when, where).outcomes[-1]["text"]
+        assert "Nobody is in" not in _go_and_look(quill, 1, "Mon 11:00", where).outcomes[-1]["text"]
+
+
+def test_a_family_in_hospital_is_not_polite_about_the_cold_at_home():
+    w = _go_and_look(week, 1, "Fri 10:00", "1C")
+    assert w.s.get("hospital") == "samira" and "Nobody is home" in w.outcomes[-1]["text"]

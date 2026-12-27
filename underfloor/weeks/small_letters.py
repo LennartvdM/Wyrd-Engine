@@ -215,7 +215,25 @@ def start(w, root):
             w.at(T(e["due"]), _due, w, k, e)
 
 
+EARLY = {"2d": "2D", "2q": "Quay Row 2"}            # these two have been going on since Sunday, letter or no letter
+
+
+def early(w, where, c):
+    """Somebody is at the door before the letter is. Returns what is to be seen there, or None if that is nothing new."""
+    k = next((k for k, flat in EARLY.items() if flat == where), None)
+    if not k or w.s.get("small.sent." + k):
+        return None
+    text = SMALL[k]["see_" + state(w, k)].replace("Three trays", "Two trays")
+    w.set("small.sent." + k, True, w.fact("small." + k, f"Somebody goes to {where} before anybody has written about it. " + text, [c, w.why["small." + k]]))
+    w._learn([f"small.{k}.see.{state(w, k)}"])
+    return text
+
+
 def _send(w, k, e, root):
+    if w.s.get("small.sent." + k):                       # found before it was written
+        if state(w, k) not in ("mended", "tidied"):
+            w.say("small." + k, e.get("sender", e["pid"]), "email", ANGRY[k] if w.s["small.tone." + k] == "angry" else e["letter"], w.why["small.sent." + k], "small." + k)
+        return
     f = w.fact("small." + k, ("It is serious. " + e["see_bad"]) if state(w, k) == "bad" else ("There is nothing much wrong. " + e["see_fine"]), root)
     w.set("small.sent." + k, True, f)
     w.say("small." + k, e.get("sender", e["pid"]), "email", ANGRY[k] if w.s["small.tone." + k] == "angry" else e["letter"], f, "small." + k)
@@ -223,6 +241,8 @@ def _send(w, k, e, root):
 
 def _due(w, k, e):
     from . import tallow_evening
+    if state(w, k) in ("mended", "tidied"):
+        return
     why = [w.why["small.sent." + k], w.why["small." + k]]
     if state(w, k) == "held":
         points, text = e["stop_harm"]
@@ -262,9 +282,41 @@ def job(w, who, where, c):
 
 def seen(w, where, c):
     """The desk goes itself. For the two who need a person rather than a tool, that is the answer."""
-    k = BY_FLAT.get(where)
+    k, told = BY_FLAT.get(where), early(w, where, c)
     if k and "kind" in SMALL[k] and w.s.get("small.sent." + k) and state(w, k) in ("bad", "held"):
         _mend(w, k, f"The desk goes to {where} in person, and that is what was needed.", c)
+    return told
+
+
+# who is there afterwards, and who is not: a visit always says so
+AFTER = {
+    "holt": "The wall is black round the fuse box, and there is no fuse box. Dagmar Holt sits by the open window in her coat. The clock is in the bin.",
+    "bos": "There is not much kitchen left. Astrid Bos shows you her hand, and then the socket, and says nothing, which is worse.",
+    "rooij": "Half a door, and a sheet of plywood. Iris van Rooij is in there alone, watering the plants from a list.",
+    "kuipers": "Nobody is in. The trays are gone, and somebody has scrubbed the step.",
+    "menon": "The window has been nailed shut. Ravi Menon stands in front of it anyway, with a twin on each arm.",
+    "lindgren": "Bea Lindgren has hung her bicycle lamp at the top of the stairs. The lid of the piano is down.",
+    "wilk": "Nobody answers. There is tape across the door, and still a smell of onions.",
+    "femi": "Three of the four are in. A chair stands against the bathroom door. Femi doesn't make a joke.",
+    "lotte": "Nobody is in. The kitchen window is open, and there is a chair lying on the grass below it.",
+    "dennis": "Nobody is in. On the pavement are four marks, where the feet of a chair were.",
+}
+
+
+def look(w, k):
+    """What a second look finds, once the letter has been written."""
+    pid, st = SMALL[k]["pid"], state(w, k) if w.s.get("small.sent." + k) else None
+    name = PEOPLE[pid]["name"]
+    if st == "late":
+        return AFTER[pid]
+    if k == "2q" and st == "mended":
+        return "Nobody is in. The trays are gone. A neighbour is watering the pots, and says that Greta Kuipers rang from the hospital to ask about them."
+    if k == "4q" and st == "mended":
+        return "Dennis Brandt opens before you have rung. There are two cups out."
+    if k == "5q" and st == "held":
+        return "Nobody is in. Lotte Vermeer is at her sister's, as you said. The old lock is still on the door."
+    return {"mended": f"Whatever was wrong here has been put right. {name} shows you, twice.", "tidied": f"It wasn't much, and now it isn't anything. {name} shows you, twice.",
+            "held": f"{name} is doing exactly as you said. The thing itself is still broken."}.get(st, "You ring. Nobody comes to the door.")
 
 
 def talk(w, pid, stance, text, c):

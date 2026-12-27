@@ -166,7 +166,7 @@ CLUES = [
     C("see.garage", "ordinary", "place:garage", (), "The hearse, polished. Behind the sun visor: peppermints, a road map from 1998, a spare tie. You turn the key. She starts, and sounds like a drawer full of spoons.", None, ("from:bram",), lambda w: w.s.get("hearse") != "dead" and w.now < T("Wed 09:30")),
     C("see.garage.out", "ordinary", "place:garage", (), "The garage is empty. There is a dry patch on the floor in the shape of a hearse, and next to it a bucket with some oil in it.", None, ("from:bram",), lambda w: w.s.get("hearse") != "dead" and _on_the_road(w)),
     C("see.garage.back", "ordinary", "place:garage", (), "The hearse, back again, polished again. There is clay from the cemetery in the tyres. Under the engine stands a bucket with some oil in it.", None, ("from:bram",), lambda w: w.s.get("hearse") != "dead" and w.now >= T("Wed 12:30") and not _on_the_road(w)),
-    C("see.harbour", "ordinary", "place:harbour", (), "The Trijntje, tied up, flag at half mast. Eight men are washing a deck that is already clean.", None, ("from:sjors",)),
+    C("see.harbour", "ordinary", "place:harbour", (), "The Trijntje, tied up, flag at half mast. Eight men are washing a deck that is already clean.", None, ("from:sjors",), lambda w: not _out(w, "harbour")),
     C("see.cafe", "ordinary", "place:Café Mondriaan", (), "The window seat is empty, and there is a RESERVED sign on it, and a coffee.", None, ("from:cafe",), lambda w: not w.s.get("aldo_buried")),
     C("quill.horses", "ordinary", "person:quill", ("castellan", "horses", "coach", "pay", "money", "policy"), "Castellan? Whatever they want. People remember horses. Money sorts itself out, it always has, nearly.", None, ("from:quill",), lambda w: not w.s.get("quill_knows") and w.now < T("Thu 14:00")),
     C("quill.loon", "hearse", "person:quill", ("van loon", "loon", "karel", "borrow"), "I shall not ring that man. If YOU ring him, I was not in the room. ...You might say sorry. From nobody in particular.", None, ("car.dead", "from:quill"), lambda w: not w.s.get("loan") and not w.s.get("loon_sorry")),
@@ -1312,17 +1312,48 @@ INSIGHT_NELL = ("nell.vos", "nell.bram")
 
 def _castellans(w):
     if w.now >= T("Thu 13:20"):
-        return "Nobody is in. There is a plate on the piano."
+        return "Nobody is in. There is a plate on the piano." if w.now < T("Thu 18:00") else "The mattresses are rolled up in the hall. Pilar sits at the kitchen table behind eleven plates, and is not washing any of them."
     if w.now >= T("Wed 11:00"):
         return "Mattresses in the hall. An uncle opens, in one sock. On the bed upstairs lies a red dress, with the hanger still in it." if w.s.get("room:blue") in ("missed", "went wrong") else "Mattresses in the hall. An uncle opens, in one sock. The blue dress has been put back, very neatly, by somebody who is offended."
     return "Eleven relatives, all of them talking. Pilar is on two telephones." if w.now < T("Tue 08:00") else "The aunts have divided the kitchen between them, and there is a border. Pilar waves at you with a saucepan."
 
 
+def _boom_grave(w):
+    if w.now < T("Fri 10:20") or w.s.get("crew") == "yes":
+        return None
+    if w.s["boon"] == "cremated":
+        return "Mr. Oost is filling in a grave that has nobody in it. He says that he has never had to do that before."
+    if w.s.get("loan") and w.s.get("geertje") == "later" and w.s.get("grave_waits"):
+        return "A grave with boards over it. One o'clock, says Mr. Oost." if w.now < T("Fri 12:45") else "They bury Wouter de Boom. Blue jerseys, and Geertje in front of them. Somebody keeps looking at a watch, and it isn't her." if w.now < T("Fri 14:00") else None
+    if w.now < T("Fri 11:50"):
+        return "Geertje, her family and a great many blue jerseys stand at an open grave. They are all looking at the gate."
+    return "They bury Wouter de Boom. By the gate stands a van that says KOK FISH." if w.now < T("Fri 13:00") else None
+
+
+# who is not at home, because they are at the funeral
+OUT = {
+    "Adler house": ("Wed 10:30", "Wed 13:00", "Nobody is in. There are two cups on the draining board."),
+    "Boon house": ("Wed 14:15", "Wed 16:30", "Nobody is in. Through the window you see one sofa, with five dents in it."),
+    "De Boom house": ("Fri 10:20", "Fri 14:00", "Nobody is in. Somebody has turned his chair towards the sea."),
+    "Dunne house": ("Fri 09:15", "Fri 12:00", "Nobody is in. The light is on in the study."),
+    "harbour": ("Fri 10:20", "Fri 14:00", "The Trijntje, tied up, flag at half mast, and nobody on her."),
+}
+
+
+def _out(w, where):
+    a, b, text = OUT.get(where, ("Mon 00:00", "Mon 00:00", None))
+    return text if T(a) <= w.now < T(b) and not (where in ("De Boom house", "harbour") and w.s["boon"] == "cremated") else None
+
+
 def nothing_seen(w, where):
+    if told := _out(w, where):
+        return told
     if where == "cemetery":
         if T("Thu 08:15") <= w.now < T("Thu 10:30"):
             return "They bury Aldo Pereira. There: " + (w.s.get("aldo_there") or ", ".join(_aldo(w)) or "a driver, and Mr. Oost, who has taken off his cap") + "."
-        if w.now >= T("Fri 10:20") and w.s.get("crew") == "yes":
+        if told := _boom_grave(w):
+            return told
+        if T("Fri 10:20") <= w.now < T("Fri 13:00") and w.s.get("crew") == "yes":
             return "A great many people in blue jerseys. A fish cart by the gate, very clean."
         if T("Wed 10:15") <= w.now < T("Wed 13:00"):
             return "You stay by the gate. Forty-one people" + (", and one by the yew" if w.s["ruth"] == "told" and true(w, ruth="companion") else "") + ". Bells, for two minutes. Nobody seems to know how to leave."

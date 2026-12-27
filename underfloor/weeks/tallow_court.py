@@ -186,7 +186,7 @@ CLUES = [
     C("rec.1c", "frost", "record:1C", ("1c", "aziz", "samira", "noor"), "S. Aziz, N. Aziz (9). Tenants since 2019.", None, ("frost.little",), when=lambda w: true(w, frost="oxygen")),
     C("rec.3a.oxygen", "frost", "record:3A", ("3a", "pauline", "dreesen"), "P. Dreesen, tenant since 1994. Complaints: 41. Grid operator: registered for priority power, medical.", None, ("frost.power",), when=lambda w: true(w, frost="oxygen")),
     C("rec.3a", "frost", "record:3A", ("3a", "pauline", "dreesen"), "P. Dreesen, tenant since 1994. Complaints: 41.", None, ("frost.power",), when=lambda w: true(w, frost="baby")),
-    C("see.1c", "frost", "place:1C", (), "Samira opens the door with a baby inside her coat, under two jumpers. The baby is very quiet. So is Samira.", None, ("frost.little",), when=lambda w: frozen(w) and true(w, frost="baby")),
+    C("see.1c", "frost", "place:1C", (), "Samira opens the door with a baby inside her coat, under two jumpers. The baby is very quiet. So is Samira.", None, ("frost.little",), when=lambda w: frozen(w) and true(w, frost="baby") and w.s.get("hospital") != "samira"),
     C("see.1c.fine", "frost", "place:1C", (), "Samira and Noor are building a tent out of duvets. It is cold, and quite a good tent.", None, ("frost.little",), when=lambda w: frozen(w) and true(w, frost="oxygen")),
     C("see.3a", "frost", "place:3A", (), "Pauline opens the door four inches. Behind her something hums and clicks, and a thin plastic tube runs down the hall and up under her cardigan.", None, ("frost.power",), when=lambda w: true(w, frost="oxygen") and not w.s.get("hospital")),
     C("see.3a.empty", "frost", "place:3A", (), "Nobody answers. Behind the door something is still humming and clicking.", None, ("frost.power",), when=lambda w: w.s.get("hospital") == "pauline"),
@@ -265,8 +265,8 @@ CLUES = [
     C("rec.3b", "heat", "record:3B", ("3b", "okafor"),
       "E. Okafor, tenant since 1987. Next of kin: daughter Ngozi, 555-0190. Repairs this year: none recorded.", None, ("from:okafor", "noise.3b"), when=lambda w: w.s["heat"] != "fixed"),
     C("rec.3b.done", "heat", "record:3B", ("3b", "okafor"), "E. Okafor, tenant since 1987. Next of kin: daughter Ngozi, 555-0190. Repairs this year: radiator valve replaced this week.", None, ("from:okafor",), when=lambda w: w.s["heat"] == "fixed"),
-    C("see.3b", "heat", "place:3B", (), "It is colder in here than on the landing. He has his coat on, and offers you tea. There is an old electric fire with a brown mark on the carpet in front of it.",
-      None, ("from:okafor", "noise.3b"), when=cold),
+    C("see.3b", "heat", "place:3B", (), "It is colder in here than on the landing. Mr. Okafor has his coat on, and offers you tea. There is an old electric fire with a brown mark on the carpet in front of it.",
+      None, ("from:okafor", "noise.3b"), when=lambda w: cold(w) and not w.s.get("okafor_away")),
     C("noise.pauline", "noise", "person:pauline", ("noise", "night", "3b", "thump", "sound", "hear"),
       "Up and down, up and down, like someone marching. Since Saturday. Before that he was quiet as a mouse, I'll give him that.", "All night long. Every night!", ("from:pauline",), opening=True, when=lambda w: cold(w) or not slept_since(w, "heat")),
     C("pauline.quiet", "noise", "person:pauline", ("noise", "night", "3b", "sound", "hear", "quiet"), "Quiet as the grave. I almost miss it. Almost.", None, ("from:pauline",), opening=True, when=lambda w: not cold(w) and slept_since(w, "heat")),
@@ -321,7 +321,7 @@ CLUES = [
     C("see.3c.white", "leak", "place:3C", (), "The bathroom ceiling is white. Halima points at it, and then at a pan of rice, and won't hear of you leaving without some.", None, ("from:halima",), when=lambda w: w.s.get("ceiling") == "white"),
     C("see.3c.down", "leak", "place:3C", (), "There is no bathroom ceiling. There is a very good view of the underside of 4C's shower.", None, ("from:halima",), when=lambda w: w.s["leak"] == "down"),
     C("see.4c.in", "leak", "place:4C", (), "Mei-Lin lets you in, half asleep. The edge of the shower is black and soft, and the floor beside it gives under your foot.", None, ("see.3c",), when=lambda w: w.s.get("zhou_told") and w.s["leak"] == "seeping"),
-    C("see.4c.after", "leak", "place:4C", (), "A clean white line of new sealant round the shower. The floor is dry.", None, ("see.3c",), when=lambda w: w.s.get("zhou_told") and w.s["leak"] == "fixed"),
+    C("see.4c.after", "leak", "place:4C", (), "A clean white line of new sealant round the shower. The floor is dry. Mei-Lin says thank you, and that she was asleep.", None, ("see.3c",), when=lambda w: w.s.get("zhou_told") and w.s["leak"] == "fixed"),
     C("see.3b.warm", "heat", "place:3B", (), "It is warm in here. Mr. Okafor is in his shirtsleeves, and the coat is on its hook. There is a brown mark on the carpet where an electric fire used to stand. He offers you tea, and asks whether somebody is in trouble.", None, ("from:okafor",), when=lambda w: not cold(w) and not frozen(w) and not w.s.get("okafor_away")),
     C("see.boiler.after", "cat", "place:boiler room", (), "Pipes, a warm tank, a dent in some old dust sheets the size of a cat.", None, ("cat.mew",), when=lambda w: true(w, cat="cat") and w.s["cat"] != "locked"),
     C("see.rats", "cat", "place:boiler room", (), "You unlock the door. Droppings all along the skirting, a chewed bag of grouting, and a hole by the pipe the size of a fist. Something looks at you from it, and does not hurry.", None, ("cat.rats", "cat.feet", "cat.lock", "cat.missing"), when=lambda w: w.s["rats"] == "in"),
@@ -2118,9 +2118,7 @@ def nothing_seen(w, where):
     if w.now % DAY == 18 * 60 and not frozen(w) and where in tallow_evening.AT_HOME and not (k and w.s.get("small.sent." + k)):
         return tallow_evening.AT_HOME[where]
     if k:
-        name, st = PEOPLE[small.SMALL[k]["pid"]]["name"], small.state(w, k) if w.s.get("small.sent." + k) else None
-        return {None: "You ring. Nobody comes to the door.", "mended": f"Whatever was wrong here has been put right. {name} shows you, twice.", "tidied": f"It wasn't much, and now it isn't anything. {name} shows you, twice.", "held": f"{name} is doing exactly as you said. The thing itself is still broken.",
-                "late": "You can see where it happened."}.get(st, "You ring. Nobody comes to the door.")
+        return small.look(w, k)
     if where == "the office":
         if w.now >= T("Fri 15:30") and any(m.key == "director.3" for m in w.messages):
             return "Henrietta has the room behind the glass. The inspector's sheet is in front of her, and she has underlined things. She asks what you would have done with two hundred more, on Monday. She writes the answer down. Then she says that will be all, and that it is cold in here."
@@ -2129,14 +2127,18 @@ def nothing_seen(w, where):
         return "A desk, a screen, and somebody on the phone to somebody else."
     if frozen(w) and where == "1D" and w.s.get("guest_for"):
         return "It is warm in here. There are slippers by the heater that weren't there yesterday, and two cups in the sink."
+    if where == "1C" and w.s.get("hospital") == "samira":
+        return "Nobody is home. A cot, made up, and a drawing of an orange cat."
     if frozen(w) and where[0].isdigit() and where != "1D":
-        return "It is cold enough in here to see your breath. Everybody is polite about it."
-    return {"1C": "A cat bowl, washed. A child's drawing of an orange cat, and another one, and another one.", "2A": "Sam talks to you on the landing, with the door pulled to behind them.", "2C": "The door is brown. There are four small squares of purple on it, none of them quite the same.",
+        return {"1A": "It is cold enough in here to see your breath. Gert Winkel shows you his, several times.", "2A": "It is cold enough in here to see your breath. Sam Petrie is packing in gloves, and polite about it.",
+                "2C": "It is cold enough in here to see your breath. Ludo Prins is painting in a hat.", "3B": "You can see your breath. Mr. Okafor has his coat on" + (", and a small bag by the door. He says that it is really too kind." if w.now < T("Thu 18:00") else ". He is back in his own chair, and tells you about last night.")}.get(where, "It is cold enough in here to see your breath. Everybody is polite about it.")
+    return {"1A": "Gert Winkel lets you in and puts his ear to the wall. He hears nothing, and is a little disappointed.", "1C": "Samira lets you in. A cat bowl, washed. A child's drawing of an orange cat, and another one, and another one.", "2A": "Sam talks to you on the landing, with the door pulled to behind them.", "2C": "The door is brown. There are four small squares of purple on it, none of them quite the same. Ludo stands next to you on the landing, considering them.",
             "1D": "The guest flat. A made bed, a kettle, two cups. Nobody has been here for a while.", "3B": "Nothing here that wasn't here before."}.get(where, "You have a look round. If there is something here, it isn't showing itself.")
 
 
 def seen(w, where, c):
-    small.seen(w, where, c)
+    if told := small.seen(w, where, c):
+        return told
     if where == "lobby" and T("Thu 13:55") <= w.now <= T("Thu 15:00"):
         return "A man in a grey coat is reading the noticeboard. He reads all four expired notices, to the end, and writes something down after each. Henrietta Blom stands next to him, in front of the plant."
     if told := warm.visit(w, where, c):

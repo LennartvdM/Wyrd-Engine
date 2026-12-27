@@ -67,14 +67,24 @@ def verdict(w, h):
 
 def _named(w, text):
     """The one resident this is about. Two of them is a story, not a request to knock."""
-    found = [pid for pid, p in w.week.PEOPLE.items() if p.get("flat") and has(text, p["flat"], p["name"].split()[-1])]
-    return found[0] if len(found) == 1 else None
+    found = {}
+    for pid, p in w.week.PEOPLE.items():
+        if p.get("flat") and has(text, p["flat"], p["name"].split()[-1]):
+            found.setdefault(p["flat"], pid)
+    return next(iter(found.values())) if len(found) == 1 else None
 
 
 def _knock(w, pid, c):
     """Somebody is not answering, or has not been seen. They knock, and say who opened."""
-    name, flat = w._name(pid), w.week.PEOPLE[pid]["flat"]
-    if w.s.get("away:" + pid) or pid == w.s.get("hospital") or small.BY_PID.get(pid) and small.state(w, small.BY_PID[pid]) == "late":
+    name, flat, st = w._name(pid), w.week.PEOPLE[pid]["flat"], small.BY_PID.get(pid) and small.state(w, small.BY_PID[pid])
+    if pid == "rooij" and st in ("bad", "held"):
+        small.early(w, flat, c)
+        return tallow(w, "warn", "2D, the door is stuck, they are locked in", c)[0].true
+    if pid == "wilk" and st == "bad" and w.s.get("small.sent.3d"):
+        return _measured(w, "3D, gas, Tomasz Wilk", c)[0].true
+    if pid == "lotte" and st == "held":
+        return "We've knocked at Quay Row 5. Nobody opens. The neighbour says she's at her sister's, and that somebody told her to go there. Was that you?"
+    if w.s.get("away:" + pid) or pid == w.s.get("hospital") or st == "late":
         return f"We've knocked at {flat}. Nobody opens. Ring the hospital, that's where I'd start."
     w.fact("ordinary", f"Two officers knock at {flat}. {name} opens.", c)
     if pid == "okafor":
@@ -108,11 +118,9 @@ def tallow(w, stance, text, c):
         return line("The door of 2D opens. It sticks, and then it opens." if st("2d") else SHED)
     if has(text, "4q", "quay row 4", "dennis", "brandt", "pavement") and st("4q") == "late":
         return line("Him with the chair? We have him. Ward 4, by the window. He asked my colleague to sit down as well." if has(text, "chair", "pavement", "brandt", "dennis") else SHED)
-    if has(text, *WELFARE) and (who := _named(w, text)):
-        return line(_knock(w, who, c))
     if has(text, "4b", "menon", "ravi", "twins") and has(text, "window", "ledge", "sill"):
         return line("Everybody small out of that room, and shut the door on it, till there's a catch on that window. Ring the parents, don't write. We come when somebody is on the sill, and I'd rather not.")
-    if has(text, "mother", "elderly lady", "old lady", "old woman", "missing", "wandered", "confused") and has(text, "umbrella", "tram", "mother", "lady", "woman", "blom", "henrietta", "director") and not has(text, "okafor", "3b") and w.s.get("stray.sent.umbrella"):
+    if has(text, "mother", "elderly lady", "old lady", "old woman", "missing", "wandered", "confused") and has(text, "umbrella", "tram", "mother", "lady", "woman", "blom", "henrietta", "director") and not _named(w, text) and w.s.get("stray.sent.umbrella"):
         if strays.state(w, "umbrella") == "bad":
             f = w.fact("stray.umbrella", strays.STRAYS["umbrella"]["relief"], [c, w.why["stray.sent.umbrella"]], "relief")
             w.set("stray.umbrella", "mended", f)
@@ -120,10 +128,13 @@ def tallow(w, stance, text, c):
             return line("How old, what is she wearing, and since when? ...A green umbrella. That helps, you'd be surprised. Two cars are looking.")
         return line("She's been found. She was asking for a tram." if strays.state(w, "umbrella") in ("late", "mended") else "Nobody has reported anybody missing. Ring the daughter first.")
     if has(text, "2q", "quay row 2", "kuipers", "greta"):
+        small.early(w, "Quay Row 2", c)
         if st("2q") in ("bad", "held"):
             small._mend(w, "2q", "The police open the door of Quay Row 2. Greta Kuipers has been on the kitchen floor since Sunday, and says it is quite all right.", c)
             return line("No answer, and the food's still on the step? Then we don't ring twice, we open it. ...They're in. She's on the floor, and she's talking. The ambulance has her.")
         return line("Quay Row 2 is dark and locked, and the neighbours say she's at her sister's." if st("2q") else SHED)
+    if has(text, *WELFARE) and not has(text, "oxygen", "machine") and (who := _named(w, text)):
+        return line(_knock(w, who, c))
     if has(text, "5q", "quay row 5", "lotte", "vermeer"):
         return line("Has he got a key? Then change that lock today. A lock is there all night and we aren't. We'll drive past, and she can ring before she's sure.")
     if has(text, "3c", "halima", "said's", "a resident", "a tenant", "one of our", "a woman") and has(text, *HIM) and has(text, *AFTER_HER):

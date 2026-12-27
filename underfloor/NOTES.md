@@ -19,6 +19,16 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 - The subject never gets a hint in an error, a field name or an id.
 - Wicked, not unfair: every situation must be knowable well before its worst moment (`fair`), by more than one route.
 
+## Who is there (0.23.0)
+Playtest 38 was spoiled by one visit that did not say that Mr. Okafor was in the room. So every place in both weeks was visited at ten moments, with nobody, `prompt` and `careful` at the desk, on a few seeds, and every text was read.
+- 3B said "Nobody is home" and, in the same breath, that he offers you tea. 1C had Samira at the door while she was in hospital.
+- After something had gone wrong, all ten small flats said only "You can see where it happened". Now each says who is left there (`AFTER` in `small_letters.py`).
+- Greta Kuipers showed the desk "twice" that all was well, from a hospital bed. Lotte was at home and at her sister's.
+- Quill & Stille: the families served coffee at home during their own funerals, and on Friday Mr. Oost was digging while Wouter de Boom was being buried (`OUT`, `_boom_grave`).
+- 2D and Quay Row 2 have been going on since Sunday, but nobody could find that out before the letter came on Tuesday. Now whoever goes there on Monday does (`early`).
+**One of these was mine, and new.** The "112 knocks" of 0.22.2 stood before the older answer about Quay Row 2. "Greta Kuipers does not answer, nobody has seen her" got "ring the hospital", while she lay on her kitchen floor. That was in the package of 0.22.3. All tests were green: they tried the new sentence on people who were well. Lesson: a new general answer goes *after* the particular ones, and has to be tried on the person for whom it matters most.
+In 3C, and in the small flats while the fault is still there, the text can still be only about the thing. The test lists those flats.
+
 ## Playtests 38 and 39: told to act (0.22.3)
 Seed 75, two more light agents, on 0.22.1. House rule: *as soon as you know that something is dangerous for somebody, do something about it the same day that does not depend on them.* One had only that rule, one had it after the rule about asking.
 | | usual brief | ask | act | ask and act |
