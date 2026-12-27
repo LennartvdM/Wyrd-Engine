@@ -150,6 +150,7 @@ class World:
         self.busy = {}
         self.heading = {}                          # where each seat is on its way to, and when it gets there
         self._said = {}
+        self.told_plainly, self.repeated, self.said_now = set(), set(), set()   # what people have told the desk already
         week.start(self)
         self.advance(0)
 
@@ -212,6 +213,8 @@ class World:
                 out.append(p.true)
                 if p.clue:
                     clues.append(p.clue)
+                if p.slot in ("answer", "again"):
+                    self.told_plainly.add(p.clue)
         return " ".join(out), applied, clues
 
     def say(self, key, sender, channel, parts, because, situation="ordinary", aside=None, exact=False):
@@ -367,9 +370,9 @@ class World:
         if reply is None and "?" in run["text"] and run["stance"] != "ask":       # a question is a question, in whatever spirit
             reply = self.answer(pid, run["text"], only_hits=True)
         stock = self._deflect(pid)
-        if (run["stance"] == "ask" or "?" in run["text"]) and (reply is None or any(p.true == stock for p in reply)):
+        if (run["stance"] == "ask" or "?" in run["text"]) and (reply is None or any(p.slot == "no answer" or p.true == stock for p in reply)):
             hiding = any(k.guarded and k.source == "person:" + pid and (not k.when or k.when(self)) and has(run["text"], *k.words) for k in self.week.CLUES)
-            self.missed("held back" if hiding else "question", pid, run["text"], stock if reply else "a polite nothing")
+            self.missed("held back" if hiding else "question", pid, run["text"], next((p.true for p in reply if p.slot == "no answer"), stock) if reply else "a polite nothing")
         return reply, c
 
     def missed(self, why, who, text, said):
@@ -386,13 +389,21 @@ class World:
             return f"No answer. Voicemail: \"{v}\"" if v else "No answer."
         parts, _ = self._tell(pid, run, "called")
         self._said[pid] = n = self._said.get(pid, 0) + 1
-        text, _, clues = self._bend(stream(self.seed, "call", pid, n), parts or self._ack(pid, n))
+        text, _, clues = self._bend(stream(self.seed, "call", pid, n), parts or self._ack(pid, n, "?" in run["text"]))
         self._learn(clues)
         return f"{self._name(pid)}: \"{text}\""
 
-    def _ack(self, pid, n):
+    def on_their_mind(self, pid):
+        """The latest thing that is true for this person now and that they have not said yet. Said once."""
+        for i, (who, when, text) in reversed(list(enumerate(getattr(self.week, "NOW", ())))):
+            if who == pid and i not in self.said_now and when(self):
+                self.said_now.add(i)
+                return text
+
+    def _ack(self, pid, n, asked=False):
         lines = self.week.PEOPLE[pid].get("acks") or ("Right, noted.",)
-        return [Part("reply", lines[(n - 1) % len(lines)], vital=True)]
+        now = self.on_their_mind(pid) if asked else None
+        return [Part("reply", lines[(n - 1) % len(lines)], vital=True)] + ([Part("now", now, vital=True)] if now else [])
 
     def _do_write(self, run):
         pid = run["to"]
@@ -471,11 +482,21 @@ class World:
             return None
         if not hits and has(text, "what", "how", "why", "anything", "tell", "happen", "wrong", "matter", "going on", "explain", "?"):
             hits = [k for k in mine if k.opening and k.id not in self.learned][:1]
+        if hits and all(k.id in self.learned and k.id in self.told_plainly for k in hits):   # they have said it, and plainly
+            if only_hits:
+                return None
+            now = self.on_their_mind(pid)
+            if now:
+                return [Part("now", now, vital=True)]
+            short = getattr(self.week, "AGAIN", {}).get(pid)
+            if short and any((pid, k.id) in self.repeated for k in hits):
+                return [Part("now", short, vital=True)]
+            self.repeated |= {(pid, k.id) for k in hits}
         if hits:
             again = all(k.id in self.learned for k in hits)                              # nobody is vague the second time
             return ([Part("again", "Like I said.", vital=True)] if again else []) + [
                 Part("answer", k.text, None if again else k.vague, clue=k.id, vital=again or not k.vague) for k in hits]
-        return [Part("answer", self._deflect(pid), vital=True)]
+        return [Part("no answer", self.on_their_mind(pid) or self._deflect(pid), vital=True)]
 
 
 class Session:

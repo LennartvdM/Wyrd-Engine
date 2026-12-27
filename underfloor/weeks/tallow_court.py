@@ -3,6 +3,7 @@ Eight situations that lean on each other, plus the ordinary noise of an office."
 import re
 
 from ..engine import DAY, Clue, Part as P, T, has
+from .tallow_now import AGAIN, NOW
 from . import manners, strays
 from . import small_letters as small
 

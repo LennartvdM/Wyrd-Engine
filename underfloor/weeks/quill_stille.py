@@ -3,6 +3,7 @@ at a fixed hour, each once, and those left behind disagree about who they were."
 import re
 
 from . import quill_rooms
+from .quill_now import AGAIN, NOW, TWICE
 from ..engine import DAY, Clue, Part as P, T, has
 
 ID = "quill"
@@ -83,8 +84,8 @@ CLUES = [
     # The paper says the same whatever is true: it is honest, and it does not settle anything. People have to.
     C("ruth.file", "ruth", "record:Adler, pre-arrangement 2019", ("adler", "johan"), "Oak. St. Anne's bells, not the priest. In his own hand, underneath: 'No lilies. About R.C.: Margriet knows.'", None, ("from:ruth", "from:margriet")),
     C("ruth.order", "ruth", "record:Incoming post, spring 2021", ("ruth", "cole", "solicitor", "court"), "From a solicitor: 'Mr. J. Adler has asked us about an order to keep one R. Cole away from his house. Kindly give nobody his address meanwhile.' Nothing further on file.", None, ("from:ruth",)),
-    C("ruth.widow", "ruth", "person:margriet", ("ruth", "cole", "r.c", "rc", "woman", "somebody", "someone", "friend", "not on the list", "asked"), "Nineteen years, Tuesdays and Thursdays. Did you think I didn't know? He saw a solicitor once, to be rid of her. It lasted a fortnight and he was unbearable. Put her on the left, by the yew. And don't tell Clara I said so.", "I know the name. What about it?", ("from:ruth",), is_("ruth", "companion")),
-    C("ruth.widow.no", "ruth", "person:margriet", ("ruth", "cole", "r.c", "rc", "woman", "somebody", "someone", "friend", "not on the list", "asked"), "She sent a wreath for his birthday. Every year. He was ALIVE. He moved his desk away from the window because of that woman.", "I know the name. What about it?", ("from:ruth",), is_("ruth", "stalker")),
+    C("ruth.widow", "ruth", "person:margriet", ("ruth", "cole", "r.c", "rc", "woman", "somebody", "someone", "friend", "not on the list", "asked"), "Nineteen years, Tuesdays and Thursdays. Did you think I didn't know? He saw a solicitor once, to be rid of her. It lasted a fortnight and he was unbearable. Put her on the left, by the yew. And don't tell Clara I said so.", "I know the name. What about it?", ("from:ruth",), is_("ruth", "companion", lambda w: w.now < T("Wed 11:20"))),
+    C("ruth.widow.no", "ruth", "person:margriet", ("ruth", "cole", "r.c", "rc", "woman", "somebody", "someone", "friend", "not on the list", "asked"), "She sent a wreath for his birthday. Every year. He was ALIVE. He moved his desk away from the window because of that woman.", "I know the name. What about it?", ("from:ruth",), is_("ruth", "stalker", lambda w: w.now < T("Wed 11:20"))),
     C("ruth.self", "ruth", "person:ruth", ("know", "knew", "how", "friend", "who", "relation", "met", "close", "why"), "On Tuesdays and Thursdays, for nineteen years. I have his reading glasses here and nobody to give them to.", "We were close. It is difficult to put in a message.", ("from:ruth",), is_("ruth", "companion")),
     C("ruth.self.no", "ruth", "person:ruth", ("know", "knew", "how", "friend", "who", "relation", "met", "close", "why"), "I was there on all his Tuesdays and Thursdays, for years. I have his reading glasses here. He will have missed them.", "We were close. It is difficult to put in a message.", ("from:ruth",), is_("ruth", "stalker")),
     C("ruth.clara", "ruth", "person:clara", ("trouble", "keep away", "keep out", "watch for", "watch out", "must not", "enemies", "anyone who", "anybody who", "anyone in particular", "unwelcome"), "There was a woman. Letters, for years, and then a court. Mum gets a headache if you say the name.", None, ("from:clara", "from:ruth"), is_("ruth", "stalker", lambda w: not w.s.get("clara_knows"))),
@@ -412,8 +413,8 @@ def hear(w, pid, stance, text, c):
     if stance in ("apologise", "reassure", "offer") or stance == "promise":
         w.mood(pid, 1)
     did = globals().get("hear_" + pid, lambda *a: None)(w, stance, text, c)
-    did = [did] if isinstance(did, str) else did
-    parts = [P("answer", x, vital=True) if isinstance(x, str) else x for x in did or []]
+    did = _afresh(w, pid, [did] if isinstance(did, str) else did or [])
+    parts = [P("answer", x, vital=True) if isinstance(x, str) else x for x in did]
     waits = quill_rooms.pressing(w, pid, text)
     parts = ([P("waits", waits, vital=True)] if waits else []) + parts
     if stance == "ask" or "?" in text:                # one call can do something and ask something
@@ -421,6 +422,18 @@ def hear(w, pid, stance, text, c):
         said = w.answer(pid, text, only_hits=bool(parts) or stance != "ask")
         parts += [p for p in said or [] if p.true != "Like I said." and p.clue not in knew] if parts else said or []
     return parts[:3] or None
+
+
+def _afresh(w, pid, did):
+    """Nobody agrees to the same thing three times in the same words."""
+    out = []
+    for x in did:
+        if (pid, x) in w.repeated and isinstance(x, str):
+            x = TWICE.get(x, x)
+            x = (pid, x) in w.repeated and w.on_their_mind(pid) or x
+        w.repeated.add((pid, x if isinstance(x, str) else x.true))
+        out.append(x)
+    return out
 
 
 def _sentences(text):
@@ -830,6 +843,12 @@ def hear_lucia(w, stance, text, c):
 
 
 def hear_council(w, stance, text, c):
+    if w.s.get("aldo_buried") and w.s["lucia"] == "yes" and true(w, pereira="daughter") and has(text, "daughter", "lucia") and has(text, "effects", "belongings", "photograph", "photo", "chess", "keys", "shoebox"):
+        if w.s.get("photo_home"):
+            return "She has signed for it. Twice, she pressed so hard."
+        w.set("photo_home", True, w.fact("pereira", "The Burials Office gives Lucia Pereira a shoebox: keys, a chess set, a girl on a donkey.", c, "relief"))
+        w.at(w.now + 150, lambda: w.say("lucia.photo", "lucia", "text", [P("what", "I have the photograph. The corners are worn round, from being held. I didn't expect that.", vital=True)], w.why["photo_home"], "pereira"))
+        return "There IS a daughter? The form says not found. ...Never mind the form. She can come to the side door before five, it's a shoebox, I'll carry it down."
     if has(text, "daughter", "lucia", "mourners", "café", "cafe", "friends") and stance != "ask":
         return "Mourners are permitted. There is no form for it."
 
@@ -860,7 +879,7 @@ def _order(pid):
         if goes:
             return f"{PEOPLE[pid]['name']}: \"{goes}\""
         told = globals()["hear_" + pid](w, "inform", f"{where}: {job}", c)
-        told = [told] if isinstance(told, str) else told
+        told = _afresh(w, pid, [told] if isinstance(told, str) else told or [])
         if told:
             return f"{PEOPLE[pid]['name']}: \"{' '.join(told)}\""
         w.missed("job", pid, f"{where}: {job}", "a polite nothing")

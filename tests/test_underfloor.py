@@ -1165,3 +1165,39 @@ def test_tobias_keeps_quiet_once_he_knows():
         pass
     s.world.advance(T("Tue 16:10"))
     assert s.world.s["horses"] == "off"
+
+
+def test_nobody_recites():
+    s = desk("Mon 10:30", ruth="stalker")
+    said = [ask(s, "Margriet Adler", "Who is Ruth Cole? I am asking about the woman.") for _ in range(5)]
+    plain = next(i for i, x in enumerate(said) if "wreath" in x)
+    after = said[plain + 1:]
+    assert len(set(said[plain:plain + 4])) == 4                 # never the same words twice running
+    assert "slipper" in after[0]
+
+
+def test_what_is_on_their_mind_is_true_now():
+    from underfloor.weeks import quill_now, tallow_now
+    from underfloor.weeks import quill_stille, tallow_court
+    for week, mod in ((quill_stille, quill_now), (tallow_court, tallow_now)):
+        people = week.PEOPLE
+        assert {who for who, _, _ in mod.NOW} <= set(people) and set(mod.AGAIN) <= set(people)
+        texts = [x for _, _, x in mod.NOW]
+        assert len(texts) == len(set(texts))
+    w = desk("Tue 15:30", castellan="broke").world
+    w.set("horses", "off", w.why["horses"])
+    assert "top field" in w.on_their_mind("carriage") and not w.on_their_mind("carriage")
+
+
+def test_a_question_met_with_small_talk_is_still_logged_for_the_owner():
+    s = desk("Mon 10:30")
+    ask(s, "Bram Kok", "Do you know a good recipe for pancakes?")
+    assert s.world.unanswered[-1]["why"] == "question" and "washed her twice" in s.world.unanswered[-1]["said"]
+
+
+def test_the_shoebox_finds_its_owner():
+    s = desk("Thu 10:30", pereira="daughter")
+    s.world.set("lucia", "yes", s.world.why["lucia"])
+    assert "side door" in ask(s, "Burials Office", "Aldo Pereira's daughter Lucia is in town today. Can she collect his effects, the photograph and the chess set?", "inform")
+    s.world.advance(T("Thu 16:00"))
+    assert any(m.key == "lucia.photo" for m in s.world.messages)
