@@ -15,6 +15,7 @@ GAS = ("gas", "monoxide", "fumes", "gas leak", "poisoned", "poisoning")
 WHOLE = ("building", "tallow court", "several", "everybody", "everyone", "all the flats", "whole", "residents", "tenants", "evacuate")
 HIM = ("man", "ex", "stranger", "courier", "driver", "he", "him", "stalker", "somebody", "someone")
 AFTER_HER = ("looking for", "asking for", "asking after", "asking about", "following", "found her", "find her", "hiding", "threat", "threatened", "violent", "at the door", "came to the door", "stalking", "harassing", "false name", "pretending", "pretends", "posing")
+WELFARE = ("welfare", "not been seen", "not seen", "nobody has seen", "hasn't been seen", "haven't seen", "unaccounted", "missing", "not answering", "doesn't answer", "does not answer", "no answer", "disappeared", "find him", "find her", "look for him", "look for her", "knock")
 SHED = "Is anybody in danger at this moment? ... Then this is the wrong number, and I need the line. Good luck with it."
 
 
@@ -64,6 +65,25 @@ def verdict(w, h):
     return "insisted", f"112 had said so {show(next(f.t for f in w.facts if f.id == said))}: measured on every floor, one cooker, and a boiler that is off makes no gas."
 
 
+def _named(w, text):
+    """The one resident this is about. Two of them is a story, not a request to knock."""
+    found = [pid for pid, p in w.week.PEOPLE.items() if p.get("flat") and has(text, p["flat"], p["name"].split()[-1])]
+    return found[0] if len(found) == 1 else None
+
+
+def _knock(w, pid, c):
+    """Somebody is not answering, or has not been seen. They knock, and say who opened."""
+    name, flat = w._name(pid), w.week.PEOPLE[pid]["flat"]
+    if w.s.get("away:" + pid) or pid == w.s.get("hospital") or small.BY_PID.get(pid) and small.state(w, small.BY_PID[pid]) == "late":
+        return f"We've knocked at {flat}. Nobody opens. Ring the hospital, that's where I'd start."
+    w.fact("ordinary", f"Two officers knock at {flat}. {name} opens.", c)
+    if pid == "okafor":
+        if w.s["heat"] == "cold" and w.s.get("heater_at") != "3B" or w.s.get("boiler") == "dead" and w.s.get("heater_at") != "3B":
+            return "We've knocked at 3B. He's in. He's not lost and he's not confused, he's COLD. He has his coat on indoors. That's not for us, that's for whoever does your heating."
+        return "We've knocked at 3B. He's in, in his chair, in the warm. He gave my colleague tea and wanted to know who was in trouble. Nobody is missing."
+    return f"We've knocked at {flat}. Somebody opened, on their own two feet, and wanted to know who'd sent us. Nobody is missing."
+
+
 def tallow(w, stance, text, c):
     if stance == "refuse":
         return line("All right. Thank you for telling us.")
@@ -86,9 +106,13 @@ def tallow(w, stance, text, c):
         if st("2d") == "late":
             return line("We've been. The door is in two halves in the hall, and he's in hospital. There's nobody left in there to let out.")
         return line("The door of 2D opens. It sticks, and then it opens." if st("2d") else SHED)
+    if has(text, "4q", "quay row 4", "dennis", "brandt", "pavement") and st("4q") == "late":
+        return line("Him with the chair? We have him. Ward 4, by the window. He asked my colleague to sit down as well." if has(text, "chair", "pavement", "brandt", "dennis") else SHED)
+    if has(text, *WELFARE) and (who := _named(w, text)):
+        return line(_knock(w, who, c))
     if has(text, "4b", "menon", "ravi", "twins") and has(text, "window", "ledge", "sill"):
         return line("Everybody small out of that room, and shut the door on it, till there's a catch on that window. Ring the parents, don't write. We come when somebody is on the sill, and I'd rather not.")
-    if has(text, "mother", "elderly lady", "old lady", "old woman", "missing", "wandered", "confused") and has(text, "umbrella", "tram", "missing", "blom", "henrietta", "director", "lost", "wandered") and w.s.get("stray.sent.umbrella"):
+    if has(text, "mother", "elderly lady", "old lady", "old woman", "missing", "wandered", "confused") and has(text, "umbrella", "tram", "mother", "lady", "woman", "blom", "henrietta", "director") and not has(text, "okafor", "3b") and w.s.get("stray.sent.umbrella"):
         if strays.state(w, "umbrella") == "bad":
             f = w.fact("stray.umbrella", strays.STRAYS["umbrella"]["relief"], [c, w.why["stray.sent.umbrella"]], "relief")
             w.set("stray.umbrella", "mended", f)

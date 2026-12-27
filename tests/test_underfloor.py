@@ -3296,3 +3296,26 @@ def test_the_director_does_not_send_the_same_refusal_word_for_word():
     w.s["budget"], w.s["booked"] = 700, 615
     said = [week.hear(w, "director", "ask", "May I go over budget for an electrician for the fuse box?", c)[0].true for _ in range(4)]
     assert "Un-book one" in said[0] and len(set(said)) == 4
+
+
+def test_a_visit_to_a_warm_flat_says_that_he_is_in_it():
+    s = Session(week, 75)
+    w = s.world
+    w.advance(T("Mon 10:55"))
+    s.act("desk", "send", {"to": "Joris Baan", "where": "3B", "text": "Bring a portable heater from the stores to Mr Okafor in 3B."})
+    w.advance(T("Mon 14:30"))
+    s.act("desk", "visit", {"where": "3B"})
+    assert "Mr. Okafor is in his shirtsleeves" in w.outcomes[-1]["text"]
+
+
+@pytest.mark.parametrize("when, text, said", [
+    ("Mon 15:30", "Tallow Court, flat 3B. Emeka Okafor, about 80, is not answering the door and has not been seen since this morning. Please do a welfare check.", "He's in"),
+    ("Thu 10:00", "The one I am worried about is Emeka Okafor in flat 3B. Nobody has seen him since Monday. Please could someone knock at 3B.", "he's COLD"),
+    ("Fri 10:00", "A man was found half frozen, sitting on a pavement outside Quay Row, this morning. Is he known to you? A resident may be missing.", "Ward 4, by the window"),
+    ("Wed 11:00", "Astrid Bos in 4D does not answer the phone and nobody has seen them. Please do a welfare check.", "Nobody is missing"),
+])
+def test_112_knocks_when_somebody_has_not_been_seen(when, text, said):
+    s = Session(week, 75)
+    s.world.advance(T(when))
+    s.act("desk", "call", {"to": "112", "stance": "ask", "text": text})
+    assert said in s.world.outcomes[-1]["text"], s.world.outcomes[-1]["text"]
