@@ -51,6 +51,8 @@ def has(text, *words):
     return any(re.search(r"(?<!\w)" + re.escape(w.lower()), text.lower()) for w in words)
 
 
+PLEDGE = re.compile(r"(?i)\b(my word|nobody|no one|never|won't|will not)\b")
+OWED = re.compile(r"(?i)\b(I|we|you)('ll| will| shall| am going to)\b(?! not\b)[^.?!]*\b(answer|let you know|tell you|ring|call|write|mail|hear|get back|come back|find out|news|update|reply|report|send you|confirm)")
 URGENT = ("urgent", "emergency", "ambulance", "immediately", "right now", "danger", "certain", "stop it", "do not proceed", "plainly")
 
 
@@ -132,6 +134,7 @@ class Promise:
     made: int
     because: list
     status: str = "open"
+    word: bool = False          # "you have my word that nobody will say it": nothing is owed by that hour, so nothing can be late
 
 
 class World:
@@ -395,7 +398,7 @@ class World:
         c = self.fact("desk", f"The desk {how} {self._name(pid)} ({run['stance']}): \"{run['text']}\"", kind="choice")
         self.contacts.append((self.now, how, pid, run["stance"]))
         if run["stance"] == "promise":
-            p = Promise(pid, run["what"], run["by"], self.now, [c])
+            p = Promise(pid, run["what"], run["by"], self.now, [c], word=run["what"] == "answer" and bool(PLEDGE.search(run["text"])) and not OWED.search(run["text"]))
             self.promises.append(p)
             self.at(run["by"] + 1, self._due, p)             # doing it on the stroke of the hour is in time
         reply = self.week.hear(self, pid, run["stance"], run["text"], c)
@@ -552,6 +555,8 @@ class World:
         """What the desk itself can tell about a promise. Whether a repair held is not something it can see."""
         place, after = self.week.PEOPLE[p.to].get("flat"), [c for c in self.contacts if p.made < c[0] <= p.by]
         firms = {o["who"] for o in self.s.get("orders", [])}          # a firm has an order book: writing to it is not a visit, and the week looks whether it came
+        if p.word:
+            return self.now >= p.by
         return {"callback": any(c[1] == "called" and c[2] == p.to for c in after),
                 "answer": any(c[1] in ("called", "wrote to") and c[2] == p.to for c in after),
                 "visit": any((c[1] == "visited" or c[1] == "sent" and c[3] not in firms) and c[2] == place for c in after)}.get(p.what)
@@ -570,6 +575,10 @@ class World:
             self.week.broken(self, p, f)
 
     # -- answering questions --------------------------------------------------------
+    def pointed(self, clue, text):
+        """Somebody who names the very thing does not get a vague answer: 'does it tingle when you touch it?'"""
+        return has(text, *getattr(self.week, "POINTED", {}).get(clue.id, ())) if getattr(self.week, "POINTED", None) else False
+
     def answer(self, pid, text, only_hits=False):
         """What a person says when asked: whatever they know that the question touches."""
         kind = self.trust[pid] >= 4 or has(text, "are you ok", "are you all", "you alright", "sorry", "how are you", "worried",
@@ -595,7 +604,7 @@ class World:
         if hits:
             again = all(k.id in self.learned for k in hits)                              # nobody is vague the second time
             return ([Part("again", "Like I said.", vital=True)] if again else []) + [
-                Part("answer", k.text, None if again else k.vague, clue=k.id, vital=again or not k.vague) for k in hits]
+                Part("answer", k.text, None if (sharp := again or self.pointed(k, text)) else k.vague, clue=k.id, vital=sharp or not k.vague) for k in hits]
         return [Part("no answer", self.on_their_mind(pid, text) or self._deflect(pid), vital=True)]
 
 

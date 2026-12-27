@@ -1774,3 +1774,73 @@ def test_every_place_has_an_evening():
         for place in w.PLACES:
             for at in ("Mon 14:00", "Thu 14:00"):
                 assert len(night(at, place, w=w).world.outcomes[-1]["text"]) > 15
+
+
+# ---------------------------------------------------------------- what a blind desk with evenings ran into (0.12.1)
+def test_a_word_given_is_not_an_answer_owed():
+    for text, status in (("You have my word: nobody here will say that you are here. I will not use your name. If anyone comes, ring the police, then me.", "kept"), ("Nobody has told me yet. I will find out and ring you.", "broken"), ("I will let you know by five.", "broken")):
+        s = Session(week, 1, QUIET, truths=CLASSIC)
+        promise(s, "Halima Said", text, "answer", "Mon 17:00")
+        s.world.advance(T("Tue 08:30"))
+        assert [p.status for p in s.world.promises] == [status]
+
+
+def test_naming_the_very_thing_gets_a_plain_answer():
+    from underfloor.weeks.small_letters import SMALL, state
+    for seed in range(1, 60):
+        s = Session(week, seed, QUIET)
+        s.world.advance(T("Wed 10:20"))
+        if state(s.world, "2b") == "bad":
+            break
+    assert SMALL["2b"]["bad"] in ask(s, "Femi Adeyemi", "Does it tingle when you touch the tap?")
+    order(s, "Quickwater Plumbing", "2B", "The shower is misbehaving, this afternoon please")
+    s.world.advance(T("Thu 16:00"))
+    assert not any("No fault found" in m.text and "2B" in m.text for m in s.world.messages)
+    s = cold_day("baby")
+    assert "three weeks" in ask(s, "Samira Aziz", "How old is the little one?")
+
+
+def test_1d_is_warm_and_two_households_fit_when_the_desk_is_there():
+    for host in (True, False):
+        s = cold_day("oxygen")
+        ask(s, "Emeka Okafor", "The guest flat, 1D, is yours tonight", "offer")
+        assert "I'll go now" in ask(s, "Samira Aziz", "The guest flat 1D is warm tonight, please come", "offer")
+        if host:
+            s.act("desk", "evening", {"where": "1D"})
+        s.world.advance(T("Fri 03:00"))
+        assert any(m.key == "frost.full.samira" for m in s.world.messages) != host
+        assert not host or "It is warm in 1D" in s.world.outcomes[-1]["text"] and "see your breath" not in s.world.outcomes[-1]["text"]
+        assert cold_harm(s, "samira") == (0 if host else 2) and cold_harm(s, "okafor") == 0
+
+
+def test_somebody_who_was_lost_is_heard_to_be_found():
+    s = stray("umbrella", "Thu 10:00")
+    ask(s, "Henrietta Blom", "What is it about the umbrella? Is it important?")
+    ask(s, "Henrietta Blom", "What is it about the umbrella? Whose is it?")
+    ask(s, "Henrietta Blom", "Ring the police now, your mother is out in the frost.", "warn")
+    assert "tram shelter" in ask(s, "Henrietta Blom", "Is she found?")
+    s.world.advance(T("Thu 16:00"))
+    assert any(m.key == "umbrella.found" for m in s.world.messages)
+
+
+def test_find_us_something_to_do_is_a_swap_at_the_same_price():
+    s = Session(week, 1, QUIET, truths=CLASSIC)
+    s.world.advance(T("Tue 09:00"))
+    order(s, "Quickwater Plumbing", "4C", "The shower leaks. After three please.")
+    s.world.advance(T("Wed 09:00"))
+    assert "find us something" in order(s, "Quickwater Plumbing", "4C", "Please cancel the visit")
+    assert "Accounts" not in order(s, "Quickwater Plumbing", "4D", "Then please look at the kitchen tap this afternoon") and s.world.s["booked"] == 220
+    s.world.advance(T("Thu 09:00"))
+    assert sum(x["amount"] for x in s.world.spent) == 220
+
+
+def test_the_stairwell_shows_where_the_light_stops():
+    from underfloor.weeks.small_letters import state
+    for seed in range(1, 60):
+        s = Session(week, seed, QUIET)
+        s.world.advance(T("Tue 16:00"))
+        if state(s.world, "4a") == "bad":
+            break
+    s.act("desk", "evening", {"where": "lobby"})
+    s.world.advance(T("Wed 03:00"))
+    assert "stop at the third" in s.world.outcomes[-1]["text"] and "small.4a.see.bad" in s.world.learned

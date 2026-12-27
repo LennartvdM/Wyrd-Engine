@@ -127,6 +127,11 @@ TIDY = {
     "3d": ("Fan is good. Too loud. Is good.", "3D, new fan. Smells of onions, that's just him."),
     "2b": ("Six whole minutes now! We've retired the rota. Jonah's framing it.", "2B, new thermostat. They had a rota, bless them."),
 }
+# asked about exactly this, nobody says "it's just being weird"
+POINTED = {"1b": ("burn", "scorch", "stain", "ticking", "is it warm", "is it hot", "smoke"), "4d": ("socket", "electric", "down the wall", "behind the"), "2d": ("can you get out", "get out of", "breath", "cough", "opens at all", "open at all"),
+           "4b": ("can the children", "can they open", "can he open", "can she open", "open it", "catch", "how high", "climb"), "4a": ("gone out", "pitch dark", "completely dark", "see the steps", "who uses the stairs", "children on the stairs"),
+           "3d": ("gas", "headache", "dizzy", "sick", "windows shut", "ventilat"), "2b": ("tingl", "shock", "electric", "buzz", "prickl", "bite"), "5q": ("who has a key", "somebody have a key", "someone have a key", "somebody else have", "someone else have", "are you safe", "feel safe", "afraid", "your ex", "has a key"),
+           "4q": ("are you alone", "on your own", "who was it for", "your wife", "whose chair")}
 CAUSE = {"1b": "loose wire in the box, it got hot and took the breaker with it. just that flat, i had a look next door", "4d": "tap was leaking down the back onto a socket, and the earth was off as well. just that flat, ive tested either side",
          "2d": "frame had dropped, the door was sitting on the floor", "4b": "catch had rusted through", "4a": "fitting was burnt out, a bulb wouldnt have done it", "3d": "fan motor was dead and he had the gas on for warmth. nowhere for it to go",
          "2b": "the element had split so the water was live. just theirs", "5q": "nothing wrong with the lock. its who had the key"}
@@ -276,6 +281,8 @@ def talk(w, pid, stance, text, c):
         return line("It's in. I've locked it four times, just to hear it.") if stance == "ask" or "?" in text else None
     if st == "mended":
         return line(e["thanks"]) if stance == "ask" or "?" in text else None
+    if st == "late" and k == "4b" and w.s.get("small.safe.4b") and has(text, "catch", "restrictor", "nail", "lock", "real", "shut"):
+        return line("A real catch, yes. With a key. The key's on top of the fridge, and he can't reach the fridge. I've checked. So has he.")
     if st == "late":
         return line(LATE[pid])
     if st == "held":
@@ -285,6 +292,8 @@ def talk(w, pid, stance, text, c):
         n = w.s.get("small.waits." + k, 0)
         w.s["small.waits." + k] = n + 1
         return line(HELD[pid][min(n, len(HELD[pid]) - 1)])
+    if st == "fine" and k == "2q" and w.now < 4 * DAY and f"small.{k}.fine" in w.learned and has(text, "heating", "pipe", "freez", "frost", "water", "minus"):
+        return line("The heating? On twelve. And I turned the water off under the sink, I'm seventy-nine, not seven. Is it cold there, then?")
     if st == "fine" and k == "2q" and w.now >= 4 * DAY and (stance == "ask" or "?" in text):
         return line("I'm home, dear, just now. There were three trays on my step. It was fish.")
     if st == "bad" and e["stop"] and has(text, *e["stop"]) and (stance != "ask" or f"small.{k}.bad" in w.learned or f"small.{k}.see.bad" in w.learned):
@@ -292,4 +301,5 @@ def talk(w, pid, stance, text, c):
         w.set("small." + k, "held", f)
         return line(e["stop_says"])
     if stance == "ask" or "?" in text:
-        return [P("answer", e[st], e["vague"] or None, clue=f"small.{k}.{st}", vital=not e["vague"])]
+        plain = not e["vague"] or has(text, *POINTED.get(k, ()))
+        return [P("answer", e[st], None if plain else e["vague"], clue=f"small.{k}.{st}", vital=plain)]

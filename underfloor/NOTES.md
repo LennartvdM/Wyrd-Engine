@@ -44,7 +44,7 @@ chain of special cases and worth copying. The state table of a week needs `budge
    digging through transcripts. A sweep of 93 plain questions found the oxygen machine and the tablets could be asked after and missed. The log only
    catches stock replies: an answer about the wrong subject still goes unseen.
 4. The strays: 0 of 3 blind runs asked about the password reminder, and all three saw the front door fail. One called the other two "obvious decoys".
-   The sales pitch was the dangerous one in playtests 17, 18 and 20, and 0 of 3 desks contacted FlowDesk before it was too late. Since 0.11.4 the pitch is sent a second time, in the same words whether it matters or not, to a desk that never reacted. The umbrella has not been the dangerous one in a blind run yet.
+   The sales pitch was the dangerous one in playtests 17, 18 and 20, and 0 of 3 desks contacted FlowDesk before it was too late. Since 0.11.4 the pitch is sent a second time, in the same words whether it matters or not, to a desk that never reacted. The umbrella was the dangerous one in playtest 21: read at 10:30, taken for trivia until 14:25, and in time.
 5. The debrief (0.5) measures one decision at a time. Two decisions that did the same work hide each other, and a wrong order of jobs shows up
    as harm done by whichever job was in front. Both are explained on the page or visible from it, not solved.
 6. The funeral week can be won: careful reaches 0 in every version. Scarcity there is knowledge, not hands. The first version was not hard enough: two blind desks scored 1 and 3, where nobody scored 32 and 21, because each secret had one tidy record. Making the paperwork read the same in every version did not change that: the next two scored 3 (earned) and 0. A patient desk simply asks everybody,
@@ -189,3 +189,16 @@ Fixed in 0.11.4:
 - Halima gave her flat number when told that somebody else had asked for it. Greta heard radiators in a building she does not live in. Mr. Winkel says what his stove burns.
 Not fixed: many odd questions to Yusuf, Rosa and Teun still get a stock answer.
 Lesson: a rule about promises has to know who can keep one. "The desk went itself" was too narrow, and "the desk sent something to that address" was too wide.
+
+**21, a strong agent alone (0.12.0, housing week, seed 17: van abandoned, real rats, a hunter, rent paid, the baby, the umbrella).** Harm 13, against careful 3, prompt 11 and nobody 64. 176 actions. The first blind run with evenings, and the first with the umbrella.
+One point was the engine's fault (a word given to Halima, counted as an answer owed): 12 on 0.12.1.
+It found the evenings in the help text and used two. The first, in the lobby on Wednesday in case the caller came back, brought nothing, and cost the first two hours of the morning the boiler died. It named that itself as a price it had not foreseen. The second, in 1D on Thursday with the people it had invited, was the point of the thing.
+Most of what stayed was one pattern: it heard that something was wrong and sent somebody before knowing what. A plumber to a shower that gave shocks, Joris to a window without a catch. The child on the stairs is now in three runs out of the last four.
+Fixed in 0.12.1:
+- 1D has its own heating, and the evening there said "you can see your breath". It is warm now, and with somebody from the desk there a second household fits.
+- "You have my word: nobody here will say it" is not an answer owed by five o'clock.
+- Whoever names the very thing gets a plain answer: "does it tingle?", "how old is the little one?", "can the children open it?".
+- The director answers "is she found?" about their mother, and writes when she is.
+- "Find us something to do" is a swap: the next address takes the place and the bill of the first.
+- An evening in the lobby shows where the lights on the stairs stop. Teun writes when the flu is over, says that the van isn't theirs, and says how to get a job to the top. Joris admits to having looked from the landing. A plumber in 2B says that it is not the water.
+Lesson: a new place to be needs its own eyes. The evening borrowed the texts of a visit in office hours, and one of them was plainly false.

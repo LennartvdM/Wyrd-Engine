@@ -104,9 +104,15 @@ def talk(w, pid, stance, text, c):
         if pid not in (e["pid"], e["other"]) or not w.s.get("stray.sent." + k):
             continue
         st, main = state(w, k), pid == e["pid"]
+        home = main and k == "umbrella" and st == "mended" and has(text, "is she", "she home", "found", "she safe", "how is she", "police")
         advice = st == "bad" and _knows(w, k) and has(text, *e["fix"])
-        if pid != "seller" and not has(text, *e["words"]) and not (advice and k != "seller"):      # the director hears "no" about many things
+        if pid != "seller" and not has(text, *e["words"]) and not home and not (advice and k != "seller"):      # the director hears "no" about many things
             continue
+        if main and k == "umbrella" and st == "mended":
+            told, w.s["umbrella_told"] = w.s.get("umbrella_told"), True
+            if told:
+                return [P("answer", "She's home. She had two bowls of soup and she's asleep in my chair. That's the whole of it. Thank you for asking again.", vital=True)]
+            return [P("answer", "They found her in the old tram shelter. She's in my good chair now, with the umbrella up. She has asked me twice whose child I am.", vital=True)]
         if pid == "it" and has(text, "repairs", "mailbox", "lindqvist", "rosa"):
             continue
         line = lambda x, **kw: [P("answer", x, vital=True, **kw)]
@@ -117,6 +123,8 @@ def talk(w, pid, stance, text, c):
         if advice and (main or stance != "ask" or k == "seller" or has(text, "can you", "could you", "please", "would you")):
             f = w.fact("stray." + k, e["relief"], [c, w.why["stray.sent." + k]], "relief")
             w.set("stray." + k, "mended", f)
+            if k == "umbrella":
+                w.at(w.now + 90, lambda f=f: w.say("umbrella.found", "director", "email", [P("what", "They have her. The old tram shelter on the quay, umbrella up, waiting for the 9. Cold, and cheerful. She is having soup.", vital=True)], f, "stray.umbrella"))
             return line(e["fixed"] if main else e["other_fixed"])
         v = "" if main else "other."
         said = e[("" if main else "other_") + st]

@@ -116,7 +116,7 @@ def careful(session, ask_first=True):
             elif m.sender == "dennis":
                 if not ask_first or "funeral" in ask("Dennis Brandt", "How are you getting on?", "funeral", "bet"):
                     do("visit", where="Quay Row 4")
-            else:
+            elif m.sender in SMALL:
                 name, flat, sign, advice = SMALL[m.sender]
                 said = ask(name, "What is it like exactly, and is anybody in danger?", sign, *(("clock", "Satie", "onions", "harbour", "rota", "push", "timed", "draught"))) if ask_first else ""
                 if sign in said:

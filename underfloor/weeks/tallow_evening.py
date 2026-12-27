@@ -59,6 +59,17 @@ def go(w, where, c):
             return "You know the code, so the alarm lets you be. Nobody rings. You read old post until the letters move, and none of it is news.", True
         w.at(T("Thu 21:00"), _head_count, w, c)
         return "You give the alarm its four digits, put the kettle on and turn all the lights up.", True
+    if where == "1D" and w.s["boiler"] == "dead":
+        names = [w.week.PEOPLE[p]["name"].split()[0] for p in ("okafor", "samira", "zhou") if w.s.get("night." + p) == "1D"]
+        for pid in w.s.get("no_room", []):              # with somebody there to move the furniture, two households fit
+            if not w.s.get("night." + pid) and w.s.get("heater_at") != w.week.PEOPLE[pid]["flat"]:
+                w.set("night." + pid, "1D", w.fact("frost", f"The desk is in 1D itself, moves the table out, and makes room for {w.week.PEOPLE[pid]['name']}.", [c, w.why["boiler"]], "relief"))
+                names.append(w.week.PEOPLE[pid]["name"].split()[0])
+        return "It is warm in 1D. " + ((f"{' and '.join(names)} can't agree who takes the bed, so you decide. " if len(names) > 1 else f"{names[0]} asks three times whether nobody else needs the bed. ") + "You do the washing up twice. Around midnight there is only the ticking of the heater, and somebody breathing." if names else "You put the kettle on, and lay out six cups. Nobody comes. It is a good heater."), True
+    if where == "lobby":
+        dark = small.state(w, "4a") in ("bad", "late") and w.s.get("small.sent.4a")
+        w._learn(["small.4a.see.bad"] if dark and small.state(w, "4a") == "bad" else [])
+        return "People come home. Most of them say good evening, and two of them ask whether something is wrong. " + ("From here you can look all the way up the stairwell. The lights come on floor by floor, and stop at the third. Above that somebody is feeling for the steps with their feet." if dark else "The lights on the stairs come on floor by floor, all the way up, and go out again."), True
     if where == "2C" and w.s["cat"] == "ludo":
         w._learn(["cat.ludo"])
         return "Ludo opens the door with his foot, because his arms are full. What his arms are full of is orange, and has one and a half ears. 'Ah,' says Ludo. 'He does live somewhere, doesn't he.'", True
