@@ -826,6 +826,11 @@ def frost_talk(w, pid, stance, text, c):
     """Finding people a warm place for Thursday night. There is one guest flat, one heater and one stove."""
     if pid == "winkel" and not has(text, "way to heat", "how do you heat") and has(text, "stove", "take in", "take him", "take her", "take them", "host", "share", "room for", "sit with", "at yours", "to yours", "your place", "stay with you", "your flat"):
         return _winkel_hosts(w, text, c)
+    if pid == "joris" and not w.s.get("heater_at") and not w.s.get("heater_to") and has(text, "heater"):
+        for x in re.split(r"(?<=[.?!;:])\s+", text):
+            flats = [f for f in PLACES if re.search(rf"\b(to|for|in)\b[^,;]*\b{re.escape(f.lower())}\b", x.lower())]
+            if len(flats) == 1 and has(x, "heater") and re.search(r"\b(goes|take|bring|carry|deliver|put)\b", x.lower()) and "?" not in x and not re.search(r"\b(not|never|don't|if)\b", x.lower()):
+                return [P("answer", _heater_order(w, flats[0], x, c).split(': "', 1)[1].rstrip('"'), vital=True)]
     if pid == "joris" and stance == "ask" and has(text, "heater"):
         at = w.s.get("heater_at")
         return [P("answer", f"The good heater? It's at {at}!" if at else "One good heater in stores! Say where!", vital=True), P("spare", "The other one's dead, Teun looked!" if w.s.get("spare_dead") else "The other one's been waiting for a plug since March!", vital=True)] + ([P("go", "Send me and I'll carry it!", vital=True)] if at and _takes_from(text, at) else [])
@@ -1196,6 +1201,9 @@ def hear_director(w, stance, text, c):
             if left < 95 and w.s["teun"] != "working":
                 return [P("answer", f"There is {left} left, and I said that was my last word, and I meant it. You have booked other things this week. Un-book one.", vital=True)]
             who = "Teun is ill, so it's Marsh & Daughter" if w.s["teun"] == "sick" else "Teun does locks and leaks and fuse boxes, and he is paid already" if w.s["teun"] == "working" and not w.s.get("teun_off") else "It's Marsh & Daughter, then"
+            if w.s.get("told_left") == left:
+                return [P("answer", f"{left}. It was {left} when you last asked. It does not grow because one looks at it.", vital=True)]
+            w.s["told_left"] = left
             return [P("answer", f"You don't need my signature to mend something. {who}. There is {left} left for people from outside. Send somebody.", vital=True)]
         return [P("answer", "I said that was my last word.", vital=True)]
     if frozen(w) and (has(text, "lobby") or stance == "refuse" and has(text, "heater")):
@@ -1259,7 +1267,7 @@ def _visit(w, who, where, t, price, there):
 
 QUOTE = re.compile(r"\b(quote|what would (it|that) cost|how much would|before any work|(do not|don't) (book|deliver|start|come) (anything )?(until|before)|not (a )?booking|only asking|just asking)\b")
 FIRM = re.compile(r"\b(go ahead|please come|come and|as quoted|we accept|agreed|confirmed?: |please (repair|replace|fix|fit|mend|cut|trim))\b")
-PRICE = {"pest": ("Verdant", 180), "marsh": ("Marsh", 150)}
+PRICE = {"pest": ("Verdant", 180), "marsh": ("Marsh", 150), "tow": ("Brisk", 260), "plumber": ("Quickwater", 95)}
 
 
 def _asks_a_price(job):
@@ -1271,6 +1279,10 @@ def _rebook(w, who, where, job, c):
     mine = [o for o in w.s.get("orders", []) if o["who"] == who and o["on"]]
     if who in PRICE and not CALLED_OFF.search(job.lower()) and _asks_a_price(job):        # a price is not a booking
         name, price = PRICE[who]
+        if who == "tow":
+            return "Brisk: \"260, if it's a van and it's there. Nothing's booked. Say when.\"", None
+        if who == "plumber":
+            return f"Quickwater: \"{'220, for a shower that leaks' if where == '4C' else '95 to come and look'}. Nothing's booked. Say when.\"", None
         return (f"{name}: \"We don't do heaters, love. Locks, doors, hedges. 150 a visit, and nothing's booked till you say so.\"" if who == "marsh" and has(job, "heater", "heaters") else
                 f"{name}: \"{price} a visit, whatever we find. Nothing's booked. Send it again without the question and we'll come.\""), None
     firm = " ".join(x for x in re.split(r"(?<=[.?!;])\s+", job.lower()) if not re.search(r"\bif\b", x))         # 'if it costs more, do not come' calls nothing off
@@ -1504,7 +1516,8 @@ def _heater_order(w, where, job, c):
         where = _headed_for(job, at) if takes else None
         if not where:
             return f"Joris: \"The good heater's {its} already! " + ("Where should it go instead?\"" if takes else "All sorted!\"")
-    if not takes and has(job, "spare", "second", "a plug", "new plug", "broken") and (at or has(job, "a plug", "new plug")):
+    good = not at and re.search(rf"\b(the|one) (one )?(good|working)\b[^.?!]*\b{re.escape(where.lower())}\b", job.lower())      # clear enough, whatever is said about the other one
+    if not takes and not good and has(job, "spare", "second", "a plug", "new plug", "broken") and (at or has(job, "a plug", "new plug")):
         return "Joris: \"The spare one? Can't fix that, that's a Teun job!" + (f" The good one's {its}, I'm not touching it!\"" if at else " There's a good one in stores if you want that!\"")
     if at and _keeps(job, at):
         return f"Joris: \"There's only the one good heater, and it stays {its}! Nothing else to bring!\""
@@ -1611,7 +1624,7 @@ def send_plumber(w, where, job, c):
             shock = where == "2B" and w.s.get("small.sent.2b") and not w.s.get("small.safe.2b") and small.state(w, "2b") in ("bad", "held", "late")
             _report(w, "plumber", "none", [P("what", f"Attended {where}. " + ("Nothing wrong with the water. Lads say it bites, that's not us, that's an electrician." if shock else "No fault found."), vital=True)], w.fact("ordinary", f"The plumber finds nothing at {where}.", c), "ordinary")
     _visit(w, "plumber", where, t, price, there)
-    return "Quickwater: \"" + ("Today" if t // DAY == w.now // DAY else "Tomorrow") + (", half past three. We'll phone up first.\"" if late else " around eleven.\"")
+    return "Quickwater: \"" + ("Today" if t // DAY == w.now // DAY else "Tomorrow") + (", half past three. We'll phone up first." if late else " around eleven.") + f" {price}.\""
 
 
 def send_tow(w, where, job, c):

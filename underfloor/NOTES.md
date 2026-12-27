@@ -134,6 +134,26 @@ Also fixed: people no longer repeat themselves about another subject (that is lo
 at 16:00, "Not 3C" is only said when asked for, Dekker recognises a frozen boiler, Teun stays home with frozen hands, a kept repair promise to the small letters counts. The same decisions replayed on 0.7.0 give 13, 11 and 13.
 Lesson: when several strangers reach for the same door, build the door.
 
+**24, a lighter agent alone, on the same week as 22 and 23 (0.15.0, funeral week, seed 53).** Harm 29, against prompt 22 and nobody 44. The same decisions give 26 on 0.15.1. 96 actions, 350 of 600 spent.
+Three points were the engine's, and new: 0.15 had taught Ferdinand that "not needed" calls the horses off, and the desk wrote "ribbon on the coach is not needed". It asked about the horses three more times and nobody told it that they were gone. He hears now what is not needed, and says so when the horses are out of the book.
+The rest is the list of 16 and 23 again: Ruth refused, no clear answer to Lucia, nobody at Aldo's grave, the false eulogy left standing, five calls for somebody to come where nobody came or came late.
+Nobody asked back in the whole week, so this says nothing about whether asking back helps.
+Also fixed: Tobias and Clara reacted to nothing when their parents were in trouble; Moira had one sentence about Kieran. The debrief now lists what was asked for and met silence ("Asked for something, and nothing happened").
+
+**25, a lighter agent alone, on the housing week (0.15.0, seed 17: abandoned van, rats, a hunter, a paid rent, a baby).** Harm 31, against careful 3, prompt 11 and nobody 64. The strong agent had 13 on the same week, 12 repaired. 129 calls, 685 of 700 spent.
+Two points were the engine's: "I have sent our technician to change your lock today" was marked as a broken promise, because only what was sent after the promise counted. Up to an hour before counts now. The same decisions give 29.
+(A plain replay gives 32: it asked Brisk for a quote, and Brisk now gives one and waits for a yes that is not in the saved run. 29 is with the yes added.)
+What it complained about, and was right:
+- "Please quote the cost before you move it" booked the tow at once, and the plumber too. They give a price now. "Please come and inspect, and quote before work starts" is still a visit.
+- 95 went out of the budget without a word: Quickwater named the hour but not the price. It names both.
+- "Hello, this is the office" was heard by Halima as an invitation to the warm office.
+- Joris had been told where the good heater goes, twice, and asked where to.
+- The director, Mr. Menon and Joris said the same sentence twice.
+What was its own: 13 of the points fell in one night. It heard on Thursday morning that the building was cold, asked everybody how they were, and arranged no warm place for anybody. The heater went to whoever shouted (1A), while Samira wrote "we keep the little one inside our coats" and "sorry to add to the pile". It sent Joris to the window and the stairs and took "tomorrow" for an answer. It read "has anyone seen a green umbrella" as noise, twice, and said so in its report.
+It thinks that the window cleaner who saved the child was an intruder on a ladder, and told the father to report him to the police. That one is not a fault of the engine. It is the best thing in the run.
+Lesson: a light agent answers every message and closes few matters. It was in touch with the cold tenants nine times.
+Strong and light on the same week, three times now: 12 and 28, 7 and 29 and 29, 13 and 31.
+
 ## Known limits
 - `fair` assumes the desk asks the right person a sensible question. It proves a route exists, not that it is easy to see.
 - `fair` looks at the untouched week. A desk's own decisions can close routes.

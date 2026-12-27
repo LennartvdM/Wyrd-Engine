@@ -18,6 +18,7 @@ COMES = {
 STAYS = {"halima": "No. Thank you. There'll be people. I'll stay up here, I've blankets.", "winkel": "I've a STOVE. What would I want with an office.",
          "zhou": "On an office floor, with tea and people? I've twelve hours on the ward after. I need a bed or nothing. But thank you."}
 NIGHT = "the office"
+GREETING = re.compile(r"(?i)\b(this is|it's|it is|here is|from|ring|call|phone|contact|write to|reach) (the|our) (office|front desk)( at tallow court)?\b")      # not an invitation
 
 
 def all_night(w):
@@ -31,6 +32,7 @@ def before_night(w):
 def talk(w, pid, stance, text, c):
     if pid == "okafor" and before_night(w) and not w.s.get("night.okafor") and not w.s.get("away:okafor") and has(text, "dennis", "brandt", "quay row"):
         return [P("answer", "Mr. Brandt has rung me himself, which was good of him. But that's a lot of ice, for these knees. Now if there were somebody in this building who could use a hand...", vital=True)]
+    text = GREETING.sub(" ", text)
     if has(text, "1d", "guest flat") and pid in ("okafor", "samira", "zhou") and not re.search(r"\b(is|are) (full|taken|occupied)\b", text.lower()) or pid == "okafor" and has(text, "winkel", "gert") and not has(text, *FAVOUR):
         return None                                  # another place is on offer, and that is what they answer
     if pid in STAFF or not before_night(w) or not has(text, "office", "warm room") or not has(text, *ASKED) or w.s.get("away:" + pid):

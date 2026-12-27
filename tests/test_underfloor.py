@@ -2173,3 +2173,68 @@ def test_a_ribbon_that_is_not_needed_leaves_the_horses_alone():
 def test_kieran_and_his_aunt_answer_about_kieran():
     assert "won't have me" in told(quill, "Tue 14:30", "moira", "Kieran is sitting alone at the harbour. Please go to him now if you can.", "ask")[2]
     assert "Not my aunt" in told(quill, "Fri 09:40", "kieran", "You are by the hedge at the crematorium. Would you like to come in, or stay outside?", "ask")[2]
+
+
+# ---------------------------------------------------------------- what the lighter agent of playtest 25 ran into
+def test_quote_first_books_nothing():
+    for who, where, text, price in (("tow", "car park", "White van abandoned in bay 14. Please attend and remove it. Please quote the cost before you move it, and tell me before you remove it.", "260"),
+                                    ("plumber", "2B", "Shower behaving oddly. Please attend this week. Quote first, please, and tell me the cost before any work starts.", "95")):
+        s = Session(week, 17)
+        s.world.advance(T("Tue 10:00"))
+        w = s.world
+        said = week.WORKERS[who](w, where, text, w.fact("desk", "x", kind="choice"))
+        assert price in said and "Nothing's booked" in said and w.s["booked"] == 0
+        said = week.WORKERS[who](w, where, "Yes please, go ahead at that price.", w.fact("desk", "y", kind="choice"))
+        assert price in said and w.s["booked"] == int(price)
+
+
+def test_this_is_the_office_is_not_an_invitation():
+    said = told(week, "Thu 13:55", "halima", "Hello, this is the office. Teun has been to look at the ceiling and it is drying out. He will come back to plaster it.")[2]
+    assert "There'll be people" not in said
+    said = told(week, "Thu 13:55", "halima", "Our office is warm, would you like to come down and sit with us tonight?")[2]
+    assert said
+
+
+def test_joris_takes_the_good_heater_where_he_is_told():
+    for how in ("send", "write"):
+        s = Session(week, 17)
+        s.world.advance(T("Thu 08:40"))
+        w, c = s.world, s.world.fact("desk", "x", kind="choice")
+        if how == "send":
+            week.WORKERS["joris"](w, "1A", "Take the one working loan heater from stores to 1A now. Then come back. The waiting loan heater needs a plug; please fit it if you can.", c)
+        else:
+            week.hear(w, "joris", "ask", "Joris: the good heater goes to 1A for Gert Winkel, who has asked for one. Please answer the status list before you go home.", c)
+        assert w.s["heater_to"] == "1A", how
+
+
+def test_somebody_just_sent_keeps_the_promise_of_a_visit():
+    s = Session(week, 17)
+    s.world.advance(T("Wed 11:20"))
+    s.act("desk", "send", {"to": "Teun Akkerman", "where": "Quay Row 5", "text": "Urgent: please change the lock today."})
+    s.act("desk", "write", {"to": "Lotte Vermeer", "stance": "promise", "text": "I have sent our technician to change your lock today.", "what": "visit", "by": "Wed 17:00"})
+    s.world.advance(T("Wed 17:05"))
+    assert s.world.promises[0].status == "kept"
+
+
+def test_a_question_about_the_heater_moves_nothing():
+    for text in ("Could the good heater be taken to 1A?", "Do not take the good heater to 1A.", "Take the good heater to 1A if Teun agrees."):
+        s = Session(week, 17)
+        s.world.advance(T("Thu 08:40"))
+        week.hear(s.world, "joris", "ask", text, s.world.fact("desk", "x", kind="choice"))
+        assert not s.world.s.get("heater_to"), text
+
+
+def test_come_and_look_and_quote_before_you_start_is_a_visit():
+    s = Session(week, 17)
+    s.world.advance(T("Mon 10:45"))
+    week.WORKERS["pest"](s.world, "1A", "Please come and inspect. Please quote this to the office before work starts.", s.world.fact("desk", "x", kind="choice"))
+    assert s.world.s["booked"] == 180
+
+
+def test_the_director_does_not_say_the_same_thing_about_money_twice():
+    s = Session(week, 17)
+    s.world.advance(T("Wed 12:30"))
+    w = s.world
+    w.set("asked_money", True, w.fact("desk", "x", kind="choice"))
+    said = [" ".join(p.true for p in week.hear(w, "director", "ask", "We need a budget for a plumber, there is a leak.", w.fact("desk", "x", kind="choice")) or []) for _ in range(3)]
+    assert len(set(said)) == 3, said

@@ -649,7 +649,7 @@ class World:
 
     def promise_done(self, p):
         """What the desk itself can tell about a promise. Whether a repair held is not something it can see."""
-        place, after = self.week.PEOPLE[p.to].get("flat"), [c for c in self.contacts if p.made < c[0] <= p.by]
+        place, after = self.week.PEOPLE[p.to].get("flat"), [c for c in self.contacts if p.made < c[0] <= p.by or c[1] == "sent" and p.made - 60 <= c[0] <= p.made]       # "I have just sent him"
         firms = {o["who"] for o in self.s.get("orders", [])}          # a firm has an order book: writing to it is not a visit, and the week looks whether it came
         if p.word:
             return self.now >= p.by

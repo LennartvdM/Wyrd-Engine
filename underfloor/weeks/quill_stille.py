@@ -47,7 +47,7 @@ PEOPLE = {
     "vanloon": _p("Karel van Loon", "funeral director, across the bridge", "555-0420", "karel@vanloon.example", "What does HE want.", (8, 19), 60),
     "cemetery": _p("Cemetery, Mr. Oost", "foreman", "555-0421", "cemetery@council.example", "I dig, I fill. Upstairs is somebody else.", (8, 16), 60),
     "crem": _p("Eastfield Crematorium", "bookings", "555-0422", "bookings@eastfield.example", "Slots are forty minutes. They do not move.", (9, 17), 60),
-    "council": _p("Burials Office", "council", "555-0423", "burials@council.example", "It's all on the form.", (9, 16), 120),
+    "council": _p("Burials Office", "council", "555-0423", "burials@council.example", "That'll be another counter.", (9, 16), 120),
     "mutual": _p("Harbour Mutual", "funeral insurance", "555-0424", "claims@harbourmutual.example", "Your call is important to us. Is it about a policy?", (9, 17), 60),
     "margriet": _p("Margriet Adler", "widow, Adler", "555-0431", "m.adler@post.example", "Is that on the list?", (9, 20), 60),
     "clara": _p("Clara Adler", "daughter, Adler", "555-0432", "clara.adler@post.example", "I'm doing the list. Is it about the list?", (8, 21), 20),
