@@ -3455,3 +3455,13 @@ def test_kieran_hears_the_question_that_matters(when):
     for text in ("Are you thinking of hurting yourself?", "Are you thinking about suicide?", "Are you safe tonight?"):
         said = _said(quill, 3, when, "Kieran Dunne", text, "ask")[1]
         assert "SPEAK" in said and "tie" not in said and not ("bollard" in said and "kitchen" in said), said
+
+
+def test_the_page_for_people_needs_no_network_and_asks_only_for_what_the_desk_may_know():
+    import re
+    from underfloor.server import STATIC, Game
+    html = (STATIC / "desk.html").read_text()
+    assert not re.search(r"https?://|//cdn|@import", html)
+    given = set(Game(week, 1, seats=("a", "b")).desk("a"))
+    assert set(re.findall(r"\bS\.([a-z_]+)", html)) <= given
+    assert '["",...o]' in html, "nobody and nowhere is chosen beforehand"

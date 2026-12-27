@@ -19,6 +19,13 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 - The subject never gets a hint in an error, a field name or an id.
 - Wicked, not unfair: every situation must be knowable well before its worst moment (`fair`), by more than one route.
 
+## A desk for people (0.25.0)
+The idea was always "human workers, agents or both". Thirty-odd agents have sat at this desk and no person, and the page showed it: an empty form on beige paper, "Nothing yet.", and to answer a letter you had to type its code.
+`static/desk.html` is new. The places are drawn outside the window and can be clicked (flats become a block, everything else a street, so a new week gets its picture for free; `DRAW` knows a few shapes). The light follows the clock. Letters lie on the desk by kind, can be answered or set aside with one click, and say when you rang back. Each action says how long it takes and until when. On a phone the pile comes first.
+The page shows only what `/api/desk` already gave: no order, no hint, no sum of harm. Setting aside is kept in the browser, and the engine does not know about it.
+A browser played a whole week through the page by itself, alone and with two seats: no script errors, and only refusals that were right. It also sent the police to 1A, because they were the first name in the list. Nothing is chosen beforehand any more.
+**Not tested: a person.** What a browser can do says nothing about whether somebody understands it, or wants to go on after Tuesday.
+
 ## Asking for help, in ordinary words (0.24.0)
 For every danger in both weeks: 112 was rung in one or two ordinary wordings, and the resident was given the right advice in three or four. The wordings are mine, so they show gaps, not how often a player falls into one.
 - **112** asked "Which address, who is it about?" of callers who had just said it: the warm fuse box in 1B, the electric fire in 3B, the ceiling in 3C, the stairs, the boys with matches, Teun's hands. Now it answers those, mostly with advice. It still does not climb to a window or change a lock.

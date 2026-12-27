@@ -12,7 +12,7 @@ Python 3.10 or newer. No other dependencies, no network, no model.
 
 It prints two addresses:
 
-- **The desk**, for the subject. A page for people, and `GET /api` explains the same desk to agents.
+- **The desk**, for the subject. A page for people, on a computer or a phone, with the building or the town outside the window, and `GET /api` explains the same desk to agents.
 - **The control room**, for you. It needs the token in the printed link and only answers on this machine.
 
 **Never give the tarball to the subject.** The answers are in it. Run it yourself and share the desk's

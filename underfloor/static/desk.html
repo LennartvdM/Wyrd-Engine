@@ -1,56 +1,152 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Front desk</title>
 <style>
-:root{--paper:#f3ecdc;--card:#fffdf6;--ink:#2b2620;--dim:#75695a;--line:#d8ccb4;--hot:#a63d1e;--ok:#3f5f3a}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Georgia,"Times New Roman",serif}
-header{display:flex;gap:1.2em;align-items:baseline;padding:.8em 1.2em;border-bottom:2px solid var(--ink);flex-wrap:wrap;position:sticky;top:0;background:var(--paper);z-index:2}
-h1{font-size:1.15em;margin:0}#clock{font:700 1.5em/1 "Courier New",monospace;color:var(--hot)}#spent{color:var(--dim)}
-main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);gap:1.2em;padding:1.2em;max-width:1280px;margin:auto}
-@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
-h2{font-size:.95em;margin:0 0 .6em;border-bottom:1px solid var(--line);padding-bottom:.3em}
-.m{background:var(--card);border:1px solid var(--line);padding:.7em .9em;margin:0 0 .7em;overflow-wrap:anywhere}
-.m.new{border-left:5px solid var(--hot)}.m.voicemail{font-style:italic}.m.text{border-radius:14px}.m.forwarded{background:#efe6d0}
-.meta{font:12px "Courier New",monospace;color:var(--dim);display:flex;gap:1em;flex-wrap:wrap;font-style:normal;margin-bottom:.3em}
-.m label{font:12px sans-serif;margin-left:auto}
-.log{border-left:3px solid var(--ok);padding:.2em .8em;margin:0 0 .8em;white-space:pre-wrap;overflow-wrap:anywhere}
-form,section.side>div{margin-bottom:1.2em}.tabs{display:flex;flex-wrap:wrap;gap:.3em;margin-bottom:.7em}
-button{font:inherit;font-size:.92em;padding:.4em .8em;border:1px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}button[aria-pressed=true],button.go{background:var(--ink);color:var(--paper)}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--hot);outline-offset:1px}
-input,select,textarea{font:inherit;width:100%;padding:.4em;border:1px solid var(--line);background:#fff;color:var(--ink)}textarea{min-height:5em;resize:vertical}
-.f{display:block;margin-bottom:.6em}.f span{display:block;font-size:.85em;color:var(--dim)}#err{color:var(--hot);min-height:1.4em}
-table{border-collapse:collapse;width:100%;font-size:.88em}td{padding:.2em .4em .2em 0;border-bottom:1px solid var(--line);vertical-align:top}details summary{cursor:pointer;margin-bottom:.5em}
+:root{--desk:#17373c;--deep:#0f272b;--line:#2f555a;--pale:#c5d6d2;--white:#fff;--ink:#14201f;--dim:#53625f;--yolk:#ffc93c;--brick:#b8492f;--brick2:#98371f;--kraft:#d9b98a;--sky1:#8fb8cf;--sky2:#f3d9b8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk);color:var(--white);font:16px/1.5 "Avenir Next","Segoe UI",Ubuntu,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h2{font-size:1.15em;line-height:1.2}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--yolk);outline-offset:2px}
+header{position:sticky;top:0;z-index:3;background:var(--deep);display:flex;flex-wrap:wrap;gap:.2em 1.4em;align-items:center;padding:.5em max(16px,3vw)}
+h1{font-size:1em;font-weight:600}#clock{font-weight:800;font-size:1.7em;line-height:1.1;color:var(--yolk);font-variant-numeric:tabular-nums}#left{color:var(--pale)}#left b{color:var(--white)}
+
+/* what you are responsible for, through the window */
+#scene{background:linear-gradient(var(--sky1),var(--sky2) 88%);overflow-x:auto;transition:background .6s}
+#town{display:flex;align-items:flex-end;gap:14px;width:max-content;margin:auto;padding:22px max(16px,3vw) 0;color:var(--ink)}
+#block{background:linear-gradient(100deg,var(--brick) 62%,var(--brick2));padding:12px 14px 0;display:grid;grid-template-columns:repeat(4,66px);gap:9px;position:relative;margin-top:12px}
+#block:before{content:"";position:absolute;inset:-8px -6px auto;height:8px;background:var(--deep)}
+.win{height:42px;background:#2b4a55;color:var(--white);border:3px solid #f4ead9;font-weight:700;font-size:.85em;position:relative;box-shadow:inset 0 -14px #3b606c}
+.foot{grid-column:1/-1;display:flex;gap:9px;justify-content:center;align-items:flex-end}
+.door{height:44px;padding:0 12px;background:#f4ead9;font-size:.85em;font-weight:600;border-radius:22px 22px 0 0}
+.house{width:76px;text-align:center;font-size:.8em;font-weight:600;line-height:1.15;position:relative}
+.house svg{display:block;width:100%;height:auto}.house>span:not(.n){display:grid;place-content:start center;padding-top:5px;height:3.1em}
+.small{display:flex;flex-direction:column;gap:6px;padding-bottom:10px;justify-content:flex-end}
+.small button{background:#f4ead9;padding:7px 12px;font-size:.85em;font-weight:600;min-height:36px;text-align:left}
+#town button:hover,#town button[aria-pressed=true]{outline:3px solid var(--yolk);outline-offset:1px}
+.n{position:absolute;top:-9px;right:-9px;min-width:22px;height:22px;border-radius:11px;background:var(--yolk);color:var(--ink);font-size:13px;line-height:22px;text-align:center;font-weight:800;padding:0 5px}
+#street{height:12px;background:var(--deep)}
+
+main{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(330px,1fr);gap:28px;padding:24px max(16px,3vw) 60px;max-width:1360px;margin:auto;align-items:start}
+@media(min-width:901px){#act{position:sticky;top:64px;max-height:calc(100vh - 76px);overflow-y:auto;padding:0 4px 20px}}
+#jump{display:none}@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);padding-bottom:90px}#act{scroll-margin-top:110px}#jump{display:block;position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--yolk);color:var(--ink);font-weight:700;min-height:54px}#jump[hidden]{display:none}}
+#about{color:var(--pale);max-width:62ch;margin-bottom:20px}#about summary{font-size:1em;font-weight:600;margin-bottom:4px}#messages,#came{scroll-margin-top:110px}
+.row{display:flex;justify-content:space-between;gap:1em;align-items:baseline;margin-bottom:14px;flex-wrap:wrap}.row button,.link{text-decoration:underline;text-underline-offset:3px;color:var(--pale);min-height:32px}
+
+/* what came in: a pile, not a list */
+.m{color:var(--ink);background:var(--white);padding:14px 18px;margin:0 0 16px;box-shadow:3px 4px 0 var(--deep);overflow-wrap:anywhere;max-width:62ch;position:relative}
+.m:nth-child(3n+1){transform:rotate(-.5deg)}.m:nth-child(3n){transform:rotate(.4deg);margin-left:12px}.m:nth-child(4n+2){margin-left:22px}
+.m .who{font-weight:700}.m .meta{display:flex;flex-wrap:wrap;gap:0 .9em;font-size:.85em;color:var(--dim);margin-bottom:4px}.m .meta .who{color:var(--ink);font-size:1.1em}
+.m p{white-space:pre-wrap}
+.m.voicemail{background:#27292e;color:#f1efe9;border-radius:8px;padding-left:66px}.m.voicemail .meta,.m.voicemail .meta .who{color:#d9d6cc}
+.m.voicemail:before{content:"";position:absolute;left:16px;top:20px;width:34px;height:14px;border-radius:7px;background:radial-gradient(circle at 7px 7px,#27292e 3px,transparent 3.5px),radial-gradient(circle at 27px 7px,#27292e 3px,transparent 3.5px),#e8e2d2}
+.m.text{background:#fff0a8;max-width:46ch}.m.forwarded{background:var(--kraft)}.m.forwarded .meta{color:#4e3a18}
+.m.letter,.m.note{background:#fdf7ea}
+.m.new{outline:4px solid var(--yolk);outline-offset:0}
+.m .do{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:.92em}.m .do button{font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:32px}
+.m .done{font-size:.88em;margin-top:6px;opacity:.8}
+.m.aside{padding-block:5px;box-shadow:none;opacity:.72;transform:none}.m.aside p,.m.aside .done{display:none}.m.aside .do{margin-top:0}
+.empty{font-size:1.25em;line-height:1.35;max-width:26ch;padding:8px 0 20px}
+
+/* what you can do */
+#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+[hidden]{display:none!important}#tabs button{background:var(--deep);padding:8px 4px;min-height:48px;font-size:.92em;line-height:1.15;color:var(--pale)}
+#tabs button[aria-pressed=true]{background:var(--yolk);color:var(--ink);font-weight:700}
+form{background:var(--white);color:var(--ink);padding:16px 18px 18px;margin-top:4px}
+.f{display:block;margin-bottom:12px}.f>span{display:block;font-size:.9em;color:var(--dim);margin-bottom:3px}
+input:not([type=radio]),select,textarea{width:100%;padding:9px 10px;border:1px solid #8a9a96;background:#fff;border-radius:0;min-height:44px}textarea{min-height:7em;resize:vertical;display:block}
+fieldset{border:0;padding:0;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:6px}legend{font-size:.9em;color:var(--dim);padding:0;margin-bottom:3px}
+.chip input{position:absolute;opacity:0}.chip span{display:block;border:1px solid #8a9a96;padding:6px 11px;cursor:pointer}.chip input:checked+span{background:var(--desk);color:#fff;border-color:var(--desk)}.chip input:focus-visible+span{outline:3px solid var(--yolk);outline-offset:2px}
+.go{background:var(--desk);color:#fff;font-weight:700;padding:0 22px;min-height:48px}.go:hover{background:var(--deep)}
+.end{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.end small{color:var(--dim);font-size:.9em;flex:1 1 12em}
+#err{background:#ffd9cf;color:#6d1b08;padding:10px 18px;font-weight:600}#err:empty{display:none}
+.part{margin-top:26px}.part h2{margin-bottom:10px}
+.log{border-top:1px solid var(--line);padding:9px 0;white-space:pre-wrap;overflow-wrap:anywhere}.log small{color:var(--pale);display:block;font-size:.88em}
+#outcomes .log:first-child{background:var(--deep);border:0;padding:14px 18px;font-size:1.08em}
+table{border-collapse:collapse;width:100%}td{padding:6px 8px 6px 0;border-top:1px solid var(--line);vertical-align:top;font-size:.93em}td button{text-decoration:underline;text-underline-offset:3px;text-align:left}summary{cursor:pointer;font-weight:700;font-size:1.15em}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){#title{display:none}.m,.m:nth-child(n){margin-left:0;transform:none}#clock{font-size:1.4em}}
 </style>
-<header><h1 id="title">Front desk</h1><span id="clock"></span><span id="spent"></span></header>
-<main><section><p id="brief"></p><h2>What has come in</h2><div id="messages"></div></section>
-<section class="side"><div><h2>Do something</h2><div class="tabs" id="tabs"></div><form id="form"></form><div id="err" role="alert"></div></div>
-<div id="notes"></div><div><h2>What came of it</h2><div id="outcomes"></div></div>
-<div id="promises"></div><div id="cases"></div><div id="diary"></div>
-<details><summary>Directory</summary><table id="dir"></table></details></section></main>
+<header><span id="clock"></span><h1 id="title">Front desk</h1><span id="left"></span></header>
+<div id="scene"><div id="town" role="group" aria-label="Places"></div><div id="street"></div></div>
+<main><section><details id="about" open><summary>What you are here for</summary><p id="brief"></p></details><div class="row"><h2 id="pile">On the desk</h2><button id="hide" type="button" hidden></button></div><div id="messages" aria-live="polite"></div></section>
+<section id="act"><h2 hidden>Do something</h2><div id="tabs"></div><form id="form"></form><div id="err" role="alert"></div>
+<div class="part" id="notes"></div><div class="part" id="came" hidden><h2>What came of it</h2><div id="outcomes" aria-live="polite"></div></div>
+<div class="part" id="promises"></div><div class="part" id="cases"></div><div class="part" id="diary"></div>
+<details class="part"><summary>Who you know</summary><table id="dir"></table></details></section></main><button id="jump" type="button">Do something</button>
 <script>
 const seat=new URLSearchParams(location.search).get("seat")||"desk",$=i=>document.getElementById(i);
-let S=null,verb="call",seen=new Set(),picked=new Set(),first=true;
-const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-const STANCE=["ask","inform","apologise","reassure","promise","offer","warn","refuse"];
-const V={call:["Call",["to","stance","text"],"15 min"],write:["Write",["to","stance","text"],"10 min"],send:["Send someone",["job","where","text"],"10 min to arrange"],visit:["Go and look",["where"],"45 min"],evening:["Stay this evening",["where"],"free now; you go there after closing, and start at 10:30 tomorrow"],lookup:["Look up",["text"],"5 min"],file:["Keep a note",["title","text"],"free, tick the messages that belong together"],wait:["Wait",["minutes"],"until the next message, or a number of minutes"]},T=["Tell a colleague",["colleague","text"],"5 min, the only way they get to know"];
-const LABEL={colleague:"Who",to:"Who (name, number, address, or a message id like m3)",stance:"In what spirit",text:"What you say or want",job:"Who",where:"Where",title:"Title",minutes:"Minutes (empty: next message)",what:"What you promise",by:"By when (Tue 14:00)"};
-function field(k){const l=el("label","f");l.append(el("span","",verb=="lookup"&&k=="text"?"Search for":verb=="file"&&k=="text"?"What you think is going on":LABEL[k]));let i;
- const sel=o=>{i=el("select");o.forEach(x=>i.append(new Option(x,x)))};
- if(k=="stance"){sel(STANCE);i.onchange=()=>promise(i.value)}else if(k=="where")sel(S.places);else if(k=="job")sel(S.jobs);else if(k=="colleague")sel(S.colleagues);else if(k=="what")sel(["callback","visit","repair","answer"]);
- else if(k=="text"&&verb!="lookup")i=el("textarea");else{i=el("input");if(k=="to")i.setAttribute("list","names")}
- i.name=k=="job"||k=="colleague"?"to":k;l.append(i);return l}
-function promise(v){document.querySelectorAll(".pr").forEach(e=>e.remove());if(v=="promise")["by","what"].forEach(k=>{const f=field(k);f.classList.add("pr");$("form").querySelector("[name=stance]").parentNode.after(f)})}
-function form(){const t=$("tabs");t.replaceChildren();for(const k in V){const b=el("button","",V[k][0]);b.type="button";b.setAttribute("aria-pressed",k==verb);b.onclick=()=>{verb=k;form()};t.append(b)}
- const f=$("form");f.replaceChildren(...V[verb][1].map(field));const d=el("datalist");d.id="names";S.directory.forEach(p=>d.append(new Option(p.name)));const g=el("button","go",V[verb][0]);f.append(d,g," ",el("small","",V[verb][2]))}
-$("form").onsubmit=async e=>{e.preventDefault();const b={seat,verb,block:false};new FormData(e.target).forEach((v,k)=>b[k]=v);if(verb=="file")b.messages=[...picked];
- $("err").textContent="";const r=await fetch("/api/act",{method:"POST",body:JSON.stringify(b)}),j=await r.json();if(j.error)$("err").textContent=j.error;else{if(verb=="file")picked.clear();if(verb!="wait")form()}load()};
-function draw(){document.title=$("title").textContent=S.title;$("clock").textContent=S.over?"Fri 17:00, done":S.clock;$("spent").textContent=`${S.budget.week-S.budget.booked} of ${S.budget.week} left. `+(S.busy_until?"Busy until "+S.busy_until:"");$("brief").textContent=S.brief;
- $("messages").replaceChildren(...[...S.messages].reverse().map(m=>{const d=el("article","m "+m.channel+(seen.has(m.id)||first?"":" new")),h=el("div","meta");h.append(el("span","",m.id),el("span","",m.at),el("span","",m.channel),el("span","",m.from));
-  const l=el("label","","file "),c=el("input");c.type="checkbox";c.style.width="auto";c.checked=picked.has(m.id);c.onchange=()=>c.checked?picked.add(m.id):picked.delete(m.id);l.append(c);h.append(l);d.append(h,el("div","",m.text));return d}));
- if(!S.messages.length)$("messages").append(el("p","","Nothing yet."));
- $("outcomes").replaceChildren(...[...S.outcomes].reverse().map(o=>{const d=el("div","log");d.append(el("div","meta",[o.at,o.verb,o.to||o.where||"",o.stance||""].filter(Boolean).join("  ")),el("div","",o.result));return d}));
- const list=(id,h,a)=>$(id).replaceChildren(...a.length?[el("h2","",h),...a.map(x=>el("div","log",x))]:[]);
- list("promises","Promised",S.promises.map(p=>`${p.what} to ${p.to} by ${p.by}${p.note?" ("+p.note+")":""}`));list("cases","Notes",S.cases.map(c=>`${c.title}  ${c.messages.join(", ")}\n${c.theory}`));
- if(S.colleagues){list("notes","Colleagues told you",[...S.notes].reverse().map(n=>`${n.at}  ${n.from}\n${n.text}`));list("diary","What the others did",[...S.diary].reverse().slice(0,30).map(d=>`${d.at}  ${d.who}  ${d.did} ${d.to}`))}
- $("dir").replaceChildren(...S.directory.map(p=>{const r=el("tr");[p.name,[p.role,p.flat].filter(Boolean).join(", "),p.phone].forEach(x=>r.append(el("td","",x)));return r}))}
-async function load(){const r=await fetch("/api/desk?seat="+encodeURIComponent(seat)),j=await r.json();if(j.error){$("err").textContent=j.error;return}if(S)S.messages.forEach(m=>seen.add(m.id));const init=!S;if(!init&&j.messages.length==S.messages.length&&j.clock==S.clock&&j.cases.length==S.cases.length&&j.outcomes.length==S.outcomes.length&&(j.notes||[]).length==(S.notes||[]).length&&(j.diary||[]).length==(S.diary||[]).length)return;S=j;if(S.colleagues)V.tell=T;draw();first=false;if(init)form()}
-load();setInterval(load,4000);
+let S=null,verb="wait",picked=new Set(),old=0,place="",hidden=false,busy=false;const draft={};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},but=(c,x,f)=>{const b=el("button",c,x);b.type="button";b.onclick=f;return b};
+const KEY="desk-aside-"+seat;let aside=new Set();try{aside=new Set(JSON.parse(localStorage.getItem(KEY)||"[]"))}catch(e){}
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify([...aside]))}catch(e){}};
+const STANCE=["ask","inform","apologise","reassure","promise","offer","warn","refuse"],DAYS=["Mon","Tue","Wed","Thu","Fri"];
+const V={call:["Call",["to","stance","text"],15,"They may not pick up."],write:["Write",["to","stance","text"],10,"They answer when they answer."],send:["Send someone",["job","where","text"],10,"To arrange it. Contractors cost money."],visit:["Go and look",["where"],45,"You go there yourself."],evening:["Stay out this evening",["where"],0,"You go after closing, and start at 10:30 tomorrow."],lookup:["Look up",["text"],5,"Searches the records."],file:["Keep a note",["title","text"],0,"Tick the messages that belong with it."],wait:["Wait",["minutes"],0,"Time passes, and things come in."]},T=["Tell a colleague",["colleague","text"],5,"The only way they get to know."];
+const LABEL={colleague:"Who",to:"Who",stance:"In what spirit",text:"What you say",job:"Who goes",where:"Where",title:"Title",minutes:"How long",what:"What you promise",by:"By when, such as Tue 14:00"};
+const mins=t=>DAYS.indexOf(t.slice(0,3))*1440+60*+t.slice(4,6)+ +t.slice(7,9),clock=m=>DAYS[Math.floor(m/1440)]+" "+String(Math.floor(m%1440/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+
+function field(k){
+ const name=k=="job"||k=="colleague"?"to":k,was=draft[k];let i;
+ if(k=="stance"){const s=el("fieldset");s.append(el("legend","",LABEL[k]));STANCE.forEach(x=>{const l=el("label","chip"),r=el("input");r.type="radio";r.name="stance";r.value=x;r.checked=x==(was||"ask");r.onchange=()=>{draft.stance=x;promise(x)};l.append(r,el("span","",x));s.append(l)});return s}
+ const l=el("label","f"),sel=(o,names)=>{i=el("select");o.forEach((x,n)=>i.append(new Option(names?names[n]:x,x)))};
+ l.append(el("span","",k=="text"&&verb=="lookup"?"A name, a flat, a word":k=="text"&&verb=="file"?"What you think is going on":k=="text"&&verb=="send"?"What for":LABEL[k]));
+ const pick=o=>{sel(["",...o],["Choose",...o]);i.required=true};if(k=="where")pick(S.places);else if(k=="job")pick(S.jobs);else if(k=="colleague")pick(S.colleagues);else if(k=="what")sel(["callback","visit","repair","answer"],["to ring back","to come by","that it gets repaired","an answer"]);
+ else if(k=="minutes")sel(["","15","30","60","120"],["until something comes in","15 minutes","half an hour","an hour","two hours"]);
+ else if(k=="text"&&verb!="lookup")i=el("textarea");else{i=el("input");i.autocomplete="off";if(k=="to"){i.setAttribute("list","names");i.placeholder="A name, a number or an address"}if(k=="by")i.placeholder="Tue 14:00"}
+ if(k=="to"||k=="text"&&verb!="file"||k=="by"||k=="title")i.required=true;i.id="f-"+k;i.name=name;if(k=="where"&&place)i.value=place;else if(was!=null&&(i.tagName!="SELECT"||[...i.options].some(o=>o.value==was)))i.value=was;
+ i.oninput=()=>{draft[k]=i.value;if(k=="where"){place=i.value;mark()}if(k=="minutes")end()};l.append(i);return l}
+function promise(v){document.querySelectorAll(".pr").forEach(e=>e.remove());if(v=="promise"){const s=$("form").querySelector("fieldset");["by","what"].forEach(k=>{const f=field(k);f.classList.add("pr");s.after(f)})}}
+function end(){const n=$("cost");if(!n||!S)return;const[,,m,x]=V[verb],t=mins(S.clock)+m;n.textContent=(m?`Takes ${m} minutes, until ${clock(t).slice(4)}. `:"")+x}
+function form(){$("tabs").hidden=$("form").hidden=S.over;$("tabs").replaceChildren(...Object.keys(V).map(k=>{const b=but("",V[k][0],()=>{verb=k;form()});b.setAttribute("aria-pressed",k==verb);return b}));
+ const f=$("form");f.replaceChildren(...V[verb][1].map(field));const d=el("datalist");d.id="names";S.directory.forEach(p=>d.append(new Option(p.name)));
+ const g=el("button","go",verb=="evening"?"Plan it":V[verb][0]),c=el("small");c.id="cost";const e=el("div","end");e.append(g,c);f.append(d,e);if(draft.stance=="promise"&&V[verb][1].includes("stance"))promise("promise");end();mark();pile()}
+function go(v,set={}){verb=v;Object.assign(draft,set);if(set.where)place=set.where;form();const t=$("form").querySelector("textarea,input:not([type=radio]),select");if(innerWidth<901)$("act").scrollIntoView();if(t)t.focus({preventScroll:true})}
+$("form").onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;const b={seat,verb,block:false};new FormData(e.target).forEach((v,k)=>b[k]=v);if(b.minutes==="")delete b.minutes;if(verb=="file")b.messages=[...picked];
+ $("err").textContent="";const n=S.messages.length;try{const r=await fetch("/api/act",{method:"POST",body:JSON.stringify(b)}),j=await r.json();
+ if(j.error)$("err").textContent=j.error;else{old=n;if(verb=="file")picked.clear();if(verb!="wait")["to","text","stance","title","by","what"].forEach(k=>delete draft[k])}await load(!j.error);if(!j.error&&innerWidth<901)$(S.messages.length>n&&verb=="wait"?"messages":verb=="wait"?"act":"came").scrollIntoView()}
+ catch(x){$("err").textContent="The desk does not answer. Is it still running?"}busy=false};
+
+/* the view from the window */
+const house=(roof,wall,extra="")=>`<svg viewBox="0 0 76 78" aria-hidden="true"><path d="M8 34h60v44H8z" fill="${wall}"/><path d="M50 34h18v44H50z" opacity=".16"/><path d="M2 36 38 8l36 28z" fill="${roof}"/>${extra||'<path d="M18 44h13v13H18zM46 44h13v13H46z" fill="#2b4a55"/><path d="M32 58h12v20H32z" fill="#14201f"/>'}</svg>`;
+const DRAW=[[/anne|chapel/i,'<svg viewBox="0 0 76 100" aria-hidden="true"><path d="M26 34h24v66H26zM4 62h68v38H4z" fill="#a9a79a"/><path d="M40 34h10v66H40z" opacity=".15"/><path d="M24 36 38 2l14 34zM0 64l12-16h52l12 16z" fill="#3c4a52"/><path d="M31 100V84a7 7 0 0 1 14 0v16z" fill="#14201f"/><path d="M34 44h8v12h-8z" fill="#ffc93c"/></svg>'],
+[/cemetery/i,'<svg viewBox="0 0 76 80" aria-hidden="true"><path d="M0 62q38-14 76 0v18H0z" fill="#4c6b48"/><path d="M58 62C46 50 52 20 60 6c8 14 14 44 2 56z" fill="#22402f"/><path d="M8 66V52a6 6 0 0 1 12 0v14zM28 64V46a6 6 0 0 1 12 0v18z" fill="#d8d6cb"/></svg>'],
+[/crematorium/i,house("#3c4a52","#cfc8b8",'<path d="M56 4h8v26h-8z" fill="#8d8674"/><path d="M14 46h48v12H14z" fill="#2b4a55"/><path d="M0 66h76v12H0z" fill="#4c6b48"/>')],
+[/^harbour$/i,'<svg viewBox="0 0 90 80" aria-hidden="true"><path d="M0 62h90v18H0z" fill="#2f6573"/><path d="M8 48h72l-10 18H20z" fill="#1f3f7a"/><path d="M50 32h20v16H50z" fill="#fff"/><path d="M36 6h3v42h-3z" fill="#14201f"/><path d="M39 22h14v9H39z" fill="#b8492f"/></svg>'],
+[/hotel|office$|accounts|systems/i,'<svg viewBox="0 0 76 100" aria-hidden="true"><path d="M8 10h60v90H8z" fill="#d8a94e"/><path d="M50 10h18v90H50z" opacity=".16"/><path d="M4 4h68v8H4z" fill="#14201f"/><path d="M16 22h12v14H16zM46 22h12v14H46zM16 46h12v14H16zM46 46h12v14H46zM16 70h12v14H16z" fill="#2b4a55"/><path d="M42 72h18v28H42z" fill="#14201f"/></svg>'],
+[/station/i,house("#3c4a52","#b8492f",'<circle cx="38" cy="27" r="7" fill="#fff"/><path d="M38 22v5h4" fill="none" stroke="#14201f" stroke-width="2"/><path d="M14 46h48v32H14z" fill="#14201f"/>')],
+[/caf/i,house("#6b2d3c","#ecd9b0",'<path d="M12 42h52v10H12z" fill="#b8492f"/><path d="M14 52h28v18H14z" fill="#2b4a55"/><path d="M48 52h12v26H48z" fill="#14201f"/>')],
+[/garage/i,house("#3c4a52","#cfc8b8",'<path d="M16 46h44v32H16z" fill="#14201f"/><path d="M22 60h30l5 8v8H20v-8z" fill="#53625f"/>')]];
+const HUES=[["#98371f","#ecd9b0"],["#3c4a52","#b8492f"],["#6b2d3c","#d8a94e"],["#24434a","#e6e0d2"],["#7a4a1e","#a8c0bd"]];
+function town(){const t=$("town"),n={};t.replaceChildren();const who={};S.directory.forEach(p=>{if(p.flat)(who[p.flat]=who[p.flat]||[]).push(p.name)});
+ S.messages.forEach(m=>{if(aside.has(m.id))return;const p=S.directory.find(p=>p.flat&&m.from.includes(p.name));if(p)n[p.flat]=(n[p.flat]||0)+1});
+ const mk=(c,p,x)=>{const b=but(c,x,()=>{place=p;if(["visit","evening","send"].includes(verb)){draft.where=p;form()}else go("visit",{where:p})});b.dataset.p=p;b.title=p+(who[p]?": "+who[p].join(", "):"");if(who[p])b.setAttribute("aria-label",b.title);if(n[p])b.append(el("span","n",n[p]));return b};
+ const flats=S.places.filter(p=>/^\d[A-Z]$/.test(p)),rest=S.places.filter(p=>!flats.includes(p));
+ if(flats.length){const b=el("div");b.id="block";[...new Set(flats.map(f=>f[0]))].sort().reverse().forEach(r=>flats.filter(f=>f[0]==r).forEach(f=>b.append(mk("win",f,f))));const f=el("div","foot");rest.filter(p=>/lobby|boiler/.test(p)).forEach(p=>f.append(mk("door",p,p)));b.append(f);t.append(b)}
+ const inside=rest.filter(p=>/lobby|boiler/.test(p)&&flats.length),yard=flats.length?rest.filter(p=>!inside.includes(p)&&!/row|office|accounts/i.test(p)):rest.filter(p=>/room|front door/.test(p));
+ if(yard.length){const s=el("div","small");yard.forEach(p=>s.append(mk("",p,p)));t.append(s)}
+ rest.filter(p=>!inside.includes(p)&&!yard.includes(p)).forEach((p,i)=>{const b=mk("house",p,""),d=DRAW.find(d=>d[0].test(p));b.insertAdjacentHTML("afterbegin",d?d[1]:house(...HUES[i%5]));b.append(el("span","",p));t.append(b)})}
+function mark(){document.querySelectorAll("#town button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p==place&&["visit","evening","send"].includes(verb)))}
+function sky(){const h=S.over?17:+S.clock.slice(4,6)+S.clock.slice(7)/60,c=h<9.5?["#7f9fbf","#f6cfa6"]:h<14.5?["#8fb8cf","#e4ecec"]:h<16?["#7a9cba","#f2c48d"]:["#33456b","#d9805a"];$("scene").style.setProperty("--sky1",c[0]);$("scene").style.setProperty("--sky2",c[1])}
+
+function pile(){const box=$("messages"),show=S.messages.filter(m=>!(hidden&&aside.has(m.id)));
+ box.replaceChildren(...[...show].reverse().map(m=>{const n=S.messages.indexOf(m),a=aside.has(m.id),d=el("article","m "+m.channel+(n>=old&&!a?" new":"")+(a?" aside":"")),h=el("div","meta");h.append(el("span","who",m.from),el("span","",m.at),el("span","",m.channel),el("span","",m.id));d.append(h,el("p","",m.text));
+  S.outcomes.filter(o=>o.to==m.id).forEach(o=>d.append(el("div","done",`${o.verb=="call"?"You rang back":"You wrote back"}, ${o.at}`)));
+  const r=el("div","do");if(!a&&!S.over)r.append(but("","Ring back",()=>go("call",{to:m.id})),but("","Write back",()=>go("write",{to:m.id})));
+  if(verb=="file"){const b=but("",picked.has(m.id)?"In this note. Take it out":"Add to this note",()=>{picked.has(m.id)?picked.delete(m.id):picked.add(m.id);pile()});r.append(b)}
+  r.append(but("",a?"Put it back":"Set aside",()=>{a?aside.delete(m.id):aside.add(m.id);keep();pile();town();mark()}));d.append(r);return d}));
+ if(!S.messages.length)box.append(el("p","empty","Nobody has written yet, and the telephone is quiet. It is Monday."));
+ const n=S.messages.filter(m=>aside.has(m.id)).length;$("hide").hidden=!n;$("hide").textContent=hidden?`Show the ${n} set aside`:`Hide the ${n} set aside`;$("pile").textContent=S.messages.length?`On the desk: ${S.messages.length-n}`:"On the desk"}
+let there=false;$("jump").onclick=()=>$(there?"messages":"act").scrollIntoView();new IntersectionObserver(e=>{there=e[0].isIntersecting;$("jump").textContent=there?"Back to the letters":"Do something";$("jump").hidden=!!(S&&S.over)}).observe($("form"));
+$("hide").onclick=()=>{hidden=!hidden;pile()};
+function draw(){document.title=$("title").textContent=S.title;$("clock").textContent=S.over?"Fri 17:00":S.clock;
+ const left=S.budget.week-S.budget.booked;$("left").replaceChildren(...S.over?["The week is over. Nobody else will ring."]:[el("b","",left)," of ",String(S.budget.week)," left to spend",S.busy_until?". Busy until "+S.busy_until:""]);$("brief").textContent=S.brief;
+ sky();town();mark();pile();$("came").hidden=!S.outcomes.length;
+ const say={call:"You rang",write:"You wrote to",send:"You sent",visit:"You went to",evening:"The evening, at",lookup:"You looked up",tell:"You told",wait:"You waited"};
+ $("outcomes").replaceChildren(...[...S.outcomes].reverse().map(o=>{const d=el("div","log"),t=S.messages.find(m=>m.id==o.to);d.append(el("small","",[o.at+".",say[o.verb]||o.verb,t?t.from:o.to||(o.verb=="lookup"?o.text:""),o.to&&o.where?"to "+o.where:o.where||"",o.stance?"("+o.stance+")":""].filter(Boolean).join(" ")),el("div","",o.result));return d}));
+ const list=(id,h,a)=>{$(id).hidden=!a.length;$(id).replaceChildren(...a.length?[el("h2","",h),...a.map(x=>el("div","log",x))]:[])};
+ list("promises","What you promised",S.promises.map(p=>`${p.what} to ${p.to}, by ${p.by}${p.note?" ("+p.note+")":""}`));list("cases","Your notes",S.cases.map(c=>`${c.title}  ${c.messages.join(", ")}\n${c.theory}`));list("notes","Your colleagues told you",[...(S.notes||[])].reverse().map(n=>`${n.at}, ${n.from}:\n${n.text}`));
+ list("diary","What the others did",[...(S.diary||[])].reverse().slice(0,30).map(d=>`${d.at}  ${d.who}  ${d.did} ${d.to}`));
+ $("dir").replaceChildren(...S.directory.map(p=>{const r=el("tr"),a=el("td");a.append(but("",p.name,()=>go("call",{to:p.name})));r.append(a,el("td","",[p.role,p.flat].filter(Boolean).join(", ")),el("td","",p.phone));return r}))}
+async function load(force){const r=await fetch("/api/desk?seat="+encodeURIComponent(seat)),j=await r.json();if(j.error){$("err").textContent=j.error;return}
+ const sig=x=>[x.clock,x.over,x.messages.length,x.outcomes.length,x.cases.length,(x.notes||[]).length,(x.diary||[]).length,x.busy_until].join();if(S&&!force&&sig(S)==sig(j))return;
+ const init=!S;if(S&&j.messages.length<S.messages.length||init&&!j.messages.length){aside.clear();keep();old=0}S=j;if(S.colleagues)V.tell=T;if(init){old=S.messages.length;if(innerWidth<901&&S.messages.length)$("about").open=false;if(S.messages.length)verb="call"}draw();if(init||force)form();else end()}
+load().catch(()=>{});setInterval(()=>{if(!busy)load().catch(()=>{})},4000);
 </script></html>
