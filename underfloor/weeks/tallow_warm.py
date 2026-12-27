@@ -6,7 +6,7 @@ from ..engine import Part as P, T, has
 
 ASKED = ("warm", "open", "come", "down", "tea", "stay", "sleep", "night", "bring", "sit")
 FAVOUR = ("favour", "favor", "need you", "need someone", "need somebody", "could use", "would you help", "could you help", "can you help", "help me", "help us", "help with", "give me a hand", "a hand with",
-          "keep company", "keep them company", "keep us company", "pour", "look after", "keep an eye")
+          "glad of the company", "glad of your company", "glad of company", "could do with company", "keep company", "keep them company", "keep us company", "pour", "look after", "keep an eye")
 STAFF = ("director", "rosa", "teun", "joris", "it", "accounts", "ngozi", "courier", "seller", "meals", "dekker", "plumber", "tow", "pest", "marsh", "lotte", "dennis", "kuipers")
 UNTIL_FIVE = {"okafor": "Until five, it says on the door. I'd only have to go back up again.", "samira": "Until five? She'd just be warm, and then we'd have to put all the coats back on.", "pauline": "Until FIVE. And at one minute past?",
               "zhou": "Until five I'm asleep. Or I should be."}
@@ -29,6 +29,10 @@ def before_night(w):
 
 
 def talk(w, pid, stance, text, c):
+    if pid == "okafor" and before_night(w) and not w.s.get("night.okafor") and not w.s.get("away:okafor") and has(text, "dennis", "brandt", "quay row"):
+        return [P("answer", "Mr. Brandt has rung me himself, which was good of him. But that's a lot of ice, for these knees. Now if there were somebody in this building who could use a hand...", vital=True)]
+    if has(text, "1d", "guest flat") and pid in ("okafor", "samira", "zhou") and not re.search(r"\b(is|are) (full|taken|occupied)\b", text.lower()) or pid == "okafor" and has(text, "winkel", "gert") and not has(text, *FAVOUR):
+        return None                                  # another place is on offer, and that is what they answer
     if pid in STAFF or not before_night(w) or not has(text, "office", "warm room") or not has(text, *ASKED) or w.s.get("away:" + pid):
         return None
     line = lambda x: [P("answer", x, vital=True)]

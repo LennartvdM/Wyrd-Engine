@@ -506,9 +506,10 @@ class World:
     def promise_done(self, p):
         """What the desk itself can tell about a promise. Whether a repair held is not something it can see."""
         place, after = self.week.PEOPLE[p.to].get("flat"), [c for c in self.contacts if p.made < c[0] <= p.by]
+        firms = {o["who"] for o in self.s.get("orders", [])}          # a firm has an order book: writing to it is not a visit, and the week looks whether it came
         return {"callback": any(c[1] == "called" and c[2] == p.to for c in after),
                 "answer": any(c[1] in ("called", "wrote to") and c[2] == p.to for c in after),
-                "visit": any(c[1] in ("visited", "sent") and c[2] == place for c in after)}.get(p.what)
+                "visit": any((c[1] == "visited" or c[1] == "sent" and c[3] not in firms) and c[2] == place for c in after)}.get(p.what)
 
     def _due(self, p):
         kept = self.week.fixed_for(self, p.to) if p.what == "repair" else self.promise_done(p) or getattr(self.week, "kept", lambda *a: False)(self, p)

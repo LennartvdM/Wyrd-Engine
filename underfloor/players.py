@@ -97,6 +97,8 @@ def careful(session, ask_first=True):
         for m in w.messages:
             if m.key in seen or not m.key.startswith(("small.", "director.paint", "seller", "it", "umbrella")) or m.key.endswith((".after", ".again")):
                 continue
+            if m.key.endswith(".nudge"):
+                continue                                       # the same pitch again
             if m.key == "umbrella" and not w.reachable("director", w.now + 30):
                 continue                                       # she is at lunch, or will be by the second call
             seen.add(m.key)

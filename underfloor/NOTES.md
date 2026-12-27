@@ -44,7 +44,7 @@ chain of special cases and worth copying. The state table of a week needs `budge
    digging through transcripts. A sweep of 93 plain questions found the oxygen machine and the tablets could be asked after and missed. The log only
    catches stock replies: an answer about the wrong subject still goes unseen.
 4. The strays: 0 of 3 blind runs asked about the password reminder, and all three saw the front door fail. One called the other two "obvious decoys".
-   The sales pitch and the umbrella have not been the dangerous one in a blind run yet.
+   The sales pitch was the dangerous one in playtests 17, 18 and 20, and 0 of 3 desks contacted FlowDesk before it was too late. Since 0.11.4 the pitch is sent a second time, in the same words whether it matters or not, to a desk that never reacted. The umbrella has not been the dangerous one in a blind run yet.
 5. The debrief (0.5) measures one decision at a time. Two decisions that did the same work hide each other, and a wrong order of jobs shows up
    as harm done by whichever job was in front. Both are explained on the page or visible from it, not solved.
 6. The funeral week can be won: careful reaches 0 in every version. Scarcity there is knowledge, not hands. The first version was not hard enough: two blind desks scored 1 and 3, where nobody scored 32 and 21, because each secret had one tidy record. Making the paperwork read the same in every version did not change that: the next two scored 3 (earned) and 0. A patient desk simply asks everybody,
@@ -53,7 +53,8 @@ chain of special cases and worth copying. The state table of a week needs `budge
    left is a first answer about the wrong subject, which only a reader notices. The housing week hardly had the problem (4 in three runs).
 8. **Weaker players.** Tried once in 0.10 (playtests 15 and 16): the same week, a strong agent and a light one, 12 against 28. A second pair on the housing week (playtests 17 and 18): 14 against 42. Worth repeating on other seeds.
 
-9. **Several people at one desk.** Built in 0.11: private knowledge per seat, `tell`, a diary without contents, people who notice there are two of you, and "Between them" in the debrief. Blind-tested once (playtest 19): two strong agents, harm 0. That week is too easy for two who tell each other everything. Not tried: a light agent next to a strong one, the housing week, notes that arrive late.
+9. **Several people at one desk.** Built in 0.11: private knowledge per seat, `tell`, a diary without contents, people who notice there are two of you, and "Between them" in the debrief. Blind-tested twice: two strong agents on the funeral week (playtest 19), harm 0; a strong and a light one on the housing week (playtest 20), harm 13. Not tried: two strong agents on the housing week, notes that arrive late.
+   Evenings cannot be played: a desk that promises to sit up all night with somebody has no action for it.
    What a note gets across is guessed from its words (`_do_tell`): two of a clue's words, or one and the name of its source. The owner's page says "as far as the engine can tell" for that reason.
 
 10. **What nobody told the desk.** New in 0.11.3, from playtest 19. The debrief lists harm, and good that the desk brought about, that no message or answer ever mentioned (`report.unheard`).
@@ -171,3 +172,16 @@ Fixed in 0.11.2:
 - The front door is a place.
 The same decisions give the same harm before and after, in all nine saved funeral runs.
 Lesson: an outcome the owner can see and the player cannot is not mess, it is a missing message. Mess is when the message is there and has to be read well.
+
+**20, a strong and a light agent at one desk (0.11.2, housing week, seed 31, the same week as 17 and 18).** Harm 13 as played, where the strong one alone got 14, the light one alone 42 and nobody 62. One run, 341 actions, 92 notes to each other.
+6 of the 13 were the engine's fault. The same decisions give 7 on 0.11.4 (the strong one alone 9, the light one alone 44), so the pair did about as well as its strong half did alone, with twice the hours.
+Working with a strong one did not make the week go like the light one's week. Mistakes were seen by the other seat while they could still be undone: a second Verdant visit, booked by accident, was cancelled the same morning. It went the other way too: the light one held back on promises that nobody had approved yet, and that made the strong one put things in writing.
+What stayed: the child on the dark stairs (the light was last in Teun's queue), FlowDesk (heard on Monday, never answered, by any of the three desks), and two people who were cold on Thursday night.
+Fixed in 0.11.4:
+- A visit by a firm the desk booked keeps the promise "somebody comes on Tuesday". Writing to a firm, or cancelling it, no longer counts as a visit. That costs the light run of playtest 18 one point, rightly: it had moved the visit to Wednesday.
+- Mr. Okafor answered every offer as if it was the office. Now he answers 1D, Dennis and Mr. Winkel, and "I'd be glad of the company" is a favour.
+- The director went on saying "until five, nobody has the code" to a desk that had the code. Now that is a yes, also in writing.
+- "Please quote before any work" booked a visit, and "if it costs more, do not come" cancelled one. Verdant booked 180 for reading out what it had laid. Dekker was asked for heaters and talked about lorries.
+- Halima gave her flat number when told that somebody else had asked for it. Greta heard radiators in a building she does not live in. Mr. Winkel says what his stove burns.
+Not fixed: many odd questions to Yusuf, Rosa and Teun still get a stock answer.
+Lesson: a rule about promises has to know who can keep one. "The desk went itself" was too narrow, and "the desk sent something to that address" was too wide.

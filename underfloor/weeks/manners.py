@@ -60,6 +60,8 @@ def talk(w, pid, stance, text, c, frozen):
         return None
     k = small.BY_PID.get(pid)
     st = small.state(w, k) if k and w.s.get("small.sent." + k) else None
+    if pid == "dennis" and frozen and st != "late" and has(text, "teun", "akkerman") and has(text, "come to you", "come over", "come round", "have him", "supper", "the night", "stay with you"):
+        return line(_dennis(w, text, c))
     if bed_asked(text) and not (pid == "okafor" and has(text, "winkel", "gert")):
         if pid == "dennis" and frozen and st != "late":
             return line(_dennis(w, text, c))
@@ -90,6 +92,8 @@ def talk(w, pid, stance, text, c, frozen):
         if pid in COLD and not (st in ("bad", "held") and pid in ("wilk", "rooij")) and st != "late":
             return line(COLD[pid])
     if k and w.s["boiler"] == "mended" and has(text, "warm", "heating", "radiator", "radiators", "boiler") and pid not in WARM_HERE and st != "late":
+        if pid == "kuipers":                          # the Row has its own boilers
+            return line("I'm home, dear. I've put the heating on, and the radio. The water runs. It ran brown first, and then it ran." if w.now >= T("Fri 12:00") else "I left it on twelve. My sister says that's how you get into the papers.") if st in ("fine", "tidied") else None
         return line("It's coming back, thank you. You can hear it ticking all over the building.")
     if st in ("mended", "tidied", "fine", "late") and w.s.get(f"small.told.{k}.{st}") and has(text, "how are you", "getting on", "how is it going", "how are things", "all right now", "everything all right", "everything ok"):
         return line({"mended": "Better than last week, thank you.", "fine": "Nothing to report. Is that allowed?", "tidied": "Nothing to report. Is that allowed?", "late": "Getting there. Slowly."}[st])

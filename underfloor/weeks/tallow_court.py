@@ -500,7 +500,8 @@ def frost_night(w):
         where = w.s.get(f"night.{pid}")
         if where or w.s.get("heater_at") == PEOPLE[pid]["flat"]:
             f = w.fact("frost", f"{PEOPLE[pid]['name']} is warm tonight" + (f", in {where}." if where else ", beside the loan heater."), [why, w.why.get(f"night.{pid}") or w.why["heater_at"]], "relief")
-            w.at(T("Fri 08:40"), lambda k=pid, x=WARM[pid][not where], y=f: w.say(f"frost.warm.{k}", k, "text", [P("what", x, vital=True)], y, "frost"))
+            if where != warm.NIGHT:                  # whoever poured the tea writes about the tea
+                w.at(T("Fri 08:40"), lambda k=pid, x=WARM[pid][not where], y=f: w.say(f"frost.warm.{k}", k, "text", [P("what", x, vital=True)], y, "frost"))
         elif not w.s.get(f"away:{pid}"):
             f = w.harm("frost", pid, points, text, [why])
             if points == 5:
@@ -766,7 +767,7 @@ def _hear(w, pid, stance, text, c):
             return [P("answer", "yeah? thanks. ill bring the kettle back", vital=True)]
     if pid == "pauline" and small.state(w, "3d") == "late" and has(text, "headache", "gas", "monoxide"):
         return [P("answer", "I opened every window in the place and it's gone. It's the first time I've been glad of a draught. That poor man. I never heard a SOUND from him, that should have told me.", vital=True)]
-    if "?" in text and PEOPLE[pid].get("flat") and has(text, "your flat number", "which flat", "what flat", "flat number", "your address"):
+    if PEOPLE[pid].get("flat") and any("?" in x and has(x, "your flat number", "which flat", "what flat", "flat number", "your address") and not has(x, "asked", "asking", "wanted to know") for x in re.split(r"(?<=[.?!])\s+", text)):
         flat = PEOPLE[pid]["flat"]
         return [P("answer", {"pauline": "3A. Since 1994. I should have thought that was on FILE.", "halima": "3C. But please don't write it down anywhere."}.get(pid, f"{flat}." if flat[0].isdigit() else f"{flat}, by the water."), vital=True)]
     if said := warm.talk(w, pid, stance, text, c):
@@ -842,6 +843,8 @@ def frost_talk(w, pid, stance, text, c):
             return [P("answer", "In here? There is one chair and one bed. I'd give them the bed, you see, and then they'd refuse, and there we'd both be. No. I'd be ashamed.", vital=True)]
         if pid in ("samira", "zhou", "halima"):
             return [P("answer", "Here? It's as cold here as it is there. Sorry.", vital=True)]
+    if pid == "okafor" and has(text, "winkel", "gert") and not w.s.get("night.okafor") and has(text, "he asked", "has asked", "he asks", "asked me for a name", "he says yes", "he said yes", "expects you", "expecting you", "say yours", "your name", "invites you", "invited you"):
+        return [P("answer", "He asked? Mr. Winkel? ...Then you may give him my name. I'll bring the teabags. He'll have opinions about them.", vital=True)]
     if pid == "okafor" and has(text, "winkel", "gert", "1a") and not w.s.get("night.okafor"):
         return [P("answer", "With Mr. Winkel? I'd not like to turn up at a man's door. If HE asked, that would be different. I'd bring the teabags.", vital=True)]
     if pid == "pauline" and w.s.get("gossip") and has(text, "3b", "okafor", "next door") and has(text, "sit", "go", "join", "heater", "take", "blanket"):
@@ -891,6 +894,8 @@ def _winkel_hosts(w, text, c):
     if w.trust["winkel"] < 4:
         w.fact("frost", "Mr. Winkel has a warm stove and a spare chair. He does not feel this desk has earned them.", c)
         return line("And who has looked after ME this week? No. Good day.")
+    if not who and has(text, "fuel", "what kind", "paraffin", "wood", "coal", "fumes", "monoxide", "ventilat"):
+        return line("Wood. With a pipe, through the wall, passed in 2019. And there's an alarm over the door, I test it on Sundays with toast. Was there anything else, or have you got a name for that chair?")
     if not who:
         return line("Who? I'm not running a hostel. Give me a name.")
     if who == "pauline":
@@ -1125,6 +1130,10 @@ def hear_director(w, stance, text, c):
     if frozen(w) and has(text, "hotel", "guesthouse", "guest house", "b&b", "hostel"):
         return [P("answer", "Every hotel in town is full. I have tried, for the inspector.", vital=True)]
     if frozen(w) and has(text, "warm room", "office open", "open the office", "stay in the office", "sleep in the office"):
+        if "rosa.alarm" in w.learned and has(text, "code", "all night", "overnight", "tonight", "after five", "through the night"):
+            w.s["director.night"] = True
+        if w.s.get("director.night"):
+            return [P("answer", "You have the CODE? Rosa gave it to you? In eleven years she never... All night, then. Yes, that is a yes, you may write it down. And nobody sits in my chair.", vital=True)]
         return [P("answer", "Open it, yes, until five. After that there's an alarm, and nobody but Rosa ever knew the code.", vital=True)]
     if has(text, "budget", "money", "spend", "funds", "extra cost", "approve") and stance in ("ask", "inform", "warn"):
         if stance == "ask" and not has(text, "more", "extra", "another", "increase", "raise", "over", "extend", "additional", "can we", "could we", "can i", "could i", "short", "not enough", "need", "approve"):
@@ -1195,13 +1204,27 @@ def _visit(w, who, where, t, price, there):
     """A booked visit. It stays on the books until it happens, so that it can still be called off."""
     order = dict(who=who, where=where, t=t, price=price, on=True)
     w.s.setdefault("orders", []).append(order)
-    w.at(t, lambda: order["on"] and (order.update(on=False), there()))
+    w.at(t, lambda: order["on"] and (order.update(on=False, done=True), there()))
+
+
+QUOTE = re.compile(r"\b(quote|what would (it|that) cost|how much would|before any work|(do not|don't) (book|deliver|start|come) (anything )?(until|before)|not (a )?booking|only asking|just asking)\b")
+FIRM = re.compile(r"\b(go ahead|please come|come and|as quoted|we accept|agreed|confirmed?: |please (repair|replace|fix|fit|mend|cut|trim))\b")
+PRICE = {"pest": ("Verdant", 180), "marsh": ("Marsh", 150)}
+
+
+def _asks_a_price(job):
+    return bool(QUOTE.search(job.lower())) and not FIRM.search(job.lower())
 
 
 def _rebook(w, who, where, job, c):
     """'Cancel the ten o'clock' and 'not that one, this one instead'. Returns (what they say, None) or (None, day kept)."""
     mine = [o for o in w.s.get("orders", []) if o["who"] == who and o["on"]]
-    off, change = CALLED_OFF.search(job.lower()), CHANGED.search(job.lower())
+    if who in PRICE and not CALLED_OFF.search(job.lower()) and _asks_a_price(job):        # a price is not a booking
+        name, price = PRICE[who]
+        return (f"{name}: \"We don't do heaters, love. Locks, doors, hedges. 150 a visit, and nothing's booked till you say so.\"" if who == "marsh" and has(job, "heater", "heaters") else
+                f"{name}: \"{price} a visit, whatever we find. Nothing's booked. Send it again without the question and we'll come.\""), None
+    firm = " ".join(x for x in re.split(r"(?<=[.?!;])\s+", job.lower()) if not re.search(r"\bif\b", x))         # 'if it costs more, do not come' calls nothing off
+    off, change = CALLED_OFF.search(firm), CHANGED.search(job.lower())
     name = PEOPLE[who]["name"]
     if not (off or change):
         same = next((o for o in mine if o["where"] == where or who == "pest" and {o["where"], where} == {"1A", "boiler room"}), None)
@@ -1210,6 +1233,9 @@ def _rebook(w, who, where, job, c):
         return None, None
     if not mine and change:
         return None, None
+    been = next((o for o in w.s.get("orders", []) if o["who"] == who and o.get("done") and w.now < o["t"] + DAY), None)
+    if been and not mine:
+        return f"{name}: \"You're too late for that, we've been. {been['where']}, {been['price']}.\"", None
     if not mine:
         return f"{name}: \"We've nothing down for you, so that's easily done.\"", None
     order = next((o for o in mine if o["where"] == where), mine[0])
@@ -1471,6 +1497,8 @@ def send_dekker(w, where, job, c):
     if said:
         return said
     t = _tomorrow(w, 10)
+    if frozen(w) and has(job, "heater", "heaters"):
+        return "Dekker: \"Heaters? We do boilers. There isn't a portable one left between here and the coast. The part is on a lorry.\""
     if frozen(w):
         return "Dekker: \"We know. The part is on a lorry. " + ("Noon today" if w.now >= T("Fri 00:00") else "Noon tomorrow") + ", and no, paying more doesn't make it a faster lorry.\""
     if t is None:
@@ -1565,6 +1593,8 @@ def next_morning(w):
 
 
 def send_pest(w, where, job, c):
+    if w.s["rats"] == "gone" and w.now // DAY <= T("Wed 23:00") // DAY and has(job, "what you laid", "what was laid", "report", "in writing", "safe for", "what you closed") and not has(job, "come back", "come again", "again at", "second visit") and not CALLED_OFF.search(job.lower()):
+        return "Verdant: \"It's all on the sheet. Blocks in the boiler room, in boxes a cat can't open. One hole, closed. Nothing left in the wall. No charge for reading it out.\""
     said, _ = _rebook(w, "pest", where, job, c)
     if said:
         return said
@@ -1670,6 +1700,14 @@ def fixed_for(w, pid):
     return {"okafor": lambda: not cold(w), "ngozi": lambda: not cold(w), "halima": lambda: w.s["leak"] == "fixed", "zhou": lambda: w.s["leak"] == "fixed",
             "winkel": lambda: w.s["cat"] != "locked" and w.s["rats"] != "in", "noor": lambda: w.s["cat"] == "found", "pauline": lambda: not van_there(w),
             "sam": lambda: w.s["ledger"]}.get(pid, lambda: small.state(w, small.BY_PID.get(pid)) in ("mended", "tidied"))()
+
+
+def kept(w, p):
+    """Things that keep a promise without the desk going itself: somebody it booked was there, or they came to the desk."""
+    flat = PEOPLE[p.to].get("flat")
+    if p.what != "visit":
+        return False
+    return p.to == "samira" and bool(w.s.get("office_samira")) or any(o["where"] == flat and (o.get("done") or o["on"]) and p.made < o["t"] <= p.by + 60 for o in w.s.get("orders", []))
 
 
 def broken(w, p, f):

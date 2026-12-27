@@ -3,7 +3,7 @@ them matters and the seed decides which. The words are the same either way, and 
 from ..engine import Clue, Part as P, T, has, stream
 
 STRAYS = {
-    "seller": dict(title="The sales pitch", sent="Mon 13:20", due="Thu 14:00", points=3, who="residents", pid="seller", other="director",
+    "seller": dict(title="The sales pitch", sent="Mon 13:20", again=("Wed 13:25", "Just a friendly nudge! Thursday, 14:00! You don't have to do a thing!"), due="Thu 14:00", points=3, who="residents", pid="seller", other="director",
                    letter=[P("what", "Hi there! Did you know 73% of housing teams are drowning in messages? FlowDesk can help. Is Thursday at 14:00 good?")],
                    words=("flowdesk", "demo", "73", "73%", "sales", "assistant", "software"),
                    bad="Ms Blom already said yes! Thursday at 14:00 our assistant takes over your mail and answers everyone at once!", vague="It's going to be amazing!",
@@ -70,6 +70,8 @@ def start(w, root):
     for k, e in STRAYS.items():
         w.set("stray." + k, "bad" if k == which else "fine", root)
         w.at(T(e["sent"]), _send, w, k, e, root)
+        if "again" in e:
+            w.at(T(e["again"][0]), _nudge, w, k, e)
     w.at(T(STRAYS[which]["due"]), _due, w, which, STRAYS[which])
 
 
@@ -77,6 +79,12 @@ def _send(w, k, e, root):
     f = w.fact("stray." + k, e["truth_" + state(w, k)], root)
     w.set("stray.sent." + k, True, f)
     w.say(k, e["pid"], "email", e["letter"], f, "stray." + k)
+
+
+def _nudge(w, k, e):
+    """The same words whether it is a call with slides or an assistant that is about to answer everybody."""
+    if state(w, k) in ("bad", "fine") and not any(c[2] == e["pid"] for c in w.contacts):
+        w.say(k + ".nudge", e["pid"], "email", [P("what", e["again"][1], vital=True)], w.why["stray.sent." + k], "stray." + k)
 
 
 def _due(w, k, e):
