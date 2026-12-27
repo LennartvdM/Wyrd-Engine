@@ -4,6 +4,7 @@ import tarfile
 import threading
 import urllib.error
 import urllib.request
+from pathlib import Path
 from dataclasses import asdict
 
 import pytest
@@ -2001,3 +2002,138 @@ def test_bram_knows_where_he_has_been_and_what_he_drives():
     assert "St. Anne's already" in order(s, "Bram Kok", "Castellan house", "Take the hearse to the Castellan house and bring Dolores to St Anne's.")
     s.world.advance(T("Fri 08:30"))
     assert "KOK FISH" in order(s, "Bram Kok", "garage", "The hearse has a dead gearbox. Find another car for Dunne if you can.")
+
+
+# ---------------------------------------------------------------- what decides nothing, changes nothing (0.15)
+IDLE_TALK = [
+    ("ask", "I am not deciding anything yet about {t}. Who has the paperwork for it, and who signed it?"),
+    ("refuse", "I cannot tell you anything about {t}. I am not able to confirm or deny it."),
+    ("inform", "I can't say whether there is any news about {t}. Please wait until I know more."),
+    ("ask", "What would it cost to change {t}, and would it be possible at all? Do not start before I say so."),
+    ("inform", "Please hold off on {t} for now. I have to check with somebody first, and I will come back to you."),
+    ("ask", "Has anybody cancelled {t}, moved it, or taken it out? I want to be sure that nothing was changed."),
+    ("inform", "Somebody asked me about {t}. I did not tell them anything, and I will not."),
+    ("ask", "Before anything is booked or sent for {t}: which form do you need, and who has to sign?")]
+ABOUT = {quill: ("Johan Adler's funeral on Wednesday", "the Boon cremation", "Wouter de Boom's burial on Friday", "your father", "the horses for Castellan", "the ribbon", "Kieran's name in the text", "the open door line", "Hendrik Vos", "Van Loon's car for Friday", "the brass band"),
+         week: ("the van in bay 14", "the rent of 2A", "the guest flat 1D", "the boiler", "the loan heater", "the shower in 4C", "the front door lock", "the visit to 1A", "the window in 4B", "the FlowDesk contract", "the budget")}
+SAYS_ENOUGH = {"courier", "ruth"}                         # to these two, "I cannot tell you" is an answer
+
+
+@pytest.mark.parametrize("wk,at", [(quill, "Mon 16:30"), (quill, "Thu 16:00"), (week, "Mon 16:30"), (week, "Thu 11:00")])
+def test_talk_that_decides_nothing_changes_nothing(wk, at):
+    from copy import copy
+    s = Session(wk, 3)
+    s.world.advance(T(at))
+    wrong = []
+    for topic in ABOUT[wk]:
+        for stance, text in IDLE_TALK:
+            text = text.format(t=topic)
+            tries = [(p, lambda w, c, p=p: wk.hear(w, p, stance, text, c)) for p in wk.PEOPLE if p not in SAYS_ENOUGH] + ([("send " + p, lambda w, c, p=p: wk.WORKERS[p](w, "front door", text, c)) for p in wk.WORKERS] if wk is quill else [])
+            for who, act in tries:
+                w = copy(s.world)
+                for k, v in vars(w).items():
+                    if type(v) in (list, dict, set):
+                        setattr(w, k, v.copy())
+                n = len(w.facts)
+                act(w, w.fact("desk", "x", kind="choice"))
+                wrong += [(who, text, f.text) for f in w.facts[n + 1:]]
+    assert not wrong, wrong[:5]
+
+
+def told(wk, at, pid, text, stance="inform", **truths):
+    """Says one thing to one person, and gives back the world, what came of it, and the answer."""
+    s = Session(wk, 3, truths=truths)
+    s.world.advance(T(at))
+    w = s.world
+    n, c = len(w.facts) + 1, w.fact("desk", "x", kind="choice")
+    said = wk.hear(w, pid, stance, text, c)
+    return w, [f.text for f in w.facts[n:]], " ".join(p.true for p in said or [])
+
+
+def test_an_order_with_idle_talk_around_it_is_still_an_order():
+    w, _, _ = told(quill, "Tue 09:00", "ines", "Has anybody read the draft? Please take Kieran's name out of the text. If I were to ask for music, what would you need? I am only asking.")
+    assert w.s["name_out"]
+    assert not told(quill, "Tue 09:00", "clara", "Somebody asked me about the funeral. I did not tell them anything.")[1]
+    assert "I can wait" in told(quill, "Tue 09:00", "ruth", "I have to check with the family first. I will come back to you today.", ruth="companion")[2]
+
+
+LEAVE_IT = [
+    (quill, "Mon 14:30", "carriage", ("Please do not cancel the horses.", "Don't call off the horses whatever anyone tells you.", "Please don't release the four greys yet.")),
+    (quill, "Tue 09:00", "ines", ("Please don't take Kieran's name out.", "Do not remove the line about the open door.", "I would not change anything about Kieran.", "Don't leave Kieran out.")),
+    (quill, "Mon 14:00", "hollis", ("Please do not change the ribbon for Castellan.", "Don't put Mami on the ribbon before I have checked.")),
+    (quill, "Mon 14:00", "nell", ("Nobody needs to check Mr. Boon again.", "Please don't open the drawers of Boon and de Boom yet.")),
+    (quill, "Tue 10:30", "lucia", ("Nobody has told me that your father has died.", "If your father has died, I will tell you.")),
+    (quill, "Wed 09:00", "sjors", ("Please do not carry Wouter anywhere on Friday.", "We don't need you to carry Wouter, thank you.", "You do not have to bring the cart.")),
+    (quill, "Tue 14:00", "bram", ("Please do not stand at the gate to stop Ruth Cole.", "Don't keep Ruth Cole away.")),
+    (quill, "Tue 14:00", "cemetery", ("Please don't keep Ruth Cole out.", "Do not stop Ruth Cole at the gate.")),
+    (quill, "Wed 14:00", "geertje", ("We will not move Friday.",)),
+    (week, "Mon 14:00", "teun", ("You cannot have the guest flat, 1D.", "I can't give you 1D, I'm sorry.", "The guest flat 1D is not free for you.")),
+    (week, "Thu 11:00", "zhou", ("You can't have the guest flat 1D.", "The guest flat is taken, sorry.")),
+    (week, "Mon 14:00", "director", ("I am not asking for more money.", "We do not need any more budget.")),
+    (week, "Wed 11:00", "menon", ("There is no need to move the boys out of that room.", "You don't have to tie the window shut.")),
+    (week, "Wed 11:00", "wilk", ("You don't need to turn off the gas.",))]
+
+
+@pytest.mark.parametrize("wk,at,pid,texts", LEAVE_IT)
+def test_an_order_to_leave_something_alone_is_not_an_order_to_do_it(wk, at, pid, texts):
+    for x in texts:
+        assert not told(wk, at, pid, x)[1], x
+
+
+def test_real_orders_with_a_not_in_them_still_work():
+    assert told(quill, "Mon 14:30", "carriage", "We won't be needing the glass coach after all.")[0].s["horses"] == "off"
+    assert told(quill, "Mon 14:30", "carriage", "Kindly scrap the booking for Castellan.")[0].s["horses"] == "off"
+    assert told(week, "Mon 14:00", "okafor", "Don't use that heater, the wiring can't take it.")[0].s["fire_off"]
+    assert told(week, "Mon 14:00", "okafor", "That fire is dangerous. Please turn it off.")[0].s["fire_off"]
+    assert told(week, "Wed 11:00", "menon", "Please don't let the children in there until somebody has been.")[1]
+    assert told(quill, "Wed 09:00", "ines", "Nothing about home, please: only the school.")[0].s["line_out"]
+    w = told(quill, "Tue 16:30", "ines", "The draft is fine, but Kieran has asked not to speak and that line must come out.")[0]
+    assert w.s["name_out"] and not w.s["line_out"]
+
+
+@pytest.mark.parametrize("wk,at,pid,mixed,yes,no,key", [
+    (quill, "Tue 14:00", "bram", "Forget what I said about keeping Ruth Cole out.", "Keep her out, please.", "Let her in.", "gate"),
+    (quill, "Mon 14:00", "hollis", "I know I mentioned Mami, but don't redo anything until I ring you.", "Now, please.", "Wait, please.", "ribbon"),
+    (quill, "Wed 09:00", "sjors", "It was kind of you to offer to carry him, though the family would rather not.", "Yes please, carry him.", "No, thank you.", "crew"),
+    (week, "Mon 14:00", "okafor", "Please ignore the letter about unplugging your heater.", "Off, please.", "You may leave it on.", "fire_off")])
+def test_who_hears_both_asks_once_which_it_is(wk, at, pid, mixed, yes, no, key):
+    for answer, done in ((yes, True), (no, False)):
+        w, facts, said = told(wk, at, pid, mixed)
+        if not said:                                  # understood at once: nothing to ask
+            assert not facts
+            continue
+        assert "?" in said and not facts and not w.s.get(key), said
+        wk.hear(w, pid, "inform", answer, w.fact("desk", "y", kind="choice"))
+        assert bool(w.s.get(key)) == done, answer
+
+
+def test_a_clear_order_in_a_long_letter_is_not_questioned():
+    for text in ("Two seamen with nearly the same name, Boon and de Boom. Would you look under the sleeves and tell me which one has the anchor? I'd like it settled before anybody comes to see them, and please do not close anything.",
+                 "I'm new and there was no handover. Could you check the forearms of Boon and de Boom yourself? Nobody has told me how they were labelled."):
+        assert told(quill, "Mon 14:00", "nell", text, "ask", boon="swapped")[0].s["boon"] == "right"
+
+
+HEARD = {"carriage": (quill, "Mon 14:30", "carriage", {}, lambda w, f: w.s["horses"] == "off"), "ines_name": (quill, "Tue 09:00", "ines", {}, lambda w, f: w.s["name_out"]),
+         "ines_line": (quill, "Tue 09:00", "ines", {}, lambda w, f: w.s["line_out"]), "hollis": (quill, "Mon 14:00", "hollis", {}, lambda w, f: w.s["ribbon"]),
+         "nell": (quill, "Mon 14:00", "nell", dict(boon="swapped"), lambda w, f: w.s["boon"] == "right"), "sjors": (quill, "Wed 09:00", "sjors", {}, lambda w, f: w.s.get("crew")),
+         "bram": (quill, "Tue 14:00", "bram", {}, lambda w, f: w.s.get("gate")), "geertje": (quill, "Wed 14:00", "geertje", {}, lambda w, f: w.s.get("geertje") == "later"),
+         "teun": (week, "Mon 14:00", "teun", dict(van="home"), lambda w, f: w.s["van"] == "housed"), "okafor": (week, "Mon 14:00", "okafor", {}, lambda w, f: w.s.get("fire_off")),
+         "menon": (week, "Wed 11:00", "menon", {}, lambda w, f: any("advice" in x for x in f)), "wilk": (week, "Wed 11:00", "wilk", {}, lambda w, f: any("advice" in x for x in f))}
+
+
+def test_how_well_strangers_are_understood():
+    """720 messages by writers who had never seen the engine: 'do it' and 'leave it', in twelve matters. The engine has since been tuned on
+    them, so this is a floor and not a measurement: for a measurement, have new ones written (see NOTES.md)."""
+    said = json.loads((Path(__file__).parent / "underfloor_phrasings.json").read_text())
+    deaf = backwards = n = 0
+    for k, (wk, at, pid, truths, did) in HEARD.items():
+        for side in ("do", "leave"):
+            for x in said[k][side]:
+                w, facts, _ = told(wk, at, pid, x, "ask" if side == "do" and "?" in x else "inform", **truths)
+                n, done, asked = n + 1, bool(did(w, facts)), bool(w.s.get("asked back:" + pid))
+                deaf += side == "do" and not done and not asked
+                backwards += side == "leave" and done
+    assert n == 720 and deaf <= FLOOR[0] and backwards <= FLOOR[1], (n, deaf, backwards)
+
+
+FLOOR = (25, 17)

@@ -136,6 +136,7 @@ AGAIN = {
 
 # What somebody does or agrees to can come up twice. The second time it is said differently, and means the same.
 TWICE = {
+    "I can wait. I should only like it not to be too long.": "I am still here. I have put my coat out for it, whenever it is.",
     "Left drawer, BOON, anchor on his arm. Right drawer, DE BOOM, none.": "Left, BOON. Right, DE BOOM. Come down and look, if you like. It's quiet here.",
     "It was the other way round from Saturday till I looked.": "I've had thirty-one years and one Saturday. I know which one I'll remember.",
     "The doctor signed. It's in the tray, where it always is. He's allowed to be here.": "It's still in the tray. Second one from the top.",

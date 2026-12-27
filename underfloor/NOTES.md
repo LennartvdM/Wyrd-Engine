@@ -29,7 +29,7 @@ has to be there, who asks, until when, and what each of the five people makes of
 
 ## Making another organisation
 One module with `ID NAME TITLE BRIEF PLACES TRUTHS PEOPLE WORKERS CLUES INSIGHT SITUATIONS PLAYERS` and the hooks `start hear seen nothing_seen found
-fixed_for broken`; optional `GARBLE` and `PASSED_ON`. `test_every_week_has_what_the_engine_asks_for` says what is missing. In the funeral week `hear` runs what
+fixed_for broken`; optional `GARBLE`, `PASSED_ON`, and for who hears what `HEARS`, `LEAVE`, `UNSURE`. `test_every_week_has_what_the_engine_asks_for` says what is missing. In the funeral week `hear` runs what
 a person does with your words first and then what they know, so one call can order something and ask something. That is simpler than the housing week's
 chain of special cases and worth copying. The state table of a week needs `budget` and `booked`.
 `fairness.py`, `players.py`, `server.py`, `static/`, `pack.py`.
@@ -71,6 +71,22 @@ chain of special cases and worth copying. The state table of a week needs `budge
    On 0.13.0 this finds both faults of playtest 22 without anybody reading the transcript: "If that is your father, I'm sorry" taken as "tells her that her father has died", and a list of the week's funerals taken as "Bram will be at the garage on Friday".
    On 0.14, over the 18 full blind runs we have kept, it names six decisions that did harm, none of them misheard. It cannot see the opposite fault, good words that did nothing: those are in "Questions and jobs that got nowhere", if they got a stock reply.
    "Happens instead" is there because a decision can look bad for what it pushed aside: offering Teun a bed on Monday changes who is reached first, and either Tomasz Wilk or Dagmar Holt is hurt.
+13. **Yes, no, and "which of the two?"** New in 0.15. The people listen for words, and did not notice a "don't": of 90 orders to leave something alone, 63 were carried out as orders to do it. Now, in this order (`engine.acted_on`):
+   - What decides nothing is taken out before anybody acts (`settled`): "if I were to ask", "I cannot tell you", "before anything is booked", "do not cancel", "no need to look". They still answer to all of it.
+   - A week says how each person would be told to leave a thing (`LEAVE`), and for whom merely hearing a name is enough (`HEARS`: Clara and Ruth's name).
+   - Who hears an order together with a sign of the opposite asks back, once (`UNSURE`: "Wait! Keep her OUT, or let her IN?"), and understands a short reply. Only when the order stands in the doubtful sentence and nowhere else: a "not" somewhere in a long letter is no doubt.
+   - "Could you...?" is a request, also when it is sent as a question.
+   How to measure it: have somebody who has never seen the engine write new messages, score them **before** changing anything, and only then add them to `tests/underfloor_phrasings.json`. The test there is a floor, not a measurement.
+
+   | Fresh set, scored before tuning to it | 0.14.1 misheard | 0.15 at that moment | asked back |
+   |---|---|---|---|
+   | 1, short (192) | 52 | 35 | - |
+   | 2, short (192) | 72 | 51 | - |
+   | 3, letters (144) | 54 | 34 | 12 |
+   | 4, mixed (192) | 73 | 30 | 13 |
+
+   After adding words for set 1 it scored 10 of 192 there, and 51 of 192 on set 2: adding words is mostly learning the set by heart. Asking back is what carried over.
+   All these messages concern twelve matters. The other people have only the general part.
 
 ## Playtests
 **1, a fresh agent, seed 5, desk only, about 80 actions.** Found every situation. Harm 2, and both points were the engine's mistake:

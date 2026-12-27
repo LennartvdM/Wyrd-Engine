@@ -1,8 +1,9 @@
 """One November week at Tallow Court, sixteen flats run by a small housing association.
 Eight situations that lean on each other, plus the ordinary noise of an office."""
 import re
+import sys
 
-from ..engine import DAY, Clue, Part as P, T, has
+from ..engine import DAY, Clue, Part as P, T, acted_on, has
 from . import tallow_evening, tallow_warm as warm
 from .tallow_now import AGAIN, NOW, TWICE
 from . import manners, strays
@@ -756,8 +757,21 @@ def fix(w, name, value, situation, text, because):
     w.set(name, value, w.fact(situation, text, because, "relief"))
 
 
+LEAVE = {"okafor": r"\b(fine to|(keep|leave|have)\b.*\b(on|running|going|heater|fire)|(go|carry|keep) on using|free to|(passed|tested) (it|your)|disregard|ignore|may (keep|use)|can (keep|use)|allowed|no (need|problem)|(ok(ay)?|all right) to|happy for)\b",
+         "wilk": r"\b(can stay|may stay|no need|keep it on|leave it on|fine to|is fine|nothing (to|needs|is wrong)|(is|was) safe|all clear|disregard)\b", "menon": r"^(?!.*\b(until|till)\b).*\b(can stay|can sleep in there|nothing is required|may stay|no need|nothing (needs|to do|to worry)|(is|are) fine|leave (it|them)|don't have to|needn't|safe for|is (quite )?(safe|secure)|carry on)\b"}
+UNSURE = {"teun": ("van", r"(\b(not|nobody|has to stay|must stay|never|until)\b|n't (be|have|get|give|ask)\b)", "wait. is that a yes or a no? about 1D?",
+                    r"^(?!.*\b(no|not|can\'t)\b).*\b(yes|yours|take it|1d)\b"),
+          "okafor": ("fire_off", r"(?<!n't )(?<!not )(?<!n't be )(?<!not be )\b(carry on|fine|enough|ignore|forget|passed|no need|wasn't|all right|safe)\b", "I'm sorry, my hearing. Am I to switch it off, or may I leave it on?",
+                    r"^(?!.*\b(on|no need|not)\b).*\b(off|unplug)\b"),
+          "menon": ("small.4b", r"\b(fine|enough|ignore|forget|no need|passed|where they are)\b", "Sorry, there's one on my back. So do we stay out of that room, or is it all right?",
+                    r"^(?!.*\b(no need|all right|fine)\b).*\b(out|yes|tie|shut)\b"),
+          "wilk": ("small.3d", r"\b(fine|enough|ignore|forget|no need|passed|carry on|safe)\b", "Sorry, my head is slow. Heater on, or heater off?",
+                    r"^(?!.*\b(on|no need|fine)\b).*\b(off|out)\b")}
+HEARS = {"courier": (), "halima": ("parcel", "courier", "driver", "tablets", "pharmacy"), "tenant2c": ("admiral", "cat")}      # hearing it is enough
+
+
 def hear(w, pid, stance, text, c):
-    said = _hear(w, pid, stance, text, c)
+    said = acted_on(sys.modules[__name__], w, pid, stance, text, lambda w, st, firm: _hear(w, pid, st, firm, c))
     for p in said or []:                             # nobody uses the same words twice if they have others
         while (pid, p.true) in w.repeated and p.true in TWICE:
             p.true = TWICE[p.true]
@@ -765,7 +779,12 @@ def hear(w, pid, stance, text, c):
     return said
 
 
+NOT_YOURS = re.compile(r"(?i)[^.?!;,\n]*\b(1d|guest flat)\b[^.?!;,\n]*\b(not|isn't|taken|no longer|off limits|closed|unavailable|spoken for|no option)\b[^.?!;\n]*|[^.?!;,\n]*\b(cannot|can't|can not|not able to|unable to|don't count on|not yours|no)\b[^.?!;,\n]*\b(1d|guest flat)\b[^.?!;\n]*")
+
+
 def _hear(w, pid, stance, text, c):
+    if stance != "ask" and pid != "winkel" and (left := NOT_YOURS.sub("", text)) != text and not has(left, "1d", "guest flat") and not (has(left, "yours", "the key") and not has(left, "not yours")):
+        text = left                                  # a flat that is refused has not been offered
     if stance in ("apologise", "reassure", "promise", "offer"):
         w.mood(pid, 1)
     if w.s.get("hospital") == "samira" and pid == "samira":
@@ -928,7 +947,7 @@ def _winkel_hosts(w, text, c):
 
 
 def hear_okafor(w, stance, text, c):
-    if has(text, "electric", "heater", "old fire", "unplug") and not has(text, "noise", "complain"):
+    if (has(text, "electric", "heater", "old fire", "unplug") and (stance == "warn" or has(text, "off", "unplug", "not", "don't", "stop", "danger", "safe", "risk", "wiring", "worr", "careful", "instead", "never", "fuse")) or has(text, "fire") and has(text, "turn it off", "switch it off", "turn off", "switch off", "switched off", "turned off", "unplug", "fire off", "turn the", "switch the", "don't use", "do not use", "dangerous")) and not has(text, "noise", "complain"):
         w.set("fire_off", True, c)
         return [P("answer", "You're right, of course. I'll unplug it. I'll put another jumper on.", vital=True, clue="heat.heater")] if stance in ("warn", "inform") else None
     if stance == "warn" and not has(text, "noise", "complain", "quiet", "neighbour", "night", "walk", "disturb"):

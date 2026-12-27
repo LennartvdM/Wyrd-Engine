@@ -4,6 +4,7 @@ Message made from true parts and a list of named distortions. A run is fully det
 import hashlib
 import heapq
 import random
+import copy
 import re
 from dataclasses import asdict, dataclass
 
@@ -54,6 +55,96 @@ def has(text, *words):
 PLEDGE = re.compile(r"(?i)\b(my word|nobody|no one|never|won't|will not)\b")
 OWED = re.compile(r"(?i)\b(I|we|you)('ll| will| shall| am going to)\b(?! not\b)[^.?!]*\b(answer|let you know|tell you|ring|call|write|mail|hear|get back|come back|find out|news|update|reply|report|send you|confirm)")
 URGENT = ("urgent", "emergency", "ambulance", "immediately", "right now", "danger", "certain", "stop it", "do not proceed", "plainly")
+
+
+# Sentences that decide nothing. UNDECIDED says it of itself, ONLY_TALK of the whole subject: then the sentence before it goes too.
+UNDECIDED = re.compile(r"(?i)\b(hold off|if i (were|was) to|until i know more|confirm or deny|before anything is|(has|have|did) (anybody|anyone)|what would it cost to"
+                  r"|(cannot|can't|can not|not able to|unable to) (tell|give|say|confirm|discuss|share)|i (have|need) to check)\b")
+ONLY_TALK = re.compile(r"(?i)\b(not deciding|not decided|nothing (is|has been) decided|only asking|just asking|(do not|don't) (do anything|start|change anything)( yet| before)?"
+                   r"|(did not|didn't) tell (them|him|her|anybody|anyone)|nothing (was|is|has been) changed)\b")
+
+
+# An order NOT to do something, clause by clause. Only for things that stay as they are if nobody does them:
+# "don't use that heater" and "we don't need the horses" are orders like any other.
+_UNDONE = (r"(cancel|call\w* off|scrap|remove|delete|cut|strike|drop|change|rewrite|postpone|delay|shift|move|tie|check|wait|carry|bring|stop|unplug|switch\w* (it )?off|turn\w* (it )?off"
+           r"|open the drawer|stand (at|by) the gate|release the (horses|greys|four)|(take|leave|keep)[\w' ]{1,40}\b(out|off|away|anywhere)|switch[\w' ]{1,30}\boff|turn[\w' ]{1,30}\boff)\b")
+UNDO = re.compile(r"(?i)[^.?!;:,\n]*(\b(do not|don't|will not|won't|would not|wouldn't|not going to|must not|should not|shouldn't) (please |just |yet |ever )?" + _UNDONE +
+                  r"|\b(no need|not need|\w+n't need|nobody needs|no one needs|no call|not have|\w+n't have|needn't|need not)( you| him| her| them)?( to)? " + _UNDONE.replace(r"open the drawer", r"open|look|do anything|send|come") +
+                  r"|\bnot to be " + _UNDONE.replace("cancel", "cancel(l?ed)?|moved|changed|altered|removed").replace("move|", "") + r"|\bno cancellation|\bnot (asking for|need any) more|\b\w+n't need any more)[^.?!;:,\n]*")
+
+
+def settled(text):
+    """What is left of a message when everything is taken out that decides nothing: 'do not do anything yet', 'has anybody cancelled it?'.
+    People hear all of it, and answer all of it. They only act on this."""
+    out = []
+    text = UNDO.sub("", text)
+    for x in re.split(r"(?<=[.?!;])\s+|\n+", text):
+        if ONLY_TALK.search(x):
+            out = out[:-1]
+        elif re.search(r"\w", x) and not UNDECIDED.search(x):
+            out.append(x)
+        elif x.strip():
+            out.append("")                           # keeps its place, so that ONLY_TALK takes back the right one
+    return " ".join(x for x in out if x)
+
+
+def without(text, leave):
+    """Drops the clauses that tell somebody to leave a thing as it is, in the words that person would hear it in (a week's LEAVE)."""
+    parts = re.split(r"([.?!;:,\n]+\s*|\s(?=but\b))", text)
+    return "".join("" if i % 2 == 0 and re.search("(?i)" + leave, x) and not re.search(r"(?i)\b(do not|don't|cannot|can't|must not|never|not allowed)\b (leave|keep|let|allow)", x) else x for i, x in enumerate(parts))
+
+
+REQUEST = re.compile(r"(?i)\b(could|can|would|will) (you|we)\b(?! (please )?(like|want|prefer|know|have|see|tell|say to|let me|give me|remind|explain|confirm|describe|read))|\bwould you mind\b|\bwould\b[^.?!]*\b(be (all right|alright|ok|okay|possible)|suit)\b")
+
+
+def acted_on(week, w, pid, stance, text, hear):
+    """Lets somebody act on what is settled only, and answer to everything. For some, hearing a name is enough (HEARS).
+    Who hears an order together with a sign of the opposite, asks once which of the two it is (UNSURE: what it is about in w.s, the signs, the question, and the short answer that means "do it"), and goes by the next message."""
+    firm, ears = settled(text), getattr(week, "HEARS", {}).get(pid)
+    if ears is not None and (not ears or has(text, *ears)):
+        return hear(w, stance, text)
+    spared = False
+    if leave := getattr(week, "LEAVE", {}).get(pid):
+        rest = without(firm, leave)
+        spared, firm = rest != firm, rest if re.search(r"\w", rest) else ""
+
+    def act(w, firm=firm):
+        if not firm:
+            return None
+        n = len(w.facts)
+        said = hear(w, stance, firm)
+        if stance == "ask" and len(w.facts) == n and any(REQUEST.search(x) for x in re.split(r"(?<=[.?!;])\s+", firm)):
+            said = hear(w, "inform", firm) or said   # "could you...?" is a request, whatever it was sent as
+        return said
+
+    what, doubt, question, yes = getattr(week, "UNSURE", {}).get(pid, (None,) * 4)
+    asked = w.s.get("asked back:" + pid)
+    if asked:
+        w.s["asked back:" + pid] = ""                # asks once
+        if len(text.split()) <= 15 and re.search("(?i)" + yes, text):
+            return hear(w, "inform", asked)          # "now, please" is an answer to "now, or do I wait?"
+    if doubt and firm and "asked back:" + pid not in w.s:
+        def does(text):                              # would these words alone settle the matter?
+            trial = copy.copy(w)
+            for k, v in vars(w).items():
+                if type(v) in (list, dict, set):
+                    setattr(trial, k, v.copy())
+            trial.s = copy.deepcopy(w.s)
+            act(trial, text)
+            key, _, value = what.partition("=")
+            return trial.s.get(key) != w.s.get(key) and value in ("", str(trial.s.get(key)))
+        parts = re.split(r"(?<=[.?!;])\s+|\n+", firm)
+        clear = " ".join(x for x in parts if not re.search("(?i)" + doubt, x))
+        meant = firm if spared and does(firm) else None
+        if not meant and clear != " ".join(parts) and not (clear and does(clear)):
+            meant = next((x for x in parts if x not in clear and does(x)), None)
+        if meant:
+            w.s["asked back:" + pid] = meant
+            return [Part("answer", question, vital=True)]
+    said = act(w)
+    if firm == " ".join(text.split()) or said and not all(p.slot == "no answer" for p in said):
+        return said
+    return w.answer(pid, text) if stance == "ask" else w.answer(pid, text, only_hits=True) if "?" in text else None
 
 
 def next_open(t):
