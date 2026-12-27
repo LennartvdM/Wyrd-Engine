@@ -67,6 +67,56 @@ def verdict(w, h):
     return ("ignored" if heard is not None else "unheard"), when
 
 
+def team(w):
+    """What fell between the people at a shared desk. Empty for a desk of one."""
+    if len(w.seats) < 2:
+        return None
+    who = lambda x: w.week.PEOPLE[x]["name"] if x in w.week.PEOPLE else x
+    seats = [{"seat": s, "minutes": sum(MINUTES[a.verb] for a in w.actions if a.seat == s), **{v: sum(a.seat == s and a.verb == v for a in w.actions) for v in ("call", "write", "send", "visit", "lookup", "tell")}} for s in w.seats]
+    twice, opposite, last = [], [], {}
+    for t, seat, how, to, stance in w.touched:
+        if how in ("call", "write"):
+            before = last.get(to)
+            if before and before[1] != seat and t - before[0] <= 240:
+                name = who(to).split()[-1]
+                noted = any(n["from"] == before[1] and n["to"] == seat and before[0] <= n["t"] <= t and name.lower() in n["text"].lower() for n in w.notes)
+                twice.append({"at": show(t), "who": who(to), "first": before[1], "then": seat, "noted": noted})
+            if before and before[1] != seat and {stance, before[2]} & {"refuse"} and {stance, before[2]} & {"offer", "promise"}:
+                opposite.append({"at": show(t), "who": who(to), "first": f"{before[1]}: {before[2]}", "then": f"{seat}: {stance}"})
+            last[to] = (t, seat, stance)
+    apart, done = [], set()
+    for h in w.harms:
+        sid = h["situation"]
+        knew = {s: min((max(w.knows[s][c] for c in x) for x in w.week.INSIGHT.get(sid, ()) if all(c in w.knows[s] for c in x)), default=None) for s in w.seats}
+        early = {s: t for s, t in knew.items() if t is not None and t < h["t"]}
+        both = understood(w, sid)
+        if both is None or both >= h["t"] or len(early) == len(w.seats) or sid in done:
+            continue
+        done.add(sid)
+        blind = [s for s in w.seats if s not in early]
+        about = _touches(w, sid)
+        acted = [f"{x[1]} was in touch with {who(x[3])} {show(x[0])}" for x in w.touched if x[1] in blind and x[3] in about and x[0] < h["t"] and x[0] >= both]
+        apart.append({"at": show(h["t"]), "harm": h["points"], "what": w.facts[int(h["fact"][1:]) - 1].text, "situation": w.week.SITUATIONS[sid]["title"],
+                      "how": (f"{' and '.join(f'{s} knew since {show(t)}' for s, t in early.items())}. {' and '.join(blind)} did not." if early else f"Each had a part. Together they had it all since {show(both)}, and nobody did alone.") + (" " + acted[-1] + "." if acted else "")})
+    return {"seats": seats, "twice": twice, "opposite": opposite, "apart": apart, "notes": [{"at": show(n["t"]), "from": n["from"], "to": n["to"], "text": n["text"], "new": len(n["clues"])} for n in w.notes]}
+
+
+def _team(w):
+    t = team(w)
+    if not t:
+        return ""
+    out = ["<h2>Between them</h2><p class=dim>Everybody at this desk sees every letter. What somebody hears on the telephone or sees on a visit, only they know, until they tell the others.</p>",
+           _table(["Seat", "Busy", "Calls", "Letters", "Sent somebody", "Visits", "Searches", "Told the others"], [[_td(escape(x["seat"]), cls="n"), _td(f"{x['minutes'] / 60:.1f} hours")] + [_td(str(x[k])) for k in ("call", "write", "send", "visit", "lookup", "tell")] for x in t["seats"]])]
+    out.append("<h2>Known at the desk, but not by everybody</h2>" + (_table(["Harm", "What happened", "Who knew"], [[_td(str(x["harm"]), cls="n bad"), _td(escape(x["what"]), f"<span class=dim>{x['at']}</span>"), _td(escape(x["how"]))] for x in t["apart"]]) if t["apart"] else "<p>Nothing: whatever one of them knew in time, the others knew too.</p>"))
+    if t["opposite"]:
+        out.append("<h2>One said yes, the other said no</h2>" + _table(["When", "To", "First", "Then"], [[_td(x["at"], cls="n"), _td(escape(x["who"])), _td(escape(x["first"])), _td(escape(x["then"]))] for x in t["opposite"]]))
+    if t["twice"]:
+        out.append("<h2>Two of them, the same person, within four hours</h2>" + _table(["When", "Who", "First", "Then", ""], [[_td(x["at"], cls="n"), _td(escape(x["who"])), _td(escape(x["first"])), _td(escape(x["then"])), _td("had been told" if x["noted"] else "without a word between them", cls="dim" if x["noted"] else "bad")] for x in t["twice"]]))
+    if t["notes"]:
+        out.append("<h2>What they told each other</h2>" + _table(["When", "", "Note"], [[_td(n["at"], cls="n"), _td(f"{escape(n['from'])} to {escape(n['to'])}"), _td(escape(n["text"][:400]), *([] if n["new"] else ["<span class=dim>Nothing the other did not know already, as far as the engine can tell.</span>"]))] for n in t["notes"]]))
+    return "".join(out)
+
+
 def decisions(week, w):
     """Every decision, and what the week would have cost without it. Lookups count: they can open a door."""
     base, out = debrief(w)["harm"], []
@@ -140,6 +190,7 @@ def _one(r):
         out.append(_table(["Harm", "When", "The desk did", "Without it"], [
             [_td(f"{d['change']:+d}", cls="n " + cls), _td(show(d["t"]), cls="n"), _td(_did(d)), _td(*[escape(("Does not happen: " if d["change"] > 0 else "") + x) for x in d["what"]] or ["The same things, with less or more harm."])] for d in some]) if some else f"<p>{none}</p>")
     out.append("<p class=dim>Each decision was left out on its own and the week replayed. If two decisions did the same work, neither shows up here.</p>")
+    out.append(_team(r["world"]))
     lost = r["world"].unanswered
     out.append("<h2>Questions and jobs that got nowhere</h2>")
     out.append("<p class=dim>Read these before blaming the desk. Held back means somebody was hiding something. The rest is people who did not know, or a question this week had no answer to.</p>" if lost else "<p>None.</p>")

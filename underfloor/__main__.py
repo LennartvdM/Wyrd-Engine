@@ -26,6 +26,7 @@ def main():
     s.add_argument("--port", type=int, default=8700)
     s.add_argument("--control-port", type=int, default=8701)
     s.add_argument("--seats", default="desk", help="comma separated, e.g. ana,agent")
+    s.add_argument("--patience", type=float, default=300, help="at a shared desk: seconds before somebody who does nothing counts as waiting")
     s.add_argument("--live", type=float, default=0, help="simulated minutes per real second; 0 means time moves only when the desk acts")
     s.add_argument("--save", help="write the run to this file after every action")
     s.add_argument("--load", help="continue a saved run")
@@ -86,7 +87,7 @@ def main():
     else:
         from .server import Game, servers
         seats = saved["seats"] if saved else [x.strip() for x in a.seats.split(",") if x.strip()]
-        game = Game(week, a.seed, dials, seats, a.live, a.save or a.load, a.truths)
+        game = Game(week, a.seed, dials, seats, a.live, a.save or a.load, a.truths, a.patience)
         if saved:
             game.new(saved["seed"], saved["dials"], [Action(**x) for x in saved["actions"]], saved.get("truths"))
         desk, control, token = servers(game, (a.host, a.port), a.control_port)

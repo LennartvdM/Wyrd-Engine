@@ -52,6 +52,9 @@ chain of special cases and worth copying. The state table of a week needs `budge
    left is a first answer about the wrong subject, which only a reader notices. The housing week hardly had the problem (4 in three runs).
 8. **Weaker players.** Tried once in 0.10 (playtests 15 and 16): the same week, a strong agent and a light one, 12 against 28. One pair, one week: worth repeating on other seeds, and on the housing week.
 
+9. **Several people at one desk.** Built in 0.11: private knowledge per seat, `tell`, a diary without contents, people who notice there are two of you, and "Between them" in the debrief. Not blind-tested when built.
+   What a note gets across is guessed from its words (`_do_tell`): two of a clue's words, or one and the name of its source. The owner's page says "as far as the engine can tell" for that reason.
+
 ## Playtests
 **1, a fresh agent, seed 5, desk only, about 80 actions.** Found every situation. Harm 2, and both points were the engine's mistake:
 a warning about the electric fire was read as a complaint about noise. Also found: people and records not noticing repairs, Halima

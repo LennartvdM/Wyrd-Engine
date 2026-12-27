@@ -15,7 +15,7 @@ from .engine import (DISTORTIONS, END, MINUTES, PROMISES, STANCES, Action, Refus
                      message_dict, next_open, show, T)
 from .fairness import check
 from .players import play
-from .report import page
+from .report import page, team
 
 STATIC = Path(__file__).parent / "static"
 HELP = {
@@ -36,10 +36,19 @@ HELP = {
 }
 
 
+TEAM = {
+    "how": "You share this desk. Everybody sees every message that comes in. Nobody hears the others' calls or sees their searches, visits and letters: the diary only says that they did it. "
+           "Time moves when everybody at the desk is busy or waiting, so an answer can take a while to come back.",
+    "tell": "text, to (a name; leave it out for everybody). 5 minutes. The only way to let the others know something.",
+    "news": "GET /api/news?seat=<you> waits until your action is finished, if /api/act came back with \"still\". It returns the same thing.",
+}
+
+
 class Game:
-    def __init__(self, week, seed=1, dials=None, seats=("desk",), live=0, save=None, truths=None):
-        self.week, self.live, self.save, self.seats = week, live, save, tuple(seats)
+    def __init__(self, week, seed=1, dials=None, seats=("desk",), live=0, save=None, truths=None, patience=300):
+        self.week, self.live, self.save, self.seats, self.patience = week, live, save, tuple(seats), patience
         self.lock = threading.RLock()
+        self.turn = threading.Condition(self.lock)
         self.new(seed, dials, truths=truths)
 
     def new(self, seed, dials, actions=(), truths=None):
@@ -48,7 +57,8 @@ class Game:
             last = actions[-1].t
             self.session = self.session.replay(actions, last)
             self.session.settle()
-        self.seen = {s: [0, 0] for s in self.seats}
+        self.seen = {s: [0, 0, 0] for s in self.seats}
+        self.last = {s: time.monotonic() for s in self.seats}
         self.origin = (time.monotonic(), self.session.world.now)
         self.fair = self.others = None
 
@@ -66,6 +76,12 @@ class Game:
     def _outcome(self, o):
         return {"at": show(o["t"]), "verb": o["verb"], **{k: v for k, v in o["args"].items()}, "result": o["text"]}
 
+    def _note(self, n):
+        return {"at": show(n["t"]), "from": n["from"], "text": n["text"]}
+
+    def help(self):
+        return HELP if len(self.seats) == 1 else {**HELP, "team": {**TEAM, "at this desk": list(self.seats)}}
+
     def desk(self, seat):
         if seat not in self.seats:
             raise Refused("No such seat.")
@@ -80,20 +96,50 @@ class Game:
                           for k, p in people.items() if k in w.known and p.get("kind") != "stranger"],
             "jobs": [people[k]["name"] for k in self.week.WORKERS], "places": self.week.PLACES,
             "promises": [{"to": people[p.to]["name"], "what": p.what, "by": show(p.by), "note": "done" if w.promise_done(p) else "time has passed" if w.now >= p.by else ""} for p in w.promises],
-            "cases": w.cases, "spent": sum(x["amount"] for x in w.spent),
+            "cases": [c for c in w.cases if c["seat"] == seat], "spent": sum(x["amount"] for x in w.spent),
             "budget": {"week": w.s["budget"], "booked": w.s["booked"]},
+            **({} if len(self.seats) == 1 else {
+                "colleagues": [s for s in self.seats if s != seat], "notes": [self._note(n) for n in w.notes if n["to"] == seat],
+                "diary": [{"at": show(o["t"]), "who": o["seat"], "did": o["verb"], "to": o["args"].get("to") or o["args"].get("where") or ""} for o in w.outcomes if o["seat"] != seat and o["verb"] != "tell"]}),
         }
 
     def act(self, body):
         seat, verb = str(body.get("seat", "desk")), str(body.get("verb", ""))
         args = {k: v for k, v in body.items() if k in ("to", "text", "stance", "what", "by", "where", "title", "messages", "minutes")}
-        self.session.act(seat, verb, args, live=bool(self.live))
-        self.store()
+        with self.turn:
+            self.session.act(seat, verb, args, live=bool(self.live))
+            self.last[seat] = time.monotonic()
+            self.store()
+            self.turn.notify_all()
+            return self.news(seat, 0 if body.get("block") is False else 50)
+
+    def _held_up(self, seat):
+        """This seat has something running, and time stands still because somebody else has not decided yet."""
+        w = self.session.world
+        return not self.live and len(self.seats) > 1 and w.now < END and (w.busy.get(seat, 0) > w.now or seat in self.session.waiting)
+
+    def news(self, seat, seconds=50):
+        """Everything new for this seat. At a shared desk it waits for the others, and somebody who does nothing
+        for a long time in the real world is taken to be waiting."""
+        if seat not in self.seats:
+            raise Refused("No such seat.")
+        until = time.monotonic() + seconds
+        while self._held_up(seat) and time.monotonic() < until:
+            self.turn.wait(min(5, max(.05, until - time.monotonic())))
+            for s in self.seats:
+                if self._held_up(seat) and not self._held_up(s) and time.monotonic() - self.last[s] > self.patience:
+                    self.session.act(s, "wait", {})
+                    self.turn.notify_all()
         w, cursor = self.session.world, self.seen[seat]
         mine = [o for o in w.outcomes if o["seat"] == seat]
         reply = {"clock": show(w.now), "over": w.now >= END,
                  "outcomes": [self._outcome(o) for o in mine[cursor[1]:]], "messages": [message_dict(m) for m in w.messages[cursor[0]:]]}
-        self.seen[seat] = [len(w.messages), len(mine)]
+        told = [n for n in w.notes if n["to"] == seat]
+        if len(self.seats) > 1:
+            reply["notes"] = [self._note(n) for n in told[cursor[2]:]]
+            if self._held_up(seat):
+                reply["still"] = "Your action is not finished: the others at the desk are still making up their minds. GET /api/news?seat=" + seat
+        self.seen[seat] = [len(w.messages), len(mine), len(told)]
         return reply
 
     # -- what the owner sees ------------------------------------------------------
@@ -111,7 +157,7 @@ class Game:
             "outcomes": [{**self._outcome(o), "seat": o["seat"]} for o in w.outcomes], "cases": w.cases,
             "unanswered": [{**u, "at": show(u["t"]), "who": w._name(u["who"])} for u in w.unanswered],
             "promises": [{"to": w._name(p.to), "what": p.what, "by": show(p.by), "status": p.status} for p in w.promises],
-            "seats": self.seats, "verbs": list(MINUTES), "stances": STANCES, "people": sorted(p["name"] for p in self.week.PEOPLE.values()), "places": self.week.PLACES,
+            "team": team(w), "seats": self.seats, "verbs": list(MINUTES), "stances": STANCES, "people": sorted(p["name"] for p in self.week.PEOPLE.values()), "places": self.week.PLACES,
         }
 
     def clues(self):
@@ -209,7 +255,9 @@ def servers(game, desk=("127.0.0.1", 8700), control_port=8701, token=None):
         with game.lock:
             game.tick()
             if (method, path) == ("GET", "/api"):
-                return HELP
+                return game.help()
+            if (method, path) == ("GET", "/api/news"):
+                return game.news(query.get("seat", game.seats[0]))
             if (method, path) == ("GET", "/api/desk"):
                 return game.desk(query.get("seat", game.seats[0]))
             if (method, path) == ("POST", "/api/act"):

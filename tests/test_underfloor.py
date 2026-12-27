@@ -1255,3 +1255,86 @@ def test_i_cannot_prove_it_is_not_a_yes():
     s = desk("Tue 11:00", pereira="namesake")
     ask(s, "Lucia Pereira", "The man is Aldo Pereira, born in Setúbal, who worked at the boatyard. I cannot prove that he is your father. He died last week.", "offer")
     assert s.world.s["lucia"] == "not him"
+
+
+# ---------------------------------------------------------------- more than one person at the desk
+def pair(at="Mon 10:30", **truths):
+    s = Session(quill, 1, QUIET, ("robin", "toni"), {**{k: v[0] for k, v in quill.TRUTHS.items()}, **truths})
+    s.world.advance(T(at))
+    return s
+
+
+def both_do(s, first, then=("robin", "wait", {"minutes": 1})):
+    s.act(*first)
+    s.act(*then)
+
+
+def test_only_the_one_who_called_knows_what_was_said():
+    s = pair(ruth="stalker")
+    for _ in range(3):
+        s.act("robin", "call", {"to": "Margriet Adler", "text": "Who is Ruth Cole? I am asking about the woman."})
+        s.act("toni", "wait", {"minutes": 15})
+    w = s.world
+    assert "ruth.widow.no" in w.knows["robin"] and "ruth.widow.no" not in w.knows["toni"]
+    s.act("robin", "tell", {"text": "Margriet Adler told me about Ruth Cole: that woman sent him a wreath every year. Tell her nothing."})
+    s.act("toni", "wait", {"minutes": 10})
+    assert "ruth.widow.no" in w.knows["toni"] and w.notes[0]["to"] == "toni"
+
+
+def test_people_notice_that_there_are_two_of_you():
+    for text, notices in (("Good morning, about the list for Wednesday?", True), ("My colleague rang you earlier. One more thing about the list?", False)):
+        s = pair("Mon 11:00")
+        s.act("robin", "call", {"to": "Clara Adler", "text": "Good morning, how is the list?"})
+        s.act("toni", "wait", {"minutes": 15})
+        s.act("toni", "call", {"to": "Clara Adler", "text": text})
+        s.act("robin", "wait", {"minutes": 15})
+        said = [o["text"] for o in s.world.outcomes if o["seat"] == "toni"][-1]
+        assert any(x in said for x in ("somebody else from you", "Somebody from you", "your colleague some of this")) is notices
+
+
+def test_one_seat_has_nobody_to_tell():
+    s = desk("Mon 10:00")
+    with pytest.raises(Refused):
+        s.act("desk", "tell", {"text": "Hello?"})
+    assert report.team(s.world) is None
+
+
+def test_the_debrief_shows_what_fell_between_them():
+    s = pair("Mon 10:30", ruth="stalker")
+    for _ in range(3):
+        s.act("robin", "call", {"to": "Margriet Adler", "text": "Who is Ruth Cole? I am asking about the woman."})
+        s.act("toni", "wait", {"minutes": 15})
+    s.act("toni", "write", {"to": "Ruth Cole", "stance": "inform", "text": "The funeral is on Wednesday at 11:00 at the cemetery."})
+    s.act("robin", "wait", {"minutes": 10})
+    s.world.advance(END)
+    t = report.team(s.world)
+    assert any("robin knew since" in x["how"] and "toni" in x["how"] for x in t["apart"] if x["situation"] == quill.SITUATIONS["ruth"]["title"])
+    html = report.page(quill, [("team", s.world)])
+    assert "Known at the desk, but not by everybody" in html
+
+
+def test_an_agent_waits_for_its_colleague_and_not_forever():
+    game = Game(quill, 1, seats=("robin", "toni"), patience=.3)
+    got = {}
+    t = threading.Thread(target=lambda: got.update(game.act({"seat": "robin", "verb": "lookup", "text": "Adler"})))
+    t.start()
+    t.join(.1)
+    assert t.is_alive() and not got                              # toni has not decided yet
+    game.act({"seat": "toni", "verb": "wait", "minutes": 5, "block": False})
+    t.join(3)
+    assert "Adler" in got["outcomes"][0]["result"] and "still" not in got
+    alone = game.act({"seat": "robin", "verb": "lookup", "text": "Boon"})      # toni does nothing: after a while that counts as waiting
+    assert alone["outcomes"] and "still" not in alone
+    assert game.help()["team"]["at this desk"] == ["robin", "toni"] and "team" not in Game(quill, 1).help()
+    d = game.desk("toni")
+    assert d["diary"][0]["who"] == "robin" and "result" not in d["diary"][0] and d["colleagues"] == ["robin"]
+
+
+def test_a_shared_week_replays_the_same():
+    s = pair()
+    s.act("robin", "tell", {"text": "I take the Adlers, you take the rest."})
+    s.act("toni", "call", {"to": "Nell Stille", "text": "Which one is Boon and which is de Boom?"})
+    s.act("robin", "call", {"to": "Pilar Castellan", "text": "Who pays for the horses?"})
+    s.world.advance(END)
+    again = s.replay(s.world.actions).world
+    assert [f.text for f in again.facts] == [f.text for f in s.world.facts] and again.notes == s.world.notes

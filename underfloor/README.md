@@ -74,11 +74,23 @@ loudest letters are not from the people in danger, and one of the ways to help o
 somebody earlier in the week. There is also a budget. No line of play ends at zero harm, so the control
 room shows what a careful player, an absent one and an obedient one score in the same week, and who paid.
 
+## More than one person at the desk
+
+    ./run --week quill --seats robin,toni
+
+Two or more seats share one clock, one budget and one pile of letters, and that is all they share. What somebody hears on the telephone, only
+they know, until they spend five minutes telling the others (`tell`). The others see in a diary *that* a call was made, not what was said. People
+notice: "I've told your colleague some of this. Do I have to start again?" Seats can be people in a browser, agents, or both. Time moves when
+everybody is busy or waiting; whoever does nothing for five real minutes counts as waiting (`--patience`).
+
+For you, the Desk tab and the debrief then show what fell between them: what one knew and another did not when it went wrong, who rang the same
+person without a word to each other, where one said yes and the other no, and every note they passed.
+
 ## Options
 
     ./run play careful --week quill        # every command takes --week, and a saved run remembers its own
     ./run --seed 7 --wickedness 2          # same people, messier telling
-    ./run --seats ana,agent                # two seats at one desk: open /?seat=ana, agents send "seat"
+    ./run --seats ana,agent                # two seats at one desk (above): open /?seat=ana, agents send "seat"
     ./run --live 2                         # the clock runs by itself, 2 simulated minutes a second
     ./run --save week.json                 # keep the run; continue it later with --load week.json
     ./run play careful                     # reference players: absent, obedient, veteran, prompt, careful

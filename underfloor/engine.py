@@ -14,7 +14,7 @@ END = 4 * DAY + CLOSE
 
 STANCES = ("ask", "inform", "apologise", "reassure", "promise", "offer", "warn", "refuse")
 PROMISES = ("callback", "visit", "repair", "answer")
-MINUTES = {"call": 15, "write": 10, "send": 10, "visit": 45, "lookup": 5, "file": 0}
+MINUTES = {"call": 15, "write": 10, "send": 10, "visit": 45, "lookup": 5, "file": 0, "tell": 5}
 
 # Chance of each distortion at dial 1. Dials multiply these.
 DISTORTIONS = {
@@ -134,8 +134,8 @@ class Promise:
 
 
 class World:
-    def __init__(self, week, seed=1, dials=None, truths=None):
-        self.week, self.seed = week, seed
+    def __init__(self, week, seed=1, dials=None, truths=None, seats=("desk",)):
+        self.week, self.seed, self.seats = week, seed, tuple(seats)
         # what is really going on: the seed decides, unless the owner does
         self.truths = {k: (truths or {}).get(k) or stream(seed, "truth", k).choice(v) for k, v in week.TRUTHS.items()}
         for k, v in self.truths.items():
@@ -151,6 +151,10 @@ class World:
         self.learned, self.harms, self.promises, self.cases, self.spent = {}, [], [], [], []
         self.contacts = []                           # (t, verb, person or place, stance)
         self.busy = {}
+        self.acting = None                         # the seat whose action is having its effect right now
+        self.knows = {x: {} for x in self.seats}   # clue -> when, per seat: everybody reads the letters, nobody hears the other's calls
+        self.notes, self.touched = [], []          # what seats told each other, and (t, seat, how, person or place, stance)
+        self.asked_twice = {}
         self.heading = {}                          # where each seat is on its way to, and when it gets there
         self._said = {}
         self.told_plainly, self.repeated, self.said_now = set(), set(), set()   # what people have told the desk already
@@ -276,6 +280,8 @@ class World:
     def _learn(self, clues):
         for c in clues:
             self.learned.setdefault(c, self.now)
+            for x in [self.acting] if self.acting else self.seats:
+                self.knows[x].setdefault(c, self.now)
 
     # -- what the desk can do -----------------------------------------------------
     def resolve(self, who):
@@ -312,7 +318,7 @@ class World:
         a = {k: str(v).strip()[:2000] if not isinstance(v, list) else [str(x)[:80] for x in v[:50]]
              for k, v in args.items() if v not in (None, "")}
         need = {"call": ("to", "text"), "write": ("to", "text"), "send": ("to", "where", "text"),
-                "visit": ("where",), "lookup": ("text",), "file": ("title",)}[verb]
+                "visit": ("where",), "lookup": ("text",), "file": ("title",), "tell": ("text",)}[verb]
         for k in need:
             if not a.get(k):
                 raise Refused(f"'{verb}' needs '{k}'.")
@@ -333,7 +339,14 @@ class World:
                 raise Refused("That isn't someone you can send.")
         if verb in ("send", "visit"):
             run["where"] = self._place(a["where"])
-        if "to" in run:
+        if verb == "tell":
+            others = [x for x in self.seats if x != seat]
+            if not others:
+                raise Refused("There is nobody else at this desk.")
+            run["to"] = [x for x in others if x == a["to"]] if a.get("to") else others
+            if not run["to"]:
+                raise Refused(f"At this desk with you: {', '.join(others)}.")
+        elif "to" in run:
             a["to"] = self._name(run["to"])     # message ids can shift in a replay, people do not
         self.actions.append(Action(self.now, seat, verb, a))
         if verb == "file":
@@ -350,7 +363,11 @@ class World:
         return self.now + took
 
     def _finish(self, seat, verb, run, shown):
+        self.acting = seat
+        if verb in ("call", "write", "send", "visit"):
+            self.touched.append((self.now, seat, verb, run["where"] if verb in ("send", "visit") else run["to"], run.get("stance", "")))
         text = getattr(self, "_do_" + verb)(run)
+        self.acting = None
         self.outcomes.append({"t": self.now, "seat": seat, "verb": verb, "args": shown, "text": text})
 
     def _name(self, pid):
@@ -378,6 +395,33 @@ class World:
             self.missed("held back" if hiding else "question", pid, run["text"], next((p.true for p in reply if p.slot == "no answer"), stock) if reply else "a polite nothing")
         return reply, c
 
+    def _do_tell(self, run):
+        """One seat tells another something. What gets across, roughly: the clues whose source or subject the note mentions."""
+        text = run["text"]
+        across = [k.id for k in self.week.CLUES if k.id in self.knows[self.acting] and sum(has(text, x) for x in k.words) + self._mentions(text, k.source) >= 2]
+        for x in run["to"]:
+            self.notes.append({"t": self.now, "from": self.acting, "to": x, "text": text, "clues": [c for c in across if c not in self.knows[x]]})
+            for c in across:
+                self.knows[x].setdefault(c, self.now)
+        return "Told " + " and ".join(run["to"]) + "."
+
+    def _mentions(self, text, source):
+        kind, _, what = source.partition(":")
+        return has(text, *[x for x in (self.week.PEOPLE[what]["name"] if kind == "person" else what).lower().replace(",", " ").split() if len(x) > 3])
+
+    def _already(self, pid, text):
+        """Somebody else from this desk was in touch today, and nobody mentions it."""
+        before = [x for x in self.touched[:-1] if x[3] == pid and x[2] in ("call", "write") and self.now - x[0] < 480 and x[0] // DAY == self.now // DAY]
+        if not before or before[-1][1] == self.acting or (pid, self.now // DAY) in self.asked_twice or has(text, "colleague", "colleagues", "we spoke", "one of us", *self.seats):
+            return []
+        times = sum(1 for p, _ in self.asked_twice if p == pid)
+        self.asked_twice[pid, self.now // DAY] = self.acting
+        if times:
+            self.mood(pid, -1)
+        lines = ("One of you has been on to me already today. Do you two talk?", "Same as I told the other one, probably.") if self.week.PEOPLE[pid].get("colleague") or pid in self.week.WORKERS else (
+            "I spoke to somebody else from you earlier. I thought that was it.", "Somebody from you was in touch already today. Are there two of you?", "I've told your colleague some of this. Do I have to start again?")
+        return [Part("team", lines[stream(self.seed, "team", pid, times).randrange(len(lines))], vital=True)]
+
     def missed(self, why, who, text, said):
         """Not an event: a note to the owner that the subject tried something and the week had no answer to it."""
         self.unanswered.append({"t": self.now, "why": why, "who": who, "text": text, "said": said})
@@ -392,7 +436,7 @@ class World:
             return f"No answer. Voicemail: \"{v}\"" if v else "No answer."
         parts, _ = self._tell(pid, run, "called")
         self._said[pid] = n = self._said.get(pid, 0) + 1
-        text, _, clues = self._bend(stream(self.seed, "call", pid, n), parts or self._ack(pid, n, run["text"]))
+        text, _, clues = self._bend(stream(self.seed, "call", pid, n), self._already(pid, run["text"]) + (parts or self._ack(pid, n, run["text"])))
         self._learn(clues)
         return f"{self._name(pid)}: \"{text}\""
 
@@ -415,6 +459,7 @@ class World:
         pid = run["to"]
         parts, c = self._tell(pid, run, "wrote to")
         if parts:
+            parts = self._already(pid, run["text"]) + parts
             self._said[pid] = n = self._said.get(pid, 0) + 1
             self.at(self.now + self.week.PEOPLE[pid].get("lag", 90), self._reply, pid, n, parts, c)
         return "Sent."
@@ -514,7 +559,7 @@ class Session:
 
     def __init__(self, week, seed=1, dials=None, seats=("desk",), truths=None):
         self.week, self.seed, self.dials, self.seats = week, seed, dials, tuple(seats)
-        self.world = World(week, seed, dials, truths)
+        self.world = World(week, seed, dials, truths, self.seats)
         self.waiting = {}
         self.world.advance(OPEN)
 
@@ -531,10 +576,12 @@ class Session:
     def settle(self):
         w = self.world
         while w.now < END and all(self._wake(s) > w.now for s in self.seats):
-            before = len(w.messages)
+            before, notes = len(w.messages), len(w.notes)
             w.advance(min([w.next_event()] + [self._wake(s) for s in self.seats]))
             if len(w.messages) > before:
                 self.waiting = {s: x for s, x in self.waiting.items() if not x[1]}
+            for n in w.notes[notes:]:
+                self.waiting.pop(n["to"], None)                 # a colleague at your desk is news too
         self.waiting = {s: x for s, x in self.waiting.items() if x[0] > w.now}
 
     def act(self, seat, verb, args, live=False):
