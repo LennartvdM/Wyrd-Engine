@@ -3319,3 +3319,18 @@ def test_112_knocks_when_somebody_has_not_been_seen(when, text, said):
     s.world.advance(T(when))
     s.act("desk", "call", {"to": "112", "stance": "ask", "text": text})
     assert said in s.world.outcomes[-1]["text"], s.world.outcomes[-1]["text"]
+
+
+def test_the_electrician_is_no_secret():
+    s = Session(week, 75)
+    w = s.world
+    w.advance(T("Tue 13:30"))
+    s.act("desk", "send", {"to": "Marsh & Daughter", "where": "1B", "text": "Fuse box warm to the touch and ticking. If you are not qualified for electrical work, tell us who is."})
+    assert "she has the papers" in w.outcomes[-1]["text"]
+    s.act("desk", "call", {"to": "Henrietta Blom", "stance": "ask", "text": "We have no electrician on our list. Who do you use for electrical work? Please tell me the firm."})
+    w.advance(T("Thu 09:00"))
+    assert small_letters.state(w, "1b") == "mended"
+    other = Session(week, 75).world
+    other.advance(T("Tue 14:00"))
+    said = week.hear(other, "director", "ask", "Who do you use for electrical work? Please tell me the firm.", other.fact("desk", "asks", kind="choice"))
+    assert "The daughter is the electrician" in said[0].true

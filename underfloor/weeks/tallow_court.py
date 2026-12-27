@@ -60,7 +60,7 @@ PEOPLE = {
     "plumber": dict(name="Quickwater Plumbing", role="contractor, plumbing", phone="555-0302", mail="jobs@quickwater.example", hours=[(8, 17)], lag=60),
     "tow": dict(name="Brisk Recovery", role="contractor, vehicle removal", phone="555-0303", mail="dispatch@brisk.example", hours=[(0, 24)], lag=30),
     "pest": dict(name="Verdant Pest Control", role="contractor, pests", phone="555-0304", mail="office@verdant.example", hours=[(8, 17)], lag=60),
-    "marsh": dict(name="Marsh & Daughter", role="contractor, odd jobs", phone="555-0305", mail="marsh.daughter@post.example", hours=[(8, 17)], lag=60),
+    "marsh": dict(name="Marsh & Daughter", role="contractor, odd jobs and small electrics", phone="555-0305", mail="marsh.daughter@post.example", hours=[(8, 17)], lag=60),
     "rosa": dict(name="Rosa Lindqvist", role="former caretaker", phone="555-0177", mail="rosa.l@post.example", hours=[(9, 21)], lag=90, listed=False,
                  deflect="After my time, love."),
     "ngozi": dict(name="Ngozi Okafor", role="next of kin, 3B", phone="555-0190", mail="n.okafor@work.example", hours=[(8, 22)], lag=30, listed=False,
@@ -1365,6 +1365,9 @@ def hear_director(w, stance, text, c):
         if w.s.get("director.night"):
             return [P("answer", "You have the CODE? Rosa gave it to you? In eleven years she never... All night, then. Yes, that is a yes, you may write it down. And nobody sits in my chair.", vital=True)]
         return [P("answer", "Open it, yes, until five. After that there's an alarm, and nobody but Rosa ever knew the code.", vital=True)]
+    if has(text, "electrician", "electrical", "electrics") and has(text, "who do", "who can", "who is", "which", "name one", "name a", "the firm", "name of", "do you know", "no electrician", "have we got", "do we have") and not w.s.get("sparks_said"):
+        w.s["sparks_said"] = True
+        return [P("answer", "Marsh & Daughter. The daughter is the electrician, the father carries the bag. 150, like everything they do." + (f" And there is {w.s['budget'] - w.s['booked']} left." if w.s["budget"] - w.s["booked"] < 150 else ""), vital=True)]
     if (more or has(text, "budget", "money", "spend", "funds", "extra cost", "approve", "release", "bounced", "your yes")) and stance in ("ask", "inform", "warn"):
         if stance == "ask" and not has(text, "more", "extra", "another", "increase", "raise", "over", "extend", "additional", "can we", "could we", "can i", "could i", "short", "not enough", "need", "approve", "release", "bounced"):
             return [P("answer", f"{w.s['budget']} for the week, for people from outside. Our own cost nothing. Try to make that a principle.", vital=True)]
@@ -2037,6 +2040,9 @@ def _chain(w, who, job, c):
     return True
 
 
+ELECTRICS = ("electric", "fuse", "wiring", "socket", "consumer unit", "breaker", "shock", "buzz", "live")
+
+
 def send_marsh(w, where, job, c):
     """The way out when Teun cannot be everywhere: dear, good, and one job a day."""
     where = _stairs(w, where, job)
@@ -2049,6 +2055,7 @@ def send_marsh(w, where, job, c):
         return "Marsh: \"Full up this week, love.\""
     if no := _book(w, 150, c):
         return no
+    papers = " Electrics is my daughter, she has the papers for it." if has(job, *ELECTRICS) else ""
 
     def there():
         w.spend(150, f"Marsh & Daughter, {where}")
@@ -2081,7 +2088,7 @@ def send_marsh(w, where, job, c):
         else:
             _report(w, "marsh", "none", [P("what", f"Nothing for us at {where}. 150 all the same, sorry.", vital=True)], w.fact("ordinary", f"Marsh & Daughter find nothing to mend at {where}.", c), "ordinary")
     _visit(w, "marsh", where, day * DAY + 600, 150, there)
-    return f"Marsh: \"{('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday')[day]} at ten, me and my daughter. One job a day is what we can do. 150.\""
+    return f"Marsh: \"{('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday')[day]} at ten, me and my daughter. One job a day is what we can do. 150.{papers}\""
 
 
 def send_accounts(w, where, job, c):
