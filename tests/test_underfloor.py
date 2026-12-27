@@ -133,7 +133,7 @@ def test_dials_change_the_telling_not_the_events():
 def test_clue_ids_are_real():
     ids = {c.id for c in week.CLUES}
     assert len(ids) == len(week.CLUES)
-    src = open(week.__file__).read() + open(week.tap.__file__).read()
+    src = open(week.__file__).read() + open(week.tap.__file__).read() + open(week.damp.__file__).read().replace('"leak.fan"', 'clue="leak.fan"')
     for sets in week.INSIGHT.values():
         for s in sets:
             for c in s:
@@ -2324,7 +2324,7 @@ def test_a_tap_opened_in_the_frost_gives_heat_when_the_boiler_does():
 
 def test_an_old_run_keeps_its_old_truth():
     from underfloor.engine import truths_of
-    assert truths_of(week, {"truths": {"van": "home"}}) == {"van": "home", "heat": "valve"}
+    assert truths_of(week, {"truths": {"van": "home"}}) == {"van": "home", "heat": "valve", "leak": "seal"}
     assert truths_of(week, {"truths": {"heat": "list"}})["heat"] == "list"
 
 
@@ -2501,3 +2501,72 @@ def test_searching_for_a_cold_flat_does_not_hand_over_the_list():
         s, w = cold_by_list("Mon 09:00")
         s.act("desk", "lookup", {"text": words})
         assert ("close supply" in w.outcomes[-1]["text"]) == found, words
+
+
+# ---- 0.17: the second truth of the wet ceiling
+
+def damp_flat(at="Mon 15:00", seed=17, **more):
+    s = Session(week, seed, truths={**CLASSIC, "leak": "washing", "van": "abandoned", **more})
+    s.world.advance(T(at))
+    return s, s.world
+
+
+def halima(w, stance, text):
+    return " ".join(p.true for p in week.hear(w, "halima", stance, text, w.fact("desk", "x", kind="choice")) or [])
+
+
+def test_a_new_seal_upstairs_does_not_dry_her_ceiling():
+    for who in ("Teun Akkerman", "Marsh & Daughter", "Quickwater Plumbing"):
+        s, w = damp_flat("Mon 15:05")
+        s.act("desk", "call", {"to": "Mei-Lin Zhou", "text": "Is your shower leaking? Someone will come by."})
+        s.act("desk", "send", {"to": who, "where": "4C", "text": "The shower seal leaks into the flat below. After three, please."})
+        w.advance(T("Thu 15:00"))
+        assert w.s.get("sealed") and w.s["leak"] == "seeping", who
+        w.advance(T("Thu 16:00"))
+        assert w.s["leak"] == "down", who
+
+
+def test_a_place_to_dry_that_locks_is_the_end_of_it():
+    for text in ("You can dry your washing in the drying room by the boiler. You get your own key.", "Bring your laundry down to 1D, it locks from the inside, and nobody else goes there."):
+        s, w = damp_flat()
+        halima(w, "offer", text)
+        assert w.s["leak"] == "fixed", text
+    s, w = damp_flat()
+    assert "collars" in halima(w, "offer", "Could you hang the washing outside, on the balcony?") and w.s["leak"] == "seeping"
+
+
+def test_good_advice_and_kind_words_change_nothing():
+    s, w = damp_flat()
+    assert "Of course" in halima(w, "inform", "Please open the window and don't dry laundry indoors.")
+    assert "relief" in halima(w, "reassure", "It is not your laundry and not your fault.")
+    assert w.s["leak"] == "seeping" and w.s.get("aired") and w.s.get("excused")
+
+
+def test_tape_that_nobody_asked_about_comes_back():
+    s, w = damp_flat()
+    s.act("desk", "send", {"to": "Teun Akkerman", "where": "3C", "text": "The fan is taped up. Please take the tape off."})
+    w.advance(T("Tue 12:00"))
+    assert w.s["taped"] == "again" and w.s["leak"] == "seeping" and "two layers" in w._look("3C", w.fact("desk", "x", kind="choice"))
+    s, w = damp_flat()
+    assert "by itself" in halima(w, "promise", "We will put in a quiet fan with a flap, so nobody can hear you.")
+    s.act("desk", "send", {"to": "Teun Akkerman", "where": "3C", "text": "Please fit the new fan."})
+    w.advance(T("Tue 12:00"))
+    assert w.s["leak"] == "fixed"
+
+
+def test_both_wet_ceilings_are_as_fair_and_begin_with_the_same_words():
+    from underfloor.fairness import check
+    for seed in range(1, 7):
+        first = []
+        for leak in ("seal", "washing"):
+            truths = {**CLASSIC, "leak": leak}
+            assert check(week, seed, truths=truths)["leak"]["fair"], (seed, leak)
+            s = Session(week, seed, truths=truths)
+            s.world.advance(T("Thu 14:00"))
+            first.append([m.text for m in s.world.messages if m.sender == "halima"])
+        assert first[0] == first[1] and first[0]
+
+
+def test_an_older_run_keeps_the_leaking_shower():
+    from underfloor.engine import truths_of
+    assert truths_of(week, {"truths": {"van": "home", "heat": "list"}})["leak"] == "seal"

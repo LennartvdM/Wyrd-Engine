@@ -25,7 +25,7 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 `weeks/quill_stille.py` the funeral week, in one file, with its own reference players at the bottom. `weeks/quill_rooms.py` its ten rooms: moments when somebody
 has to be there, who asks, until when, and what each of the five people makes of it, per truth. Going yourself is always good enough; one person can reach two of three. `weeks/__init__.py` lists the organisations.
 `weeks/tallow_warm.py`: the office as a warm room on the coldest night, and what it takes to get each of them there.
-`weeks/tallow_tap.py`: the second reason why it is cold in 3B.
+`weeks/tallow_tap.py`: the second reason why it is cold in 3B. `weeks/tallow_damp.py`: the second reason why the ceiling of 3C is wet.
 `weeks/quill_now.py`, `weeks/tallow_now.py`: what is on people's minds, hour by hour (`NOW`), how they say it a second time (`TWICE`), and the short "I told you" (`AGAIN`).
 
 ## Making another organisation
@@ -42,7 +42,10 @@ chain of special cases and worth copying. The state table of a week needs `budge
 2. **Why it is cold in 3B.** Second truth since 0.16 (`tallow_tap.py`, `heat=list`). Nothing is broken: a typing error in Accounts put Mr. Okafor on a list, and the caretaker shuts the taps of whoever is on the list. Everybody does their job. The opening is word for word the same, and so is "the third time": Rosa opened the tap in September, and forty of the nine hundred opened it in October.
    Sending a repairman, which every blind desk has done so far, brings a report instead of heat ("pipe is stone cold tho"). Opening the tap works until the next round. What helps is somebody asking Accounts whether the number can be right. And then he still has to be told that he owes nothing.
    Over 40 seeds it is exactly as hard for the reference players as the valve (careful 2.7, prompt 11.8, absent 59.9 in both), but they were taught how to read the report. Blind-tested once (playtest 27): solved in 95 minutes, and Mr. Okafor was told that he owes nothing. It was too easy: "3B heating", the first thing anybody types, brought up the list itself. Since 0.16.1 the search shows only that there is a debt. Not tested blind since. Runs saved before 0.16 keep the valve (`BEFORE`).
-   The leak still has one truth. Idea: 3C really is condensation from a dead fan.
+
+   **Why the ceiling of 3C is wet.** Second truth since 0.17 (`tallow_damp.py`, `leak=washing`). Halima writes, in the same words as always, that she dries too much laundry indoors and that it is her own fault. This time it is. She has taped the bathroom fan shut because she hears the building through it, so the building can hear her, and she cannot hang washing outside because there are names in the collars.
+   It is aimed at a habit of every good player so far: telling her at once that it is not her laundry and not her fault. That is kind, and here it makes it worse. "Open a window" gets a yes and nothing happens. A new seal in 4C costs a visit and mends nothing. Taking the tape off lasts until the evening. A drying room that locks, or a fan nobody can hear through, is the end of it.
+   Over 40 seeds: careful 2.7 in both truths, prompt 11.8 with the shower and 16.8 with the washing, absent 59.9 in both. Runs saved before 0.17 keep the shower (`BEFORE`).
 3. Replies are matched on keywords. Since 0.6.1 every question or job that got nowhere is logged for the owner (Desk tab, debrief), so misses need no more
    digging through transcripts. A sweep of 93 plain questions found the oxygen machine and the tablets could be asked after and missed. The log only
    catches stock replies: an answer about the wrong subject still goes unseen.

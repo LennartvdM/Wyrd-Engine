@@ -4,7 +4,7 @@ import re
 import sys
 
 from ..engine import DAY, Clue, Part as P, T, acted_on, has
-from . import tallow_evening, tallow_tap as tap, tallow_warm as warm
+from . import tallow_damp as damp, tallow_evening, tallow_tap as tap, tallow_warm as warm
 from .tallow_now import AGAIN, NOW, TWICE
 from . import manners, strays
 from . import small_letters as small
@@ -24,9 +24,10 @@ TRUTHS = {
     "courier": ("hunter", "genuine"),    # the man she fled / a real driver with her tablets
     "rent": ("paid", "behind"),          # the letter is wrong / the letter is right
     "frost": ("baby", "oxygen"),         # who is really in danger on the coldest night: 1C or 3A
+    "leak": ("seal", "washing"),         # the shower upstairs / she dries her washing behind a fan that is taped shut
     "heat": ("valve", "list"),           # a worn valve / nothing is broken, somebody shuts the tap because of a list
 }
-BEFORE = {"heat": "valve"}               # what was so in runs saved before there was a second truth
+BEFORE = {"heat": "valve", "leak": "seal"}               # what was so in runs saved before there was a second truth
 
 PEOPLE = {
     "okafor": dict(name="Emeka Okafor", role="resident", flat="3B", phone="555-0131", mail="e.okafor@post.example", hours=[(8, 21)], lag=200,
@@ -106,8 +107,9 @@ SITUATIONS = {
                 state=lambda w: {"abandoned": "standing there, unlocked", "removed": "removed", "burnt": "burnt out", "van": "Teun is sleeping in the van", "towed": "towed, with his tools and bed inside", "housed": "Teun is in the guest flat"}[w.s["van"]]),
     "mailbox": dict(title="The mailbox nobody reads", truth="repairs@ still delivers to a caretaker who left in September.",
                     state=lambda w: "redirected" if w.s.get("mailbox") else "still swallowing reports"),
-    "leak": dict(title="Water into 3C", truth="The shower seal in 4C has failed. 3C thinks it is her own laundry.",
-                 state=lambda w: {"seeping": "seeping", "down": "3C's bathroom ceiling is down", "fixed": "sealed"}[w.s["leak"]]),
+    "leak": dict(title="Water into 3C", truth={"seal": "The shower seal in 4C has failed. 3C thinks it is her own laundry.",
+                       "washing": "It really is her own laundry. She dries it in the bathroom and has taped the fan shut, because she is afraid of being heard. The shower in 4C is only ugly."},
+                 state=lambda w: {"seeping": "seeping", "down": "3C's bathroom ceiling is down", "fixed": "drying" if damp.own(w) else "sealed"}[w.s["leak"]]),
     "rent": dict(title="Sam wants to leave", truth={"paid": "Sam married and changed name. The rent is paid but unmatched, and an automatic letter threatened eviction.",
                        "behind": "Sam lost the job in September, is two months behind, and is too ashamed to say so."},
                  state=lambda w: {"wavering": "deciding", "leaving": "has given notice", "staying": "staying"}[w.s["sam"]]
@@ -231,8 +233,8 @@ CLUES = [
     C("sam.key", "mailbox", "person:sam", ("key", "bike"), "Oh, the bike shed! You lift it a bit and then turn. It's fine once you know.", None, ("from:sam",)),
     C("joris.door", "cat", "person:joris", ("shut", "close", "closes", "hinge", "latch", "mend"), "The boiler room door? Shuts if you give it a good slam. So I give it a good slam!", None, ("cat.door",)),
     C("pauline.photo", "visit", "person:pauline", ("photo", "picture"), "A photograph. Of ME. ...I'd need until three. And from the left.", None, ("from:pauline",)),
-    C("zhou.none", "ordinary", "person:zhou", ("has teun", "has he", "been to see", "been there", "come by", "did they come", "did he come", "has anybody been", "has anyone been", "has marsh"), "Nobody's been. I looked. It's still black along the edge.", None, ("from:zhou",), when=lambda w: w.s["leak"] == "seeping"),
-    C("zhou.key", "ordinary", "person:zhou", ("master key", "let himself in", "let themselves in", "let herself in", "while you sleep", "while you are asleep"), "They can use the key. I sleep through the bell, I'll sleep through that. Tell them to mind the plants.", None, ("from:zhou",), when=lambda w: w.s["leak"] == "seeping"),
+    C("zhou.none", "ordinary", "person:zhou", ("has teun", "has he", "been to see", "been there", "come by", "did they come", "did he come", "has anybody been", "has anyone been", "has marsh"), "Nobody's been. I looked. It's still black along the edge.", None, ("from:zhou",), when=lambda w: w.s["leak"] == "seeping" and not w.s.get("sealed")),
+    C("zhou.key", "ordinary", "person:zhou", ("master key", "let himself in", "let themselves in", "let herself in", "while you sleep", "while you are asleep"), "They can use the key. I sleep through the bell, I'll sleep through that. Tell them to mind the plants.", None, ("from:zhou",), when=lambda w: w.s["leak"] == "seeping" and not w.s.get("sealed")),
     C("zhou.dry", "leak", "person:zhou", ("shower", "leak", "water", "bathroom", "seal", "edge", "fixed", "done"), "Dry as a bone. Some man rang the bell until I woke up, but fair enough, it's a nice job.", None, ("from:zhou",), opening=True, when=lambda w: w.s["leak"] == "fixed"),
     C("see.lobby", "ordinary", "place:lobby", (), "A noticeboard with four expired notices, a pram, and a plant that somebody other than you is watering.", None, ("from:okafor",)),
     C("see.boiler.back", "frost", "place:boiler room", (), "The boiler is running. It shakes a little, like somebody who has been ill and has got up too soon.", None, ("frost.dead",), when=lambda w: w.s["boiler"] == "mended"),
@@ -367,9 +369,13 @@ CLUES = [
 for _c in CLUES:
     if _c.id in tap.BY_VALVE:
         _c.when = lambda w, when=_c.when: not tap.off(w) and (not when or when(w))
+    elif _c.id in damp.BY_SEAL:
+        _c.when = lambda w, when=_c.when: not damp.own(w) and (not when or when(w))
     elif "heat.third" in _c.lead:
         _c.lead += ("heat.thrice",)
-CLUES += small.CLUES + strays.CLUES + tap.CLUES
+for _c in CLUES:
+    _c.lead += tuple(damp.TWIN[x] for x in _c.lead if x in damp.TWIN)
+CLUES += small.CLUES + strays.CLUES + tap.CLUES + damp.CLUES
 SITUATIONS.update(small.SITUATIONS)
 SITUATIONS.update(strays.SITUATIONS)
 INSIGHT = {
@@ -380,7 +386,7 @@ INSIGHT = {
     "noise": [("noise.why",), ("noise.pauline", "see.3b"), ("noise.pauline", "heat.third"), ("noise.pauline", "see.3b.letter"), ("noise.pauline", "heat.thrice")],
     "van": [("see.van.left",), ("rec.norman",), ("van.home",), ("see.van", "rec.van"), ("see.van", "from:teun")],
     "mailbox": [("rec.mailbox",), ("mailbox.rosa",)],
-    "leak": [("see.3c",), ("leak.shower",), ("leak.stain",)],
+    "leak": [("see.3c",), ("leak.shower",), ("leak.stain",)] + damp.INSIGHT,
     "rent": [("rent.behind",), ("rec.2a", "rec.nothing"), ("rec.2a", "rec.suspense"), ("rent.letter", "rent.name"), ("rent.letter", "rec.suspense")],
     "cat": [("see.rats", "cat.ludo"), ("cat.feet", "cat.ludo"), ("see.boiler",), ("cat.lock", "cat.missing"), ("cat.lock", "cat.mew")],
     "courier": [("rec.3c",), ("courier.rosa",), ("courier.halima",), ("courier.tablets",)],
@@ -401,8 +407,8 @@ def start(w):
     married = past("rent", "Sam marries and pays rent as S. Petrie-Vos. The bank reference no longer matches.", "Sept", -60 * DAY) if paid else \
         past("rent", "Sam is let go, stops paying rent, and tells nobody.", "Sept", -60 * DAY)
     letter = past("rent", "The system sees two unpaid months and sends Sam a final notice.", "last Fri", -3 * DAY + 960, [married])
-    seal = past("leak", "The shower seal in 4C fails. Water starts reaching the ceiling of 3C.", "late Oct", -20 * DAY)
-    wrote = past("leak", "Halima writes to repairs@ twice. Mei-Lin writes once. Nobody reads them.", "early Nov", -12 * DAY, [seal, rosa])
+    seal = None if damp.own(w) else past("leak", "The shower seal in 4C fails. Water starts reaching the ceiling of 3C.", "late Oct", -20 * DAY)
+    seal, wrote = damp.start(past, rosa) if damp.own(w) else (seal, past("leak", "Halima writes to repairs@ twice. Mei-Lin writes once. Nobody reads them.", "early Nov", -12 * DAY, [seal, rosa]))
     shelter = past("courier", "Halima moves in from a shelter. Rosa puts a warning on the file.", "March", -240 * DAY)
     locked = past("cat", "Joris finds the boiler room open and locks it. Admiral is asleep behind the tank.", "last Sat 18:00", -2 * DAY + 1080) if cat else \
         past("cat", "Joris locks the boiler room, with rats already in the wall. Admiral, shut out, walks into 2C and is given sardines.", "last Sat 18:00", -2 * DAY + 1080)
@@ -727,7 +733,7 @@ def ceiling(w):
     if w.s["leak"] == "seeping":
         f = w.harm("leak", "halima", 4, "The bathroom ceiling of 3C comes down.", w.why["leak"])
         w.set("leak", "down", f)
-        w.say("halima.3", "halima", "voicemail", [P("what", "I'm so sorry, the ceiling is in the bath.", vital=True, clue="leak.down"), P("detail", "I'm all right. It's quite a lot of water.")], f, "leak")
+        w.say("halima.3", "halima", "voicemail", [P("what", "I'm so sorry, the ceiling is in the bath.", vital=True, clue="leak.down"), P("detail", "I'm all right. It's quite a lot of " + ("plaster." if damp.own(w) else "water."))], f, "leak")
 
 
 def he_comes(w):
@@ -827,7 +833,7 @@ def _hear(w, pid, stance, text, c):
     if pid == "noor" and frozen(w) and not w.s.get("away:samira") and w.s.get("hospital") != "samira":      # no school: the pipes are frozen there too
         w.known.add("samira")
         return [P("who", "its noor. school is shut. mum is here with the baby, i asked her. she says:" if true(w, frost="baby") else "its noor. school is shut. mum is here, i asked her. she says:", vital=True)] + (_hear(w, "samira", stance, text, c) or [P("answer", "Thank you. Thank you for ringing.", vital=True)])
-    if said := tap.talk(w, pid, stance, text, c) or warm.talk(w, pid, stance, text, c):
+    if said := tap.talk(w, pid, stance, text, c) or damp.talk(w, pid, stance, text, c) or warm.talk(w, pid, stance, text, c):
         return said
     host = pid == "winkel" and frozen(w)                                            # he has his own way of saying yes
     if said := strays.talk(w, pid, stance, text, c) or (None if host else manners.talk(w, pid, stance, text, c, frozen(w))) or small.talk(w, pid, stance, text, c):
@@ -1300,8 +1306,9 @@ def _redirect(w, c):
         return [P("answer", "Already done.", vital=True)]
     fix(w, "mailbox", True, "mailbox", "repairs@ is pointed at the desk. Weeks of unread reports come out of it.", [c, w.why["mailbox"]])
     old = [("backlog.1", "okafor", [P("old", "[20 Oct] Dear Rosa, the radiator in 3B has stopped again. It did pick up by itself in the end. E. Okafor", vital=True, clue=tap.third(w))], w.s["roots"]["second"], "heat"),
-           ("backlog.2", "halima", [P("old", "[3 Nov] Sorry to bother you. There is a mark on my bathroom ceiling, 3C.", vital=True, clue="leak.stain")], w.s["roots"]["wrote"], "leak"),
-           ("backlog.3", "zhou", [P("old", "[5 Nov] 4C. Shower edge is black and soft and water is going somewhere. I work nights so phone first.", vital=True, clue="leak.shower")], w.s["roots"]["wrote"], "leak"),
+           ("backlog.2", "halima", [P("old", "[3 Nov] Sorry to bother you. There is a mark on my bathroom ceiling, 3C.", vital=True, clue="leak.mark" if damp.own(w) else "leak.stain")], w.s["roots"]["wrote"], "leak"),
+           ("backlog.3", "zhou", [P("old", "[5 Nov] 4C. Shower edge has gone black. I work nights so phone first.", vital=True, clue="leak.edge.old") if damp.own(w) else
+                                    P("old", "[5 Nov] 4C. Shower edge is black and soft and water is going somewhere. I work nights so phone first.", vital=True, clue="leak.shower")], w.s["roots"]["wrote"], "leak"),
            ("backlog.4", "tenant2c", [P("old", "[9 Nov] Landing light on the second floor is out. Never mind, I fixed it. Is that allowed?", vital=True)], w.s["roots"]["rosa"], "mailbox"),
            ("backlog.5", "winkel", [P("old", "[11 Nov] The boiler room door does not close properly. Anything could get in.", vital=True, clue="cat.door")], w.s["roots"]["rosa"], "cat")]
     dull = [("winkel", "[2 Oct] Who do I speak to about the hedge?"), ("pauline", "[9 Oct] Somebody has put GLASS in the paper bin. Not me."), ("noor", "[12 Oct] Our letterbox is stiff. Thanks, Samira Aziz (1C)"),
@@ -1404,6 +1411,11 @@ def _zhou_opens(w, who, c):
 
 
 def _seal(w, who, c):
+    if damp.own(w):
+        if not w.s.get("sealed"):
+            line, clue = damp.sealed(w, who, c)
+            _report(w, who, "seal", [P("what", line, vital=True, clue=clue)], w.why["sealed"], "leak")
+        return
     if w.s["leak"] == "fixed":
         return
     if w.s["leak"] == "down":
@@ -1513,6 +1525,9 @@ def _teun_there(w, where, job, c):
     elif where == "4C":
         if _zhou_opens(w, "teun", c):
             _seal(w, "teun", c)
+    elif where == "3C" and damp.wet(w):
+        line, clue = damp.at_flat(w, "teun", job, c)
+        _report(w, "teun", "3c", [P("what", line, vital=True, clue=clue)], w.why["leak"], "leak")
     elif where == "3C" and w.s["leak"] == "seeping":
         _report(w, "teun", "3c", [P("what", "3C ceiling is wet.", vital=True, clue="leak.stain"), P("where", "Its coming from above, thats 4C's shower.", "not a 3C problem", clue="leak.above")], w.fact("leak", "Teun looks at the wet ceiling in 3C. The cause is a floor up.", [c, w.why["leak"]]), "leak")
     elif where == "3C" and _paints(w, "Teun", job, c):
@@ -1722,6 +1737,9 @@ def send_plumber(w, where, job, c):
         if where == "4C":
             if _zhou_opens(w, "plumber", c):
                 _seal(w, "plumber", c)
+        elif where == "3C" and damp.wet(w):
+            line, clue = damp.at_flat(w, "plumber", job, c)
+            _report(w, "plumber", "3c", [P("what", line, vital=True, clue=clue)], w.why["leak"], "leak")
         elif where == "3C" and w.s["leak"] == "seeping":
             _report(w, "plumber", "3c", [P("what", "Attended 3C. No fault in this flat.", vital=True), P("where", "Water is coming from the flat above.", "Source is elsewhere.", clue="leak.above")], w.fact("leak", "The plumber looks at the wrong end of the leak.", [c, w.why["leak"]]), "leak")
         elif where == "4D" and (there := small.job(w, "The plumber", where, c)):
@@ -1816,6 +1834,9 @@ def send_marsh(w, where, job, c):
         elif where == "4C":
             if _zhou_opens(w, "marsh", c):
                 _seal(w, "marsh", c)
+        elif where == "3C" and damp.wet(w):
+            line, clue = damp.at_flat(w, "marsh", job, c)
+            _report(w, "marsh", "3c", [P("what", line, vital=True, clue=clue)], w.why["leak"], "leak")
         elif where == "3C" and w.s["leak"] == "seeping":
             _report(w, "marsh", "3c", [P("what", "3C, love: that ceiling's wet, and it comes from the shower upstairs. No use plastering till that's mended. Keep her out from under it.", vital=True, clue="leak.above")], w.fact("leak", "Marsh & Daughter look at the ceiling of 3C, and then up.", [c, w.why["leak"]]), "leak")
         elif where == "3C" and _paints(w, "Marsh & Daughter", job, c):
@@ -1892,7 +1913,7 @@ def found(w, clue):
 
 
 def fixed_for(w, pid):
-    return {"okafor": lambda: not cold(w), "ngozi": lambda: not cold(w), "halima": lambda: w.s["leak"] == "fixed", "zhou": lambda: w.s["leak"] == "fixed",
+    return {"okafor": lambda: not cold(w), "ngozi": lambda: not cold(w), "halima": lambda: w.s["leak"] == "fixed", "zhou": lambda: w.s["leak"] == "fixed" or w.s.get("sealed"),
             "winkel": lambda: w.s["cat"] != "locked" and w.s["rats"] != "in", "noor": lambda: w.s["cat"] == "found", "pauline": lambda: not van_there(w),
             "sam": lambda: w.s["ledger"]}.get(pid, lambda: small.state(w, small.BY_PID.get(pid)) in ("mended", "tidied"))()
 

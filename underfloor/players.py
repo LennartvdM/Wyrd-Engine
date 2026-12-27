@@ -169,7 +169,14 @@ def careful(session, ask_first=True):
     else:
         do("send", to="Brisk Recovery", where="car park", text="Abandoned van in bay 14, unlocked.")
     until("Mon 14:10")
-    if "4C" in do("visit", where="3C"):
+    bathroom = do("visit", where="3C")
+    if "taped" in bathroom:                          # then it does not come from upstairs
+        if ask_first:
+            ask("Halima Said", "Why is the fan taped up?", "hear me")
+            do("call", to="Halima Said", stance="offer", text="You can dry your washing in the drying room by the boiler. You get a key, and it locks from the inside.")
+        else:
+            do("send", to="Teun Akkerman", where="3C", text="The fan in the bathroom is taped up. Please take the tape off.")
+    elif "4C" in bathroom:
         until("Mon 15:00")
         do("call", to="Mei-Lin Zhou", text="Is your shower leaking? Someone will come by today.")
         do("send", to="Teun Akkerman", where="4C", text="Shower seal is leaking into 3C. She knows you are coming.")
