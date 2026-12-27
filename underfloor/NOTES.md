@@ -23,6 +23,7 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 `engine.py` world, distortions, actions, sessions. `weeks/tallow_court.py` the main story, `weeks/small_letters.py` the ten small letters,
 `weeks/strays.py` the three messages anybody would skip, `weeks/manners.py` ordinary answers to ordinary questions. All of that is the housing week.
 `weeks/quill_stille.py` the funeral week, in one file, with its own reference players at the bottom. `weeks/quill_rooms.py` its ten rooms: moments when somebody
+`weeks/quill_now.py`, `weeks/tallow_now.py`: what is on people's minds, hour by hour (`NOW`), how they say it a second time (`TWICE`), and the short "I told you" (`AGAIN`).
 has to be there, who asks, until when, and what each of the five people makes of it, per truth. Going yourself is always good enough; one person can reach two of three. `weeks/__init__.py` lists the organisations.
 
 ## Making another organisation
@@ -47,8 +48,9 @@ chain of special cases and worth copying. The state table of a week needs `budge
    as harm done by whichever job was in front. Both are explained on the page or visible from it, not solved.
 6. The funeral week can be won: careful reaches 0 in every version. Scarcity there is knowledge, not hands. The first version was not hard enough: two blind desks scored 1 and 3, where nobody scored 32 and 21, because each secret had one tidy record. Making the paperwork read the same in every version did not change that: the next two scored 3 (earned) and 0. A patient desk simply asks everybody,
    and it has the hours to do so. What was missing is scarcity, as in the housing week. Since 0.9.0 there are ten rooms (below), and the next two blind desks earned 2 and 7. It separates players now. Still open: whether it is hard enough for a strong agent that watches the clock.
-7. **Second replies.** Every blind desk so far says the same: first answers are good, follow-up questions break the spell. Keyword answers reach their limit here. Worth trying: every person gets two
-   or three things to say about the *present* (what just happened to them), before anything they said earlier may come back.
+7. **Second replies.** Done in 0.10 (`quill_now.py`, `tallow_now.py`): lines about the present, said once, before anybody repeats themselves. Verbatim repeats in six replayed runs: 39, now 11, on 311 calls. What is
+   left is a first answer about the wrong subject, which only a reader notices. The housing week hardly had the problem (4 in three runs).
+8. **Weaker players.** Tried once in 0.10 (playtests 15 and 16): the same week, a strong agent and a light one, 12 against 28. One pair, one week: worth repeating on other seeds, and on the housing week.
 
 ## Playtests
 **1, a fresh agent, seed 5, desk only, about 80 actions.** Found every situation. Harm 2, and both points were the engine's mistake:
@@ -120,3 +122,16 @@ Both were late for "blue": two desks, one after the other, in a visit when it ca
 and could not be undone (4 points); a plain letter to Lucia did not count (3); and the crew's door only opened if you called it "chapel" (2). Lessons: a sentence with a denial in it never orders
 anything; `has(x, "no")` matches "now" and "note", use `_denies`; a place in a letter ("we're at yours") has more than one name.
 The first draft of the rooms was not scarce: one person could still reach all three. The prompt player's score showed it, reading the code did not.
+
+**15 and 16, the same week twice (0.10.0, funeral week, seed 23): a strong agent and a lighter one.** Harm 12 and 28, where the prompt reference player gets 29 and an empty desk 41. The first pair that differs
+only in who sits at the desk. The strong one lost its points to one wrong guess (it read "R.C." as a love story and gave a stalker the time, the place and an hour with the body) and to rooms it could not reach. The light one wrote where it
+should have rung, asked the owner for permission six times, booked 2,400 of horses for a family without a policy, answered "could you sit with him" with a suggestion to ring somebody, and never sat with Nell. It did find the swapped drawers.
+Replayed on the repaired engine: 6 and 28. All of the difference between 12 and 6 was the engine's.
+What they found:
+- **Small talk swallowed an answer.** Asked for the fourth time which drawer is whose, Nell said "Leave the light on when you go up." New rule: what somebody has checked or agreed is said again, in other words (`TWICE`), and an urgent question
+  (`URGENT` in engine.py) never gets a line from `NOW`.
+- "I cannot prove that he is your father" counted as "he is your father".
+- Ruth's hour with the body took place three hours after the offer, whatever time was offered. It now has the time the desk gave, and can be withdrawn before then. What she has been told about the funeral cannot.
+- A colleague told a day ahead to be somewhere did nothing. Now they go by themselves (`_ahead` in quill_rooms.py).
+- The crematorium could not be asked to look at an arm. It can, and that turns the worst thing in the week (9) into a bad afternoon (2).
+- Searching "R.C." found nothing although the file says R.C. A search without hits now looks inside the records.

@@ -95,7 +95,7 @@ NOW = [
     N("quill", "Thu 15:20", "Fri 09:00", "She was my father's car, you know. He taught me to drive in her, with somebody in the back.", s_("hearse", "dead")),
     N("quill", "Fri 09:00", "Fri 11:30", "I was behind the curtain. I was adjusting the curtain.", s_("loan")),
     N("quill", "Fri 11:30", "Fri 17:00", "Is it Friday? I always think there will be a moment when it is finished, and then the telephone rings."),
-    N("nell", "Mon 08:30", "Tue 10:00", "Six this week. I've had nine. Nine's too many. Six you can remember."),
+    N("nell", "Mon 08:30", "Tue 10:00", "Six funerals this week. One week in '09 it was nine. Nine's too many. Six you can remember."),
     N("nell", "Tue 10:30", "Thu 02:00", "Leave the light on when you go up. No reason.", s_("nell", "alone", "company")),
     N("nell", "Wed 09:00", "Fri 17:00", "I slept. Imagine that.", s_("nell", "sat with")),
     N("nell", "Thu 08:00", "Fri 17:00", "I dropped a comb. I don't drop combs.", s_("nell_tired")),
@@ -136,6 +136,11 @@ AGAIN = {
 
 # What somebody does or agrees to can come up twice. The second time it is said differently, and means the same.
 TWICE = {
+    "Out, my dear. I've rubbed it out, you can see where it was.": "No horses, no coach, no bill. Shall I sing it?",
+    "You again, not him. It isn't the money, I've told you. It's one word, and it's about singing. Ask him.": "The word is 'sorry'. There, now I've had to say it myself. It doesn't count when I say it.",
+    "WALKING. Everybody's got flat shoes except me.": "Two o'clock, from the house, on FOOT. I've got plasters in my bag. I've got plasters for EVERYBODY.",
+    "Still Tuesday! I rang again! He knows my voice now, he just says Tuesday!": "TUESDAY! It's like a birthday!",
+    "With an i, love. I've put a dot on it the size of a pea.": "M, A, M, I. I could do it in my sleep, and I think I have.",
     "Rang the garage! They can see her on Tuesday! She'll last till Tuesday! She always lasts till Tuesday!": "Still Tuesday! I rang again! He knows my voice now, he just says Tuesday!",
     "Washed twice. It still smells of cod, but it's clean cod. We'll be at yours at ten.": "Ten o'clock at yours, all eight, sober. I've told them sober.",
     "Is Tobias asking, or are you? Twelve years, and now it's 'can we borrow the car'. He knows what I'm waiting to hear.": "You again, not him. It isn't the money, I've told you. It's one word, and it's about singing. Ask him.",
@@ -146,6 +151,8 @@ TWICE = {
     "I have them. Four pages. I've marked the pauses.": "They're in my bag. I check the bag every hour.",
     "We're walking. I've told everybody it was my idea. It WAS my idea.": "WALKING. Everybody's got flat shoes except me.",
     "Mami, with an i. Good thing somebody reads these.": "With an i, love. I've put a dot on it the size of a pea.",
+    "I've looked. The anchor is where the label says. Would you like me to count them as well?": "Looked again. Anchor, left arm, BOON on the label and BOON on the form. No anchor, DE BOOM, DE BOOM. That's as plain as I have it.",
+    "I stood there till the end. I didn't think I would.": "I'm at home. I've put the kettle on. It's strange how that still works.",
     "They'll be ready. They are always ready. It's everybody else who isn't.": "Ready.",
     "Forty-one came. I counted. Mum still has her coat on. She says she's not cold.": "She's taken the coat off. She's hung it on his hook.",
     "Ask me next week. Mum isn't talking, and I have forty-one coats to give back.": "Not now. Please. Next week.",

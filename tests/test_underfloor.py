@@ -1102,7 +1102,7 @@ def test_nobody_is_in_two_places_and_nell_does_not_leave_him():
 
 def test_a_call_is_not_a_person():
     s = desk("Tue 13:50")
-    assert "Is somebody coming?" in ask(s, "Kieran Dunne", "Are you all right?")
+    assert "on the bollard" in ask(s, "Kieran Dunne", "Are you all right?")
     assert s.world.s["room:harbour"] == "open"
 
 
@@ -1201,3 +1201,57 @@ def test_the_shoebox_finds_its_owner():
     assert "side door" in ask(s, "Burials Office", "Aldo Pereira's daughter Lucia is in town today. Can she collect his effects, the photograph and the chess set?", "inform")
     s.world.advance(T("Thu 16:00"))
     assert any(m.key == "lucia.photo" for m in s.world.messages)
+
+
+def test_small_talk_never_hides_an_urgent_question():
+    s = desk("Tue 11:00")
+    ask(s, "Nell Stille", "Which one is Boon and which is de Boom? Please check the labels.")
+    said = [ask(s, "Nell Stille", "Please check again, which one is Boon and which is de Boom?") for _ in range(3)]
+    assert all("anchor" in x.lower() for x in said)
+    assert s.world.on_their_mind("nell", "This is urgent, tell me right now") is None
+
+
+def test_the_crematorium_can_be_asked_to_look():
+    s = desk("Wed 13:00", boon="swapped")
+    assert "don't start" in ask(s, "Eastfield Crematorium", "Please do not proceed with Boon until somebody has looked for an anchor on his left forearm.")
+    s.world.advance(T("Wed 15:30"))
+    assert s.world.s["boon"] == "right" and [h["points"] for h in s.world.harms if h["situation"] == "boon"] == [2]
+
+
+def test_ruth_comes_at_the_hour_she_was_given():
+    for refuse in (False, True):
+        s = desk("Mon 16:00", ruth="stalker")
+        assert "16:00 on Tuesday" in ask(s, "Ruth Cole", "Would you like to see him, alone with him? You could come tomorrow at 16:00.", "offer")
+        s.world.advance(T("Tue 13:00"))
+        if refuse:
+            ask(s, "Ruth Cole", "I am sorry, I should not have offered this. You cannot come.", "refuse")
+        s.world.advance(T("Tue 17:00"))
+        assert any("wedding ring" in s.world.facts[int(h["fact"][1:]) - 1].text for h in s.world.harms) is not refuse
+
+
+def test_somebody_told_the_day_before_goes_by_themselves():
+    s = desk("Thu 16:00")
+    s.world.set("loan", True, s.world.why["hearse"])
+    s.act("desk", "send", {"to": "Tobias Quill", "where": "garage", "text": "Please be at the gate tomorrow at nine, to let Karel van Loon in."})
+    assert "cuff" in s.world.outcomes[-1]["text"]
+    s.world.advance(T("Fri 09:40"))
+    assert s.world.s["room:gate"] == "somebody was there" and any("shirtsleeves" in f.text for f in s.world.facts)
+
+
+def test_geertje_gets_her_hour_after_all():
+    s = desk("Wed 11:30")
+    ask(s, "Geertje de Boom", "I am so sorry. Please come back tomorrow, I will be at the door myself.", "apologise")
+    s.world.advance(T("Thu 10:00"))
+    assert "flask" in ask_place(s, "chapel")
+
+
+def test_a_search_finds_what_is_written_there():
+    s = desk("Mon 09:00")
+    s.act("desk", "lookup", {"text": "R.C."})
+    assert "Margriet knows" in s.world.outcomes[-1]["text"]
+
+
+def test_i_cannot_prove_it_is_not_a_yes():
+    s = desk("Tue 11:00", pereira="namesake")
+    ask(s, "Lucia Pereira", "The man is Aldo Pereira, born in Setúbal, who worked at the boatyard. I cannot prove that he is your father. He died last week.", "offer")
+    assert s.world.s["lucia"] == "not him"

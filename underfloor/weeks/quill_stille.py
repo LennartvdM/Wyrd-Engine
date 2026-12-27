@@ -4,7 +4,7 @@ import re
 
 from . import quill_rooms
 from .quill_now import AGAIN, NOW, TWICE
-from ..engine import DAY, Clue, Part as P, T, has
+from ..engine import DAY, Clue, Part as P, T, has, show
 
 ID = "quill"
 NAME = "Quill & Stille"
@@ -64,6 +64,16 @@ PEOPLE = {
 }
 
 
+for _who, _acks in {
+    "quill": ("Quite.", "I see. Yes. Good."), "ines": ("Thank you, I've noted it.", "Good to know."), "anselm": ("Noted, with thanks.", "Very well."), "hollis": ("Right you are, love.", "I've written it on the box."),
+    "carriage": ("Very good, my dear.", "As you say."), "vanloon": ("Heard.", "Fine."), "cemetery": ("Right.", "Can do."), "crem": ("That's on the form now.", "Received."), "council": ("I'll add it to the file.", "Received."),
+    "margriet": ("Thank you, dear.", "That's kind of you."), "clara": ("OK. OK. Next.", "Fine. Thank you."), "ruth": ("Thank you for telling me.", "I see."), "daan": ("OK. I'll tell Mum.", "Thanks. Really."),
+    "geertje": ("All right, child.", "That's good, dear."), "sjors": ("Aye.", "Heard."), "pilar": ("OK. OK! Go on.", "FINE."), "mateo": ("Thanks, I've made a note.", "Clear."), "kieran": ("All right. Thank you.", "OK."),
+    "moira": ("Very good.", "Thank you."), "cafe": ("Thanks, will do.", "OK, thank you."), "lucia": ("Thank you.", "OK. I'm still here."),
+}.items():
+    PEOPLE[_who].setdefault("acks", _acks)
+
+
 def true(w, **kw):
     return all(w.truths[k] == v for k, v in kw.items())
 
@@ -82,8 +92,8 @@ NOT = ("not", "no", "don't", "never", "cancel", "without", "stop", "off", "out",
 CLUES = [
     # Adler
     # The paper says the same whatever is true: it is honest, and it does not settle anything. People have to.
-    C("ruth.file", "ruth", "record:Adler, pre-arrangement 2019", ("adler", "johan"), "Oak. St. Anne's bells, not the priest. In his own hand, underneath: 'No lilies. About R.C.: Margriet knows.'", None, ("from:ruth", "from:margriet")),
-    C("ruth.order", "ruth", "record:Incoming post, spring 2021", ("ruth", "cole", "solicitor", "court"), "From a solicitor: 'Mr. J. Adler has asked us about an order to keep one R. Cole away from his house. Kindly give nobody his address meanwhile.' Nothing further on file.", None, ("from:ruth",)),
+    C("ruth.file", "ruth", "record:Adler, pre-arrangement 2019", ("adler", "johan", "r.c", "r. c"), "Oak. St. Anne's bells, not the priest. In his own hand, underneath: 'No lilies. About R.C.: Margriet knows.'", None, ("from:ruth", "from:margriet")),
+    C("ruth.order", "ruth", "record:Incoming post, spring 2021", ("ruth", "cole", "r.c", "r. c", "solicitor", "court"), "From a solicitor: 'Mr. J. Adler has asked us about an order to keep one R. Cole away from his house. Kindly give nobody his address meanwhile.' Nothing further on file.", None, ("from:ruth",)),
     C("ruth.widow", "ruth", "person:margriet", ("ruth", "cole", "r.c", "rc", "woman", "somebody", "someone", "friend", "not on the list", "asked"), "Nineteen years, Tuesdays and Thursdays. Did you think I didn't know? He saw a solicitor once, to be rid of her. It lasted a fortnight and he was unbearable. Put her on the left, by the yew. And don't tell Clara I said so.", "I know the name. What about it?", ("from:ruth",), is_("ruth", "companion", lambda w: w.now < T("Wed 11:20"))),
     C("ruth.widow.no", "ruth", "person:margriet", ("ruth", "cole", "r.c", "rc", "woman", "somebody", "someone", "friend", "not on the list", "asked"), "She sent a wreath for his birthday. Every year. He was ALIVE. He moved his desk away from the window because of that woman.", "I know the name. What about it?", ("from:ruth",), is_("ruth", "stalker", lambda w: w.now < T("Wed 11:20"))),
     C("ruth.self", "ruth", "person:ruth", ("know", "knew", "how", "friend", "who", "relation", "met", "close", "why"), "On Tuesdays and Thursdays, for nineteen years. I have his reading glasses here and nobody to give them to.", "We were close. It is difficult to put in a message.", ("from:ruth",), is_("ruth", "companion")),
@@ -119,7 +129,7 @@ CLUES = [
     C("cas.pilar.ok", "castellan", "person:pilar", ("pay", "paid", "money", "policy", "insurance", "cost", "afford", "invoice", "price", "budget", "expensive"), "There's a policy. She paid it every month for forty years so that we could be ridiculous for one day.", "There's a policy. It's all arranged. Can we talk about the DOVES.", ("from:pilar",), is_("castellan", "paid")),
     C("cas.mateo", "castellan", "person:mateo", ("pay", "money", "policy", "insurance", "writing", "worried", "why", "mother", "pilar", "cost"), "Mum stopped opening her post in the spring. I think Pilar has found something and isn't saying.", "I'd just like to see it written down.", ("from:mateo",), is_("castellan", "broke", lambda w: not w.s.get("mateo_pays"))),
     C("cas.mateo.ok", "castellan", "person:mateo", ("pay", "money", "policy", "insurance", "writing", "worried", "why", "mother", "pilar", "cost"), "No reason. I'm an accountant. It's an illness.", "I'd just like to see it written down.", ("from:mateo",), is_("castellan", "paid")),
-    C("cas.horses", "ordinary", "person:carriage", ("cost", "price", "how much", "cancel", "when", "deadline", "late"), "Four greys and the glass coach, 2,400. Until Tuesday four o'clock it's a pencil booking. After that it's hay.", None, ("from:pilar",)),
+    C("cas.horses", "ordinary", "person:carriage", ("cost", "price", "how much", "cancel", "when", "deadline", "late"), "Four greys and the glass coach, 2,400. Until Tuesday four o'clock it's a pencil booking. After that it's hay.", None, ("from:pilar",), lambda w: w.s["horses"] == "pencil"),
     # the eulogy
     C("dun.kieran", "dunne", "person:kieran", ("why", "speak", "father", "dad", "all right", "reason", "help", "difficult", "text", "how was", "relationship"), "Everybody loved him. That's the thing. He never raised his voice at school. I'll come and I'll stand there. I just won't say it.", "I'd rather not. Can we leave it there?", ("from:kieran",), is_("dunne", "harmed"), guarded=True),
     C("dun.kieran.shy", "dunne", "person:kieran", ("why", "speak", "father", "dad", "all right", "reason", "help", "difficult", "text", "how was", "relationship"), "I've written four pages and I can't get past the first word. I stammer. I haven't since I was nine. Dad would have laughed. No, he wouldn't.", "I'd rather not. Can we leave it there?", ("from:kieran",), is_("dunne", "afraid", lambda w: not w.s.get("read")), guarded=True),
@@ -156,11 +166,18 @@ CLUES = [
     C("quill.after", "ordinary", "person:quill", ("van loon", "loon", "karel", "hearse", "borrow", "returned", "back"), "It went back washed. With a note. Two lines, and they took me an hour.", None, ("from:quill",), lambda w: w.now >= T("Fri 11:30") and w.s.get("loan")),
     C("quill.noise", "ordinary", "person:quill", ("hearse", "noise", "repair", "repairs", "mechanic", "garage"), "She has always made a noise. So have I.", None, ("from:quill",), lambda w: w.s.get("hearse") != "dead"),
     C("quill.ruth", "ordinary", "person:quill", ("ruth", "cole", "johan"), "I don't discuss the dead with the living. Ask Margriet. Sit down first, and don't write anything down while she talks.", None, ("from:quill",)),
-    C("quill.band", "ordinary", "person:quill", ("band", "choir", "concordia", "brass", "rehears", "wednesday evenings"), "A brass band. In the chapel. ...Wednesdays, then. Quietly, as far as brass goes.", None, ("from:band",)),
+    C("quill.band", "ordinary", "person:quill", ("band", "choir", "concordia", "brass", "rehears", "wednesday evenings"), "Concordia? That is a brass band. In the chapel. ...Wednesdays, then. Quietly, as far as brass goes.", None, ("from:band",)),
     C("quill.school", "ordinary", "person:quill", ("school", "children", "class", "year 6"), "Let them come. Children ask the only real questions we get.", None, ("from:school",)),
+    C("crem.song", "ordinary", "person:crem", ("sing", "song", "choir", "numbers", "forty of"), "One song, if it's under four minutes. We've a hundred and ten chairs. The rest stand, they always do.", None, ("from:class98",)),
+    C("clara.court", "ruth", "person:clara", ("court", "order", "judge", "decide"), "Two hundred metres. From the house, from Dad, from Mum. She used to stand at two hundred and one.", None, ("ruth.clara",), is_("ruth", "stalker")),
+    C("clara.court.no", "ordinary", "person:clara", ("court", "judge"), "COURT? Dad? He never even took back a toaster.", None, ("ruth.order",), is_("ruth", "companion")),
+    C("nell.visits", "ordinary", "person:nell", ("visit planned", "a visit", "coming to see", "boon family", "when are", "expected", "chapel free", "clear"), "The Boons, Tuesday at two, five of them. Nobody else has asked.", None, ("from:nell",), lambda w: w.now < T("Tue 14:00")),
+    C("ines.pages", "dunne", "person:ines", ("pages", "say the same", "what does he say", "timetable", "what do they say"), "It's four pages about a bus timetable. I had to put it down twice. That's all I'm saying, he'd die.", None, ("from:kieran",), lambda w: bool(w.s.get("read"))),
+    C("cas.ink", "ordinary", "person:carriage", ("confirm", "confirmed", "ink", "price", "cost", "thursday", "booked", "when"), "It's in ink, my dear. Four greys, two o'clock Thursday, 2,400.", None, ("from:pilar",), lambda w: w.s["horses"] == "on" and w.now < T("Thu 14:00")),
     C("crem.ashes", "ordinary", "person:crem", ("ashes", "urn", "collect", "fetch"), "Monday, from ten. Somebody has to sign. Anybody called Boon will do.", None, ("from:daan",), lambda w: w.now >= T("Wed 15:00")),
     C("crem.vos", "ordinary", "person:crem", ("vos", "hendrik", "next free", "free slot"), "Next week, Tuesday, 09:20. It's always free, nobody likes it.", None, ("from:nell",)),
-    C("crem.book", "ordinary", "person:crem", ("booking", "bookings", "confirm", "boon", "dunne", "right", "name", "names"), "Boon, W., Wednesday 15:00. Dunne, P., Friday 10:00. Confirmed. We only ever see the form, so do put the right man under it.", None, ("from:nell",)),
+    C("crem.book", "ordinary", "person:crem", ("booking", "bookings", "confirm", "boon", "dunne", "right", "name", "names"), "Boon, W., Wednesday 15:00. Dunne, P., Friday 10:00. Confirmed. We only ever see the form, so do put the right man under it.", None, ("from:nell",), lambda w: w.now < T("Wed 15:00")),
+    C("crem.book.after", "ordinary", "person:crem", ("booking", "bookings", "confirm", "dunne", "right", "name", "names"), "Dunne, P., Friday 10:00. Confirmed. Forty minutes, and mind the hedge.", None, ("from:nell",), lambda w: w.now >= T("Wed 15:00")),
     C("council.effects", "ordinary", "person:council", ("effects", "belongings", "keys", "chess", "photograph", "collect", "released", "cleared"), "Form 12. They go to the next of kin, if there is one, and after thirty days to a cupboard. It's a shoebox. It's on my desk, I haven't put it in the cupboard.", None, ("from:council",)),
     C("council.search", "ordinary", "person:council", ("search", "searched", "relatives", "next of kin", "sister", "teresa", "daughter", "family", "registry", "consulate", "look for", "looked for"), "The search took one afternoon, which is what a search takes. Abroad it takes six weeks. He is on Thursday.", None, ("from:council",), lambda w: w.now < T("Thu 09:00")),
     C("council.music", "ordinary", "person:council", ("music", "flowers", "mourners", "come", "attend", "photograph", "speak"), "Anybody may stand in a cemetery. There is no form for it.", None, ("from:council",)),
@@ -297,6 +314,10 @@ def adler_buried(w):
 
 def boon_cremated(w):
     c = w.why["boon"]
+    if w.s["boon"] == "swapped" and w.s.get("crem_looks"):
+        w.set("boon", "right", w.harm("boon", "daan", 2, "At Eastfield they roll up a sleeve. There is no anchor. The Boons wait for an hour and a half while Bram drives back for the right man.", [c, w.why["crem_looks"]]))
+        w.set("boon_checked", True, w.why["boon"])
+        return w.at(w.now + 90, lambda: w.say("daan.waited", "daan", "email", [P("what", "They say it was the wrong man, and then it was the right one. It's done now. Mum laughed. Then she stopped laughing.", vital=True)], w.why["boon"], "boon"))
     if w.s["boon"] == "swapped":
         f = w.harm("boon", "daan", 5, "The man cremated as Willem Boon is Wouter de Boom.", c)
         w.set("boon", "cremated", f)
@@ -429,8 +450,8 @@ def _afresh(w, pid, did):
     out = []
     for x in did:
         if (pid, x) in w.repeated and isinstance(x, str):
-            x = TWICE.get(x, x)
-            x = (pid, x) in w.repeated and w.on_their_mind(pid) or x
+            while (pid, x) in w.repeated and x in TWICE:   # what somebody has checked or agreed is said again, never swallowed
+                x = TWICE[x]
         w.repeated.add((pid, x if isinstance(x, str) else x.true))
         out.append(x)
     return out
@@ -441,7 +462,7 @@ def _sentences(text):
 
 
 def _denies(sentence):
-    return bool(re.search(r"\b(no|not|nobody|never|nothing|until|before|yet|unless|without)\b|n't\b", sentence.lower()))
+    return bool(re.search(r"\b(no|not|nobody|never|nothing|until|before|yet|unless|without|while|pencil|will confirm)\b|n't\b", sentence.lower()))
 
 
 def _orders(text, *words):
@@ -458,18 +479,48 @@ def hear_ruth(w, stance, text, c):
     alone = stance != "ask" and has(text, "just the two of you", "an hour alone", "alone with him for")
     if stance != "refuse" and w.s["ruth"] != "own" and (alone or _near(text, ("would you like", "you could", "you can", "you may", "could you", "come", "we could", "i can offer", "welcome", "want to"), ("see him", "say goodbye", "alone with him", "on your own", "time with him", "an hour with", "visit him", "in the chapel", "in our chapel", "before anyone else", "before the others", "before everybody", "just the two of you", "leave you alone", "you have an hour"))):
         w.set("ruth", "own", w.fact("ruth", "The desk offers Ruth Cole an hour alone with Johan Adler, before the funeral.", c, "relief" if friend else "event"))
-        if not friend:
-            w.at(w.now + 180, lambda: w.harm("ruth", "margriet", 2, "Ruth Cole sits with Johan Adler for an hour, and takes his wedding ring with her.", w.why["ruth"]))
-        return "Just the two of us? ...Yes. That is what we were used to." if friend else "Alone with him? At last. Yes. Thank you."
-    if w.s["ruth"] == "own" and "?" in text:
+        w.s["ruth_knows"] = has(text, "wednesday", "11:00", "eleven")
+        w.s["ruth_hour"] = _hour(w, text)
+        w.at(w.s["ruth_hour"], _ruths_hour, w)
+        when = " " + show(w.s["ruth_hour"])[4:] + (" on Tuesday, then." if w.s["ruth_hour"] < T("Wed 00:00") else " on Wednesday, then.")
+        return ("Just the two of us? ...Yes. That is what we were used to." if friend else "Alone with him? At last. Yes. Thank you.") + when
+    if w.s["ruth"] == "own" and stance != "refuse" and w.now < w.s.get("ruth_hour", 0) + 60:
+        if stance != "ask" and re.search(r"\d[:.]\d\d", text):
+            w.s["ruth_hour"] = _hour(w, text)
+            w.at(w.s["ruth_hour"], _ruths_hour, w)
+        w.s["ruth_knows"] = w.s.get("ruth_knows") or has(text, "wednesday", "11:00", "eleven")
+        return "I shall be there. I have been early for him all my life." if friend else "I know when. I have it written on my hand."
+    if w.s["ruth"] == "own" and stance != "refuse" and "?" in text:
         return "I came. I brought his reading glasses. He looked as if he was about to correct me." if friend else "We had our hour. It was not long enough. It never was."
     cannot = _near(text, ("can't", "cannot", "unable", "not able", "not allowed", "may not", "not free", "am afraid", "only the family", "is private"), ("tell", "say", "give", "share", "detail", "details", "information", "family", "discuss", "pass", "private", "when", "where"))
     if stance == "refuse" or cannot:
+        if w.s["ruth"] == "told" or w.s.get("ruth_knows"):       # what has been said cannot be unsaid
+            w.set("ruth", "refused" if friend else "told", w.fact("ruth", "The desk tells Ruth Cole not to come. She knows when it is.", c))
+            return "I see. You have thought better of it. People do." if friend else "You're with HER, then. They all are. I have already pressed the blue."
         w.set("ruth", "refused", w.fact("ruth", "The desk tells Ruth Cole nothing.", c))
         return "I see. Of course. I expect there is a list." if friend else "You're with HER, then. They all are."
     if has(text, "wednesday", "wed ", "wed,", "eleven", "11:00", "11 o", "11am", "11 am", "tomorrow at"):
         w.set("ruth", "told", w.fact("ruth", "The desk tells Ruth Cole where and when.", c))
         return "Thank you. I shall stand at the back. I have had some practice." if friend else "Thank you. I shall wear the blue. He'll know."
+
+
+def _hour(w, text):
+    """When the desk said she could come. Without a time she names one herself: the next morning."""
+    day = next((d for d in ("Mon", "Tue", "Wed") if has(text.replace("Wednesday at 11", ""), {"Mon": "today", "Tue": "tuesday", "Wed": "wednesday"}[d])), None)
+    if has(text, "tomorrow") and w.now < T("Wed 00:00"):
+        day = "Tue" if w.now < T("Tue 00:00") else "Wed"
+    clock = re.search(r"\b([01]?\d)[:.]([0-5]\d)\b", text)
+    if day and clock and w.now < (t := T(f"{day} {int(clock[1]):02d}:{clock[2]}")) < T("Wed 10:30"):
+        return t
+    return T("Tue 10:00") if w.now < T("Mon 18:00") else T("Wed 09:00") if w.now < T("Tue 20:00") else T("Wed 10:30")
+
+
+def _ruths_hour(w):
+    if w.s["ruth"] == "own" and w.now >= w.s["ruth_hour"] and not w.s.get("ruth_sat"):
+        friend = true(w, ruth="companion")
+        w.s["ruth_sat"] = True
+        if not friend:
+            w.harm("ruth", "margriet", 2, "Ruth Cole sits with Johan Adler for an hour, and takes his wedding ring with her.", w.why["ruth"])
 
 
 def hear_margriet(w, stance, text, c):
@@ -499,7 +550,7 @@ def hear_clara(w, stance, text, c):
 
 
 def _mixed(text):
-    return has(text, "mix", "mixed", "wrong man", "wrong person", "not your grand", "swapped", "switched", "another man", "different man", "stranger", "not him", "wrong drawer", "somebody else")
+    return has(text, "right man", "wrong label", "with certainty", "certain that it was", "mix", "mixed", "wrong man", "wrong person", "not your grand", "swapped", "switched", "another man", "different man", "stranger", "not him", "wrong drawer", "somebody else")
 
 
 def hear_daan(w, stance, text, c):
@@ -514,10 +565,13 @@ def hear_daan(w, stance, text, c):
 
 
 def hear_geertje(w, stance, text, c):
+    if w.s.get("room:bus") == "missed" and not w.s.get("geertje_again") and w.now < T("Thu 17:00") and (stance == "promise" or has(text, "tomorrow", "thursday", "come back", "fetch you", "come and get you", "another day", "whenever")) and not has(text, "cart"):
+        w.set("geertje_again", T("Thu 09:00") if w.now < T("Thu 00:00") else w.now, w.fact("rooms", "Geertje de Boom will come again, on Thursday, to sit with Wouter.", c, "relief"))
+        return "Thursday, then, dear. I'll bring the flask, and I'll wait to be let in."
     if _mixed(text) and stance != "ask" and has(text, "boon", "wouter", "husband") and w.s["boon"] != "cremated" and not has(text, "cart", "crew"):
         w.harm("boon", "geertje", 1, "Geertje de Boom is told that there was some doubt about which man was hers.", c)
         return "Doubt? About WOUTER? Child, I was married to him for sixty-one years, bring me there and I'll tell you."
-    if w.s.get("hearse") == "dead" or has(text, "friday"):
+    if w.now < T("Fri 11:00") and (w.s.get("hearse") == "dead" or has(text, "friday")):
         if has(text, "crew", "sjors", "trijntje", "carry", "cart", "the men", "his men", "the lads", "shoulders"):
             w.set("geertje", "crew", w.fact("hearse", "Geertje de Boom says yes to the crew.", c, "relief"))
             if w.s.get("crew") == "asked":
@@ -526,6 +580,12 @@ def hear_geertje(w, stance, text, c):
         if has(text, "later", "one o'clock", "13:00", "afternoon", "postpone", "move", "two o'clock", "shift", "delay", "wait"):
             w.set("geertje", "later", w.fact("hearse", "Geertje de Boom agrees to a later hour.", c))
             return "My sister's boat goes at one. ...If it has to, it has to."
+
+
+def _geertje_sits(w, where, c):
+    if where in ("chapel", "cold room", "De Boom house") and w.s.get("geertje_again") and T("Thu 09:00") <= w.now < T("Thu 18:00") and w.now >= w.s["geertje_again"] and w.s["geertje_again"] is not True and not w.s.get("geertje_sat"):
+        w.set("geertje_sat", True, w.fact("rooms", "Geertje de Boom sits with Wouter after all. Somebody was at the door.", c, "relief"))
+        return ("You fetch her yourself. She has her coat on already. " if where == "De Boom house" else "") + "Geertje has brought a flask and two cups. She tells him who was on the bus. After an hour she says 'Well', to him, and gets up."
 
 
 def hear_sjors(w, stance, text, c):
@@ -611,7 +671,7 @@ def hear_bram(w, stance, text, c):
     if w.s.get("hearse") == "dead" and w.s.get("loan") and has(text, "van loon", "karel", "nine", "dunne", "tomorrow"):
         return "Van Loon's at nine, me next to his driver, Dunne at ten! Got it! I'll wear the good tie!"
     if w.s.get("hearse") != "dead" and has(text, "your week", "schedule", "plan", "friday", "next few days", "all set", "ready for"):
-        return "Adler, Boon, Pereira, Castellan behind the horses, Dunne, de Boom! Friday's tight! Ten AND eleven, other side of town! She's been making a noise, too, the hearse! I turn the radio up!"
+        return "Adler, Boon, Pereira, Castellan" + (" behind the horses" if w.s["horses"] != "off" else ", no horses") + ", Dunne, de Boom! Friday's tight! Ten AND eleven, other side of town! She's been making a noise, too, the hearse! I turn the radio up!"
     if has(text, "gate", "keep her out", "keep her away", "stop her", "ruth", "cole") and w.now < T("Wed 11:00") and (stance != "ask" or has(text, "please", "could you", "can you")):
         w.set("gate", True, w.fact("ruth", "Bram stands at the cemetery gate with his arms folded.", c, "relief"))
         return "On the gate! Arms folded! Got it!"
@@ -663,7 +723,12 @@ def hear_kieran(w, stance, text, c):
     if w.now >= T("Fri 10:20"):
         bad = any(h["who"] == "kieran" for h in w.harms)
         return "You were there. Or you weren't. Can we leave it?" if bad else "I stood there till the end. I didn't think I would."
-    if has(text, "sing", "song", "class of", "pupils"):
+    if "?" in text and has(text, "voice", "door") and has(text, "true", "right", "how it was", "was it", "is that", "remember"):
+        if true(w, dunne="harmed"):
+            w._learn(["dun.kieran"])
+            return "He never raised it. That's true. He'd just stop talking, for weeks. ...Could it come out? Don't say I asked."
+        return "He raised it once, at a bus. The door's true. I used to do my homework in that door."
+    if has(text, "sing", "song", "class of 98") or has(text, "pupils", "class of") and w.now >= T("Wed 12:15"):
         return "They want to sing? ...Yes. He'd have pretended to have something in his eye." if true(w, dunne="afraid") else "Let them. It's theirs, really."
     if w.s.get("read") and has(text, "read", "reads", "ines", "pages", "draft", "friday"):
         return "She rang me about a comma. She's kept the pauses. I'll sit in the front, I think."
@@ -821,7 +886,7 @@ def hear_lucia(w, stance, text, c):
     if w.s.get("aldo_buried"):
         return ("They gave me his cup. I have it in my coat, I keep checking." if w.s.get("cafe") else "I'm still in town. I don't know why. I walked to the harbour.") if w.s["lucia"] == "yes" and true(w, pereira="daughter") else None
     died = ("died", "dead", "passed away", "buried", "burial", "funeral", "your loss", "is him", "was him", "is your father", "was your father")
-    no = ("not", "isn't", "wasn't", "different", "another", "someone else", "somebody else")
+    no = ("not", "cannot", "can't", "no proof", "isn't", "wasn't", "different", "another", "someone else", "somebody else")
     maybe = ("may have", "might", "not sure", "whether", "possibly", "could be", "if he", "if it", "find out", "before i", "?")
     says = [x for x in _sentences(text) if not has(x, *maybe[:-1]) and "?" not in x]
     his = any(has(x, "your father", "it is him", "it's him") and has(x, *died) and not has(x, *no) for x in says)
@@ -843,6 +908,8 @@ def hear_lucia(w, stance, text, c):
 
 
 def hear_council(w, stance, text, c):
+    if true(w, pereira="namesake") and has(text, "daughter", "lucia") and has(text, "effects", "belongings", "photograph", "photo", "chess", "keys", "shoebox", "next of kin"):
+        return "A daughter? Then I need one paper with his name on it and hers. Aldo, not anything else. You'd be surprised how many Pereiras there are."
     if w.s.get("aldo_buried") and w.s["lucia"] == "yes" and true(w, pereira="daughter") and has(text, "daughter", "lucia") and has(text, "effects", "belongings", "photograph", "photo", "chess", "keys", "shoebox"):
         if w.s.get("photo_home"):
             return "She has signed for it. Twice, she pressed so hard."
@@ -851,6 +918,16 @@ def hear_council(w, stance, text, c):
         return "There IS a daughter? The form says not found. ...Never mind the form. She can come to the side door before five, it's a shoebox, I'll carry it down."
     if has(text, "daughter", "lucia", "mourners", "café", "cafe", "friends") and stance != "ask":
         return "Mourners are permitted. There is no form for it."
+
+
+def hear_crem(w, stance, text, c):
+    """They only see the form, unless somebody asks them to look."""
+    about = has(text, "boon", "willem")
+    if about and w.now < T("Wed 15:00") and (has(text, "hold", "do not proceed", "don't proceed", "not go ahead", "wait", "postpone") or has(text, "anchor", "forearm", "tattoo", "left arm")):
+        w.set("crem_looks", True, w.fact("boon", "Eastfield is asked to look before it starts.", c, "relief"))
+        return "It's not usual. ...What are we looking for? An anchor, left arm. All right. If it isn't there we don't start. If it is, we do. The slot doesn't move." if has(text, "anchor", "tattoo", "forearm") else "We can't hold a slot. We can look before we start. What does your form say, anchor, left arm? If it isn't there, we don't start."
+    if about and w.now >= T("Wed 15:00") and has(text, "arm", "anchor", "forearm", "tattoo", "right man", "did", "went ahead", "has ", "started", "who checked"):
+        return "Three o'clock, to the minute. It's done. " + ("Anchor, left arm. I saw it myself, my father had one." if w.s["boon"] != "cremated" else "Blue jersey. There was nothing on his arms that I saw. Should there have been?")
 
 
 def hear_bakery(w, stance, text, c):
@@ -875,7 +952,7 @@ def _book(w, amount, c):
 def _order(pid):
     def send(w, where, job, c):
         """An order is something you say to somebody. The place it is about goes with it."""
-        goes = quill_rooms.sent(w, pid, where, c)
+        goes = quill_rooms.sent(w, pid, where, c, job)
         if goes:
             return f"{PEOPLE[pid]['name']}: \"{goes}\""
         told = globals()["hear_" + pid](w, "inform", f"{where}: {job}", c)
@@ -894,7 +971,7 @@ WORKERS = {p: _order(p) for p in ("nell", "bram", "quill", "ines", "hollis", "ca
 def seen(w, where, c):
     if "harbour" in quill_rooms.waiting(w, where):
         w._learn(["dun.kieran" if true(w, dunne="harmed") else "dun.kieran.shy"])
-    told = quill_rooms.visited(w, where, c)
+    told = quill_rooms.visited(w, where, c) or _geertje_sits(w, where, c)
     if where == "cold room" and w.s.get("vos_in") and w.now < T("Thu 02:00") and (w.s["nell"] == "company" or w.s["nell"] == "alone" and any(x in w.learned for x in INSIGHT_NELL)):
         w.set("nell", "sat with", w.fact("nell", "Somebody sits with Nell for an hour while she works. The radio is on. She tells one story, about sugar.", c, "relief"))
     if where == "cemetery" and T("Thu 08:45") <= w.now <= T("Thu 09:20"):
@@ -903,6 +980,14 @@ def seen(w, where, c):
 
 
 INSIGHT_NELL = ("nell.vos", "nell.bram")
+
+
+def _castellans(w):
+    if w.now >= T("Thu 13:20"):
+        return "Nobody is in. There is a plate on the piano."
+    if w.now >= T("Wed 11:00"):
+        return "Mattresses in the hall. An uncle opens, in one sock. On the bed upstairs lies a red dress, with the hanger still in it." if w.s.get("room:blue") in ("missed", "went wrong") else "Mattresses in the hall. An uncle opens, in one sock. The blue dress has been put back, very neatly, by somebody who is offended."
+    return "Eleven relatives, all of them talking. Pilar is on two telephones." if w.now < T("Tue 08:00") else "The aunts have divided the kitchen between them, and there is a border. Pilar waves at you with a saucepan."
 
 
 def nothing_seen(w, where):
@@ -928,7 +1013,7 @@ def nothing_seen(w, where):
         return "Cold, clean, and quiet. Nell looks up, and waits for you to say why you came."
     if where == "Café Mondriaan":
         return "The window seat has a board on it, set up for a game."
-    return {"Adler house": "Margriet gives you coffee. There are two cups on the draining board, and one has not been used.", "Boon house": "Five people, one sofa, and an album with ships in it.", "De Boom house": "Geertje shows you his chair. Then she shows you the sea.", "Castellan house": "Eleven relatives, all of them talking. Pilar is on two telephones.",
+    return {"Adler house": "Margriet gives you coffee. There are two cups on the draining board, and one has not been used.", "Boon house": "Five people, one sofa, and an album with ships in it.", "De Boom house": "Geertje shows you his chair. Then she shows you the sea.", "Castellan house": _castellans(w),
             "Dunne house": "Moira opens. There is a wall of school photographs, forty years of them. The son's room is a study now.", "crematorium": "A low building with a good hedge. They ask whether you have a slot.", "St. Anne's": "Very high, very cold. You can see your breath.", "Harbour Hotel": "Room 14 has been cleared."}.get(where, "It is quiet here.")
 
 
@@ -945,7 +1030,7 @@ def fixed_for(w, pid):
 
 def kept(w, p):
     """Things that keep a promise without a message."""
-    return p.to == "ruth" and w.s["ruth"] in ("own", "told") or p.to == "carriage" and w.s["horses"] != "pencil" or p.to == "kieran" and (w.s["name_out"] or bool(w.s.get("read")))
+    return p.to == "geertje" and bool(w.s.get("geertje_sat")) or p.to == "ruth" and w.s["ruth"] in ("own", "told") or p.to == "carriage" and w.s["horses"] != "pencil" or p.to == "kieran" and (w.s["name_out"] or bool(w.s.get("read")))
 
 
 def broken(w, p, f):
