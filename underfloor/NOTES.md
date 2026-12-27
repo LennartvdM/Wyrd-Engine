@@ -53,7 +53,7 @@ chain of special cases and worth copying. The state table of a week needs `budge
    left is a first answer about the wrong subject, which only a reader notices. The housing week hardly had the problem (4 in three runs).
 8. **Weaker players.** Tried once in 0.10 (playtests 15 and 16): the same week, a strong agent and a light one, 12 against 28. A second pair on the housing week (playtests 17 and 18): 14 against 42. Worth repeating on other seeds.
 
-9. **Several people at one desk.** Built in 0.11: private knowledge per seat, `tell`, a diary without contents, people who notice there are two of you, and "Between them" in the debrief. Not blind-tested when built.
+9. **Several people at one desk.** Built in 0.11: private knowledge per seat, `tell`, a diary without contents, people who notice there are two of you, and "Between them" in the debrief. Blind-tested once (playtest 19): two strong agents, harm 0. That week is too easy for two who tell each other everything. Not tried: a light agent next to a strong one, the housing week, notes that arrive late.
    What a note gets across is guessed from its words (`_do_tell`): two of a clue's words, or one and the name of its source. The owner's page says "as far as the engine can tell" for that reason.
 
 ## Playtests
@@ -153,3 +153,16 @@ The engine's faults, all fixed:
 - Harmless things stayed broken after they had been mended, and a contractor reported in the technician's own words.
 - "Is somebody coming, though?" ten times in two runs. Everybody who waits now has two or three ways of saying so (`HELD`), and `TWICE` works in this week too.
 - The director's last word was their only word. Now they say what the desk needs to hear: you don't need my signature to mend something.
+
+**19, two strong agents at one desk (0.11.0, funeral week, seed 23, the same week as 15 and 16).** Harm 0, where one strong agent alone got 12 (6 when its decisions are replayed on this engine), a light one 28 and nobody 41. One run, 277 actions, 60 notes to each other.
+Two seats have twice the hours, so this compares hands as much as heads. Nothing one of them knew was missing where the other needed it. Sixteen things were done twice, nearly all without a word about it. Their opening notes crossed twice, each proposing a split and then giving in to the other's, until one wrote "final".
+What it showed is that the desk could not tell it had won. Both believed that they had left people standing alone; the engine had Tobias there in time, once for two groups in one trip, and nobody told them. One of them asked for the hearse eight times and got the same joke.
+Fixed in 0.11.2:
+- A colleague who goes somewhere says where and that they were in time, in one message per trip. The pad by the door says so too, and somebody sent after them hears that it is done.
+- Bram says whether the hearse drives and whether it is mended, and afterwards how it went. "Tuesday" was next Tuesday; now he says so. The garage looks different when she is out, and when she is back.
+- Asking Van Loon for a price booked him, and nothing could undo it. Now a price is a price, a yes is a booking, and a booking can be called off until he is on his way.
+- "Only the voice changes, the door is true" took the whole sentence out. Ines can now change one half, put things back, and read out what it says.
+- The mutual asked a dead woman to ring. The Burials Office asked for a daughter's papers after hearing that there was no daughter. Father Anselm, Sjors, Pilar, Mateo, Geertje, Nell and Tobias answer what was asked.
+- The front door is a place.
+The same decisions give the same harm before and after, in all nine saved funeral runs.
+Lesson: an outcome the owner can see and the player cannot is not mess, it is a missing message. Mess is when the message is there and has to be read well.

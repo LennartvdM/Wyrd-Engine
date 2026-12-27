@@ -1435,3 +1435,101 @@ def test_a_second_wording_never_leads_back_to_the_first():
             x = week.TWICE[x]
             assert x not in seen
             seen.add(x)
+
+
+# ---------------------------------------------------------------- playtest 19: what two desks at one funeral could not find out
+def meet(s, *who):
+    s.world.known.update(who)
+    return s
+
+
+def try_ask(s, who, text, stance="ask"):
+    """Until they pick up."""
+    while "No answer" in (said := ask(s, who, text, stance)):
+        pass
+    return said
+
+
+def test_a_hearse_that_drives_says_so():
+    s = desk("Mon 09:00")
+    assert "NEXT Tuesday" in try_ask(s, "Bram Kok", "Has the mechanic looked at the noise?")
+    s.world.advance(T("Tue 13:00"))
+    said = [try_ask(s, "Bram Kok", "Has the mechanic looked at the hearse, and will she drive tomorrow? Yes or no?") for _ in range(3)]
+    assert all("yes" in x.lower() and "birthday" not in x for x in said)
+    assert "starts" in ask_place(s, "garage")
+    s.world.advance(T("Wed 12:40"))
+    assert "clay" in ask_place(s, "garage") and "Adler" in try_ask(s, "Bram Kok", "Did the hearse make it? Is the noise worse?")
+    s.world.advance(T("Wed 14:10"))
+    assert "empty" in ask_place(s, "garage")
+
+
+def test_a_price_is_not_a_booking_and_a_booking_can_be_undone():
+    s = meet(desk("Mon 14:00"), "vanloon")
+    try_ask(s, "Karel van Loon", "I am sorry about what was said. If our hearse fails, what would it cost to borrow yours? I'm only asking, not booking yet.", "apologise")
+    assert not s.world.s.get("loan") and s.world.s["booked"] == 0 and not s.world.spent
+    assert "350" in try_ask(s, "Karel van Loon", "Yes, please book it.", "inform") and s.world.s["loan"] and s.world.s["booked"] == 350
+    assert "swap" in try_ask(s, "Karel van Loon", "Could you come on Wednesday instead?") and s.world.s["loan"]
+    try_ask(s, "Karel van Loon", "Please don't cancel anything, all is well for Friday.", "inform")
+    assert s.world.s["loan"]
+    try_ask(s, "Karel van Loon", "We don't need your car after all. May I cancel the 350?", "inform")
+    assert not s.world.s["loan"] and s.world.s["booked"] == 0 and sum(x["amount"] for x in s.world.spent) == 0
+    try_ask(s, "Karel van Loon", "Ours has a bad noise. Yes, Friday please, book it.", "inform")
+    assert s.world.s["loan"] and s.world.s["booked"] == 350
+
+
+def test_only_the_voice_changes():
+    s = desk("Tue 14:00", dunne="afraid")
+    w = s.world
+    w.set("read", True, w.why["name_out"])
+    said = try_ask(s, "Ines Marlow", "One change: the door is true, but his father did raise his voice once, at a bus. Kieran sits in front and doesn't speak, please don't call him up. Will you read the pages, and say it back to me?", "inform")
+    assert "once, at a bus" in said and "door of his house stood open" in said and "Kieran" in said
+    assert not w.s["line_out"] and not w.s["name_out"]
+    s = desk("Tue 14:00", dunne="harmed")
+    try_ask(s, "Ines Marlow", "Please leave out Kieran's name and the lines about the voice and the open door.", "inform")
+    assert s.world.s["line_out"] and s.world.s["name_out"]
+    assert "forty years" in try_ask(s, "Ines Marlow", "Would you read me the opening as it stands?") and s.world.s["line_out"]
+    try_ask(s, "Ines Marlow", "Please make sure the voice and the open door stay out.", "inform")
+    assert s.world.s["line_out"]
+    try_ask(s, "Ines Marlow", "Please put Kieran's name back in.", "inform")
+    assert not s.world.s["name_out"] and s.world.s["line_out"]
+
+
+def test_the_desk_hears_that_a_colleague_was_in_time():
+    s = meet(desk("Fri 09:25"), "vanloon", "sjors")
+    w = s.world
+    for k, v in (("loan", True), ("crew", "yes"), ("geertje", "crew")):
+        w.set(k, v, w.why["hearse"])
+    for rid in ("gate", "crew"):
+        if not w.s.get("room:" + rid):
+            rooms._opens(w, rid)
+    s.act("desk", "send", {"to": "Tobias Quill", "where": "garage", "text": "Please open the gate."})
+    w.advance(T("Fri 10:05"))
+    s.act("desk", "send", {"to": "Nell Stille", "where": "front door", "text": "The men of the Trijntje do not dare to lift Wouter de Boom. Please show them."})
+    assert "Tobias has been" in w.outcomes[-1]["text"]
+    assert "In time" in ask_place(s, "front door")
+    w.advance(T("Fri 12:30"))
+    backs = [m for m in w.messages if m.key.startswith("back.")]
+    assert len(backs) == 1 and "in time" in backs[0].text                                  # one trip, one message
+
+
+def test_the_front_door_is_a_place():
+    s = desk("Wed 10:00")
+    assert "tea" in ask_place(s, "front door") and s.world.s["room:bus"] == "somebody was there"
+    assert "Nobody is waiting" in ask_place(s, "front door")
+
+
+def test_people_answer_what_was_asked_at_the_funerals():
+    s = meet(desk("Tue 15:50"), "council", "mutual", "mateo", "geertje", "sjors", "band")
+    w = s.world
+    assert "stand by" in try_ask(s, "Sjors, of the Trijntje", "Not about Mr. Pereira. If our hearse doesn't start tomorrow, could you stand by with the cart?") and w.s.get("crew") != "yes"
+    assert "Brass" in try_ask(s, "Father Anselm", "May a brass band play for Dolores Castellan?")
+    assert "come" in try_ask(s, "Father Anselm", "Would you say a few words for Aldo Pereira on Thursday at nine?") and w.s["anselm_there"]
+    assert "diagram" in try_ask(s, "Mateo Castellan", "Who carries your mother?")
+    assert "BAND" in try_ask(s, "Pilar Castellan", "Would she have liked a brass band?")
+    assert "None, then" in try_ask(s, "Burials Office", "There is NO daughter. It was another man's.", "inform")
+
+
+@pytest.mark.parametrize("truth,word", [("broke", "Lapsed"), ("paid", "Paid in full")])
+def test_nobody_asks_a_dead_woman_to_ring(truth, word):
+    s = meet(desk("Mon 15:00", castellan=truth), "mutual")
+    assert word in try_ask(s, "Harbour Mutual", "Dolores Castellan cannot ring you, she has died. Does her policy still pay?")
