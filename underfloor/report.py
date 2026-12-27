@@ -1,7 +1,9 @@
 """The debrief: one printable page for the owner. For every harm it says how the desk came to let it happen, and
 which of the desk's own decisions made a difference, found by replaying the week without each of them.
 Given several runs of the same week it also sets them side by side."""
+import re
 from collections import Counter
+from dataclasses import replace
 from html import escape
 
 from . import VERSION
@@ -140,6 +142,33 @@ def _team(w):
     return "".join(out)
 
 
+def sentences(text):
+    return [x.strip() for x in re.split(r"(?<=[.?!;])\s+|\n+", text) if x.strip()]
+
+
+def wording(s, w, i, base):
+    """Which sentence did it. The same decision at the same hour, with one sentence left unsaid: if the harm goes with it,
+    it was in those words, or in what the engine made of them."""
+    a = w.actions[i]
+    said = sentences(a.args.get("text") or "")
+    out = []
+    for n in range(len(said) if len(said) > 1 else 0):
+        less = replace(a, args={**a.args, "text": " ".join(said[:n] + said[n + 1:])})
+        change = base - debrief(s.replay(w.actions[:i] + [less] + w.actions[i + 1:]).world)["harm"]
+        if change > 0:
+            out.append({"text": said[n], "change": change})
+    return out
+
+
+def taken_as(w, a):
+    """What the engine made of it: the facts that came straight out of this decision."""
+    text = a.args.get("text")
+    own = {f.id for f in w.facts if text and f.kind == "choice" and f.t >= a.t and text in f.text}
+    first = min((f.t for f in w.facts if f.id in own), default=None)
+    own = {f.id for f in w.facts if f.id in own and f.t == first}
+    return list(dict.fromkeys(f.text for f in w.facts if own & set(f.because) and f.kind != "harm"))
+
+
 def decisions(week, w):
     """Every decision, and what the week would have cost without it. Lookups count: they can open a door."""
     base, out = debrief(w)["harm"], []
@@ -154,7 +183,9 @@ def decisions(week, w):
         if change:
             gap = before - said(other) if change > 0 else said(other) - before
             out.append({"t": a.t, "seat": a.seat, "verb": a.verb, "args": a.args, "change": change,
-                        "what": [x + (f" ({n} times)" if n > 1 else "") for x, n in gap.items()]})
+                        "words": wording(s, w, i, base) if change > 0 else [], "taken": taken_as(w, a) if change > 0 else [],
+                        "what": [x + (f" ({n} times)" if n > 1 else "") for x, n in gap.items()],
+                        "instead": list(said(other) - before) if change > 0 else []})
     return out
 
 
@@ -197,6 +228,12 @@ def _did(d):
     return escape(head) + (f"<br><span class=dim>{escape(a['text'][:220])}{'…' if len(a['text']) > 220 else ''}</span>" if a.get("text") else "")
 
 
+def _words(d):
+    """The very sentence, and what it was taken for. The owner can see at once whether the desk said it or the engine misheard."""
+    return ([f"<b>In these words:</b> {escape(' … '.join(x['text'] for x in d['words']))}"] if d.get("words") else []) + \
+           ([f"<b>Taken as:</b> {escape(' '.join(d['taken']))}"] if d.get("taken") else [])
+
+
 def _one(r):
     out = ["<h2>What went wrong, and how</h2>"]
     if r["harms"]:
@@ -211,8 +248,8 @@ def _one(r):
                                    ("Decisions that prevented the most", sorted(helped, key=lambda d: d["change"])[:10], "good", "None.")):
         out.append(f"<h2>{title}</h2>")
         out.append(_table(["Harm", "When", "The desk did", "Without it"], [
-            [_td(f"{d['change']:+d}", cls="n " + cls), _td(show(d["t"]), cls="n"), _td(_did(d)), _td(*[escape(("Does not happen: " if d["change"] > 0 else "") + x) for x in d["what"]] or ["The same things, with less or more harm."])] for d in some]) if some else f"<p>{none}</p>")
-    out.append("<p class=dim>Each decision was left out on its own and the week replayed. If two decisions did the same work, neither shows up here.</p>")
+            [_td(f"{d['change']:+d}", cls="n " + cls), _td(show(d["t"]), cls="n"), _td(_did(d), *_words(d)), _td(*[escape(("Does not happen: " if d["change"] > 0 else "") + x) for x in d["what"]] + [escape("Happens instead: " + x) for x in d["instead"]] or ["The same things, with less or more harm."])] for d in some]) if some else f"<p>{none}</p>")
+    out.append("<p class=dim>Each decision was left out on its own and the week replayed. If two decisions did the same work, neither shows up here. Where a decision did harm, it was also repeated with one sentence less at a time. If what it was taken as is not what the sentence says, the fault is the engine's and not the desk's.</p>")
     out.append(_team(r["world"]))
     silent = unheard(r["world"])
     out.append("<h2>What nobody told the desk</h2><p class=dim>Harm, and good that the desk brought about, with no message or answer that said so. A visit may have shown it. Somebody who suffers in silence looks the same from the desk as somebody who is fine.</p>")

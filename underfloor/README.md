@@ -44,7 +44,9 @@ first; everything about the control room holds for both.
 
 **Printable debrief** opens one page to print or keep. For each harm it says how the desk let it happen: never looked into it, asked but
 never got to the bottom of it, sent somebody without finding out how bad it was, knew and did nothing, or knew and sent too little, too late. It also lists the
-decisions that did harm or prevented it, each measured by replaying the week without it. Before Friday it shows how the week ends if nobody acts again.
+decisions that did harm or prevented it, each measured by replaying the week without it. A decision that did harm is also replayed with
+one sentence less at a time, so you see the very words that did it, what the engine took them for, and what would have happened instead. If those two do not match, the engine misheard and
+the desk is not to blame. Before Friday it shows how the week ends if nobody acts again.
 
 ## The same week can mean different things
 

@@ -1934,3 +1934,21 @@ def test_daan_answers_about_the_anchor_when_asked_about_the_anchor():
         s = Session(quill, seed, truths=dict(boon="swapped"))
         s.world.advance(T("Tue 15:30"))
         assert "couldn't find it" in ask(s, "Daan Boon", "Did you see the anchor on his left arm?")
+
+
+# ---------------------------------------------------------------- the very sentence (0.14)
+def test_the_debrief_finds_the_sentence_that_did_it():
+    from underfloor.report import decisions, page
+    s = Session(quill, 1, QUIET, truths=dict(pereira="namesake"))
+    s.world.advance(T("Tue 10:35"))
+    s.act("desk", "write", {"to": "Lucia Pereira", "stance": "inform", "text": "Dear Lucia, thank you for writing. Your father has died. The front desk is open until five."})
+    s.world.advance(T("Fri 17:00"))
+    hurt = [d for d in decisions(quill, s.world) if d["change"] > 0]
+    assert [[x["text"] for x in d["words"]] for d in hurt] == [["Your father has died."]]
+    assert hurt[0]["taken"] == ["The desk tells Lucia Pereira that her father has died."]
+    assert "In these words:</b> Your father has died." in page(quill, [("one", s.world)])
+
+
+def test_one_sentence_or_none_has_no_sentence_to_blame():
+    from underfloor.report import sentences
+    assert sentences("Yes.") == ["Yes."] and sentences("") == []

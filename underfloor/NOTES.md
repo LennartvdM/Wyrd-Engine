@@ -67,6 +67,11 @@ chain of special cases and worth copying. The state table of a week needs `budge
    For a desk that does nothing else, the best single evening saves 2.6 points on average (12 weeks) in the housing week and 4 in the funeral week (Nell, on Wednesday). No single evening makes any of 16 housing weeks worse.
    That sweep found an old fault: whoever kept Mr. Okafor warm on Thursday without having his radiator mended got an ambulance on Friday morning (5), and whoever let him collapse did not (4 and no more). Now it is a chest infection caught in time (2).
 
+12. **The very sentence.** New in 0.14, from playtest 22. A decision that did harm is replayed with each sentence left out (`report.wording`), and shown next to the facts that came out of it (`report.taken_as`).
+   On 0.13.0 this finds both faults of playtest 22 without anybody reading the transcript: "If that is your father, I'm sorry" taken as "tells her that her father has died", and a list of the week's funerals taken as "Bram will be at the garage on Friday".
+   On 0.14, over the 18 full blind runs we have kept, it names six decisions that did harm, none of them misheard. It cannot see the opposite fault, good words that did nothing: those are in "Questions and jobs that got nowhere", if they got a stock reply.
+   "Happens instead" is there because a decision can look bad for what it pushed aside: offering Teun a bed on Monday changes who is reached first, and either Tomasz Wilk or Dagmar Holt is hurt.
+
 ## Playtests
 **1, a fresh agent, seed 5, desk only, about 80 actions.** Found every situation. Harm 2, and both points were the engine's mistake:
 a warning about the electric fire was read as a complaint about noise. Also found: people and records not noticing repairs, Halima
