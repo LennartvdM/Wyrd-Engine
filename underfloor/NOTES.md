@@ -39,6 +39,11 @@ Also: "THIS FIRST" in a job puts it on top of Teun's list; a telephone number re
 The other six points were the agent's own, three of them FlowDesk, thrown away as spam.
 Lesson: somebody who refuses help needs a condition under which they accept it, and has to say what it is. Otherwise a kind player and a careless one get the same answer.
 
+## What a call was about (0.18.1)
+The owner's report says per harm how it came to that. Until now every call to anybody connected with a matter counted, whatever it was about. So the FlowDesk disaster read "Asked, and never got to the bottom of it. In touch 9 times", for a player who had thrown the pitch away unread: the nine calls were to the director and to Pauline, about other things.
+A call now counts when its words touch the matter (`report.about_it`), or when that person has nothing else to do with. What is left over is said: "Spoke to Henrietta Blom (4), never about this." On the cold night everybody has their own verdict (`EACH`): a heater for Pauline is not help for Mei-Lin. A broken promise is called that.
+**What it had hidden.** Over the saved blind games "knew and sent help, but too late" fell from 34 to 12 harms. Mei-Lin lies cold in ten different housing games, and in nine of them nobody had contacted her about it at all. She sleeps by day, works at night and does not write. The report had filed eight of those under "sent help". Strong players forget whoever does not complain, every time, and the owner could not see it.
+
 ## Three questions in one letter (0.17.2, 0.17.3)
 Counted over all 2207 calls and letters in the saved runs: 125 questions got no answer although the person knew something about it, nearly all in the housing week. About half of those answers would have made sense. The rest would have been nonsense, because the same word was about something else, or because it was no longer so.
 So people now add one thing at most, to a sentence that is a question, if it helps to see what is going on (`INSIGHT`, plus `ALSO` for small matters people kept asking about) and is still true (`still_so`). In the saved runs that is about 30 answers. Whatever else they knew and did not say is listed in the owner's report as "talked past", so that the desk is not blamed for it.

@@ -252,7 +252,7 @@ class World:
         self.trust = {p: 3 for p in week.PEOPLE}
         self.known = {p for p, v in week.PEOPLE.items() if v.get("listed", True)}
         self.learned, self.harms, self.promises, self.cases, self.spent = {}, [], [], [], []
-        self.contacts = []                           # (t, verb, person or place, stance)
+        self.contacts = []                           # (t, verb, person or place, stance, what was said)
         self.busy = {}
         self.acting = None                         # the seat whose action is having its effect right now
         self.knows = {x: {} for x in self.seats}   # clue -> when, per seat: everybody reads the letters, nobody hears the other's calls
@@ -498,7 +498,7 @@ class World:
 
     def _tell(self, pid, run, how):
         c = self.fact("desk", f"The desk {how} {self._name(pid)} ({run['stance']}): \"{run['text']}\"", kind="choice")
-        self.contacts.append((self.now, how, pid, run["stance"]))
+        self.contacts.append((self.now, how, pid, run["stance"], run["text"]))
         if run["stance"] == "promise":
             p = Promise(pid, run["what"], run["by"], self.now, [c], word=run["what"] == "answer" and bool(PLEDGE.search(run["text"])) and not OWED.search(run["text"]))
             self.promises.append(p)
@@ -621,7 +621,7 @@ class World:
 
     def _do_send(self, run):
         c = self.fact("desk", f"The desk sends {self._name(run['to'])} to {run['where']}: \"{run['text']}\"", kind="choice")
-        self.contacts.append((self.now, "sent", run["where"], run["to"]))
+        self.contacts.append((self.now, "sent", run["where"], run["to"], run["text"]))
         return self.week.WORKERS[run["to"]](self, run["where"], run["text"], c) or "Arranged."
 
     # -- after closing ----------------------------------------------------------------
@@ -638,7 +638,7 @@ class World:
         where, plan = self.evenings[self.now // DAY, seat]
         c = self.fact("desk", f"The desk spends the evening at {where}.", plan)
         self.nights.append(c)
-        self.contacts.append((self.now, "visited", where, ""))
+        self.contacts.append((self.now, "visited", where, "", ""))
         self.touched.append((self.now, seat, "evening", where, ""))
         self.acting = seat
         first, stays = getattr(self.week, "evening", lambda *x: (None, True))(self, where, c)
@@ -656,7 +656,7 @@ class World:
 
     def _do_visit(self, run):
         c = self.fact("desk", f"The desk goes to look at {run['where']}.", kind="choice")
-        self.contacts.append((self.now, "visited", run["where"], ""))
+        self.contacts.append((self.now, "visited", run["where"], "", ""))
         return self._look(run["where"], c)
 
     def _look(self, where, c):

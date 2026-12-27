@@ -7,7 +7,7 @@ from dataclasses import replace
 from html import escape
 
 from . import VERSION
-from .engine import DAY, END, MINUTES, Action, Session, debrief, show, truths_of
+from .engine import DAY, END, MINUTES, Action, Session, debrief, has, show, truths_of
 from .players import play
 
 DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri")
@@ -20,6 +20,7 @@ VERDICTS = {
     "let go": "Asked, and never got to the bottom of it",
     "late": "Knew and sent help, but too late, too little or the wrong kind",
     "knew": "Knew and talked about it, but sent nobody",
+    "promised": "Promised it, and did not do it",
     "idle": "Had been told enough to know, and did nothing",
 }
 
@@ -29,9 +30,10 @@ def load(week, saved):
     return s.replay([Action(**a) for a in saved["actions"]])
 
 
-def understood(w, sid):
-    """When the desk had been told enough to understand this, or None."""
-    done = [max(w.learned[c] for c in s) for s in w.week.INSIGHT.get(sid, ()) if all(c in w.learned for c in s)]
+def understood(w, sid, only=None):
+    """When the desk had been told enough to understand this, or None. `only`: from these people and places."""
+    source = {k.id: k.source.partition(":")[2].lower() for k in w.week.CLUES}
+    done = [max(w.learned[c] for c in s) for s in w.week.INSIGHT.get(sid, ()) if all(c in w.learned and (only is None or source.get(c) in only) for c in s)]
     return min(done) if done else None
 
 
@@ -44,16 +46,38 @@ def _touches(w, sid):
     return out
 
 
+def _place(w, pid):
+    return w.week.PEOPLE.get(pid, {}).get("flat")
+
+
+def about_it(w, sid, c):
+    """Was this call or letter about it? The director has a hand in everything, and a call about the paint is not a call about the van."""
+    if c[1] in ("sent", "visited"):
+        return True
+    others = {m.situation for m in w.messages if m.sender == c[2]} | {k.situation for k in w.week.CLUES if k.source == "person:" + c[2]}
+    if not others - {sid, "reply", "promises", "ordinary", ""}:
+        return True
+    words = {x for k in w.week.CLUES if k.situation == sid for x in k.words}
+    for pid in _touches(w, sid) - {c[2]}:
+        words |= {x.lower() for x in w.week.PEOPLE.get(pid, {}).get("name", "").split() if len(x) > 3}
+    return has(c[4], *words) if words else True
+
+
 def verdict(w, h):
     """How it came to this: (key of VERDICTS, the details in a sentence)."""
     own = getattr(w.week, "verdict", lambda *a: None)(w, h)
     if own:
         return own
     sid, t = h["situation"], h["t"]
+    if sid == "promises":
+        p = max((p for p in w.promises if p.to == h["who"] and p.by <= t), key=lambda p: p.by, default=None)
+        return "promised", f"Promised {show(p.made)}, for {show(p.by)}." if p else ""
     heard = min((m.t for m in w.messages if m.situation == sid and m.t < t), default=None)
-    knew = understood(w, sid)
-    about = _touches(w, sid)
-    mine = [c for c in w.contacts if c[0] < t and c[2] in about and (heard is None or c[0] >= heard)]
+    own = sid in getattr(w.week, "EACH", ())         # one cold night, but everybody has their own
+    about = {h["who"], _place(w, h["who"])} if own else _touches(w, sid)
+    knew = understood(w, sid, {str(x).lower() for x in about} if own else None)
+    talked = [c for c in w.contacts if c[0] < t and c[2] in about and (heard is None or c[0] >= heard)]
+    mine = [c for c in talked if about_it(w, sid, c)]
     sent = [c for c in mine if c[1] == "sent"]
     asked = [c for c in mine if c[1] != "sent"]
     when = f"First heard {show(heard)}. " if heard is not None else ""
@@ -66,7 +90,9 @@ def verdict(w, h):
         return "blind", when + f"Sent somebody {show(sent[0][0])}. " + touch
     if asked:
         return "let go", when + touch
-    return ("ignored" if heard is not None else "unheard"), when
+    names = Counter(w._name(c[2]) for c in talked if c[2] in w.week.PEOPLE).most_common(2)
+    besides = f"Spoke to {' and '.join(f'{n} ({k})' for n, k in names)}, never about this." if names and heard is not None else ""
+    return ("ignored" if heard is not None else "unheard"), when + besides
 
 
 def unheard(w):
