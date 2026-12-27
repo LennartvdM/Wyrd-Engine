@@ -87,6 +87,8 @@ def _knock(w, pid, c):
     if w.s.get("away:" + pid) or pid == w.s.get("hospital") or st == "late":
         return f"We've knocked at {flat}. Nobody opens. Ring the hospital, that's where I'd start."
     w.fact("ordinary", f"Two officers knock at {flat}. {name} opens.", c)
+    if pid == "dennis" and st == "bad":
+        return "We've knocked at Quay Row 4. He's in. He made us coffee and laid a cup for somebody who isn't there. He isn't ill. He needs somebody who comes back, and that isn't us."
     if pid == "okafor":
         if w.s["heat"] == "cold" and w.s.get("heater_at") != "3B" or w.s.get("boiler") == "dead" and w.s.get("heater_at") != "3B":
             return "We've knocked at 3B. He's in. He's not lost and he's not confused, he's COLD. He has his coat on indoors. That's not for us, that's for whoever does your heating."
@@ -101,7 +103,7 @@ def tallow(w, stance, text, c):
     if has(text, *GAS):
         return _measured(w, text, c)
     st = lambda k: small.state(w, k) if w.s.get("small.sent." + k) else None
-    if has(text, "1b", "holt", "dagmar", "fuse box") and has(text, "smoke", "fire", "burn", "burning", "hot", "ticking", "sparks", "smell"):
+    if has(text, "1b", "holt", "dagmar", "fuse box") and has(text, "smoke", "fire", "burn", "burning", "hot", "warm", "tick", "sparks", "smell", "brown", "scorch"):
         if st("1b") == "bad":
             f = w.fact("small.1b", "The fire brigade throws the main switch in 1B. The box is brown inside.", [c, w.why["small.sent.1b"]], "relief")
             w.set("small.1b", "held", f)
@@ -142,15 +144,25 @@ def tallow(w, stance, text, c):
             return line("We have his name, from last night. She was very clear.")
         w.set("police_note", True, w.fact("courier", "The police put an address in Tallow Court on their screen.", c, "relief"))
         return line("Asking a question isn't a crime, so nobody is going to pick him up for it. But the address is on the screen now. If anybody rings from there we come first and ask afterwards. Tell her that, and tell her not to open.")
-    if has(text, "shock", "electric", "live") and has(text, "shower", "tap", "water", "2b"):
+    if has(text, "shock", "electric", "electrocut", "live") and has(text, "shower", "tap", "water", "2b"):
         return line("Has anybody been hurt? No? Then nobody touches the water, and you switch off the main for that flat. After that it's an electrician you need, today, and not us.")
     if w.s.get("boiler") == "dead" and has(text, "okafor", "3b", "samira", "1c", "baby", "pauline", "3a", "oxygen", "machine", "zhou", "4c", "cold", "freezing", "heating"):
         if has(text, "pauline", "dreesen", "3a", "oxygen", "machine"):
             return line("In hospital, since last night. Ask for ward 4." if w.s.get("hospital") == "pauline" else "Is she short of breath now? Not yet. Then it isn't an ambulance she needs, it's a warm room with a socket. When she's cross she's all right. When she stops being cross, ring.")
         return line("Are they shivering? Good. It's when they stop that you ring us, or when they stop making sense. Until then it's a warm room they need, tonight, and we haven't got one either.")
+    if has(text, "a van", "the van", "old van", "bay 14", "car park") and has(text, "fire", "fires", "burn", "lighter", "matches", "boys", "kids", "children", "youths"):
+        return line("Boys with matches in a van that isn't anybody's? We can put it out. We can't take it away, that's the owner or a tow truck. I'd have it gone before the weekend." if w.s["van"] == "abandoned" else SHED)
+    if has(text, "3b", "okafor") and w.s["heat"] == "cold" and has(text, "electric fire", "old fire", "burned", "burnt", "scorch", "carpet", "fire"):
+        return line("An electric fire older than you are, on a carpet? Then it goes off, tonight, and somebody mends the radiator, or he'll put it on again. He's cold. That's the bit you can do something about.")
+    if has(text, "ceiling", "light fitting", "plaster"):
+        return line("Is anybody under it? No? Then shut that door and nobody goes in, and switch off the lamp at the fuse box. We come for people, not for plaster. Get a plumber.")
+    if has(text, "4a", "stair", "lindgren") and has(text, "light", "dark", "lamp"):
+        return line("Has somebody fallen? No? Then hang a lamp there, today, before somebody does. That's all we'd do, and we'd need an hour to get there.")
+    if has(text, "teun", "akkerman") and has(text, "hands", "feel", "frostbite", "frozen", "numb", "van"):
+        return line("Lukewarm water, not hot, and no rubbing. If they stay white he goes to the hospital, and somebody drives him. And he doesn't sleep in there again.")
     if has(text, "van", "bay 14", "car") and has(text, "sleeping", "living", "somebody in it", "someone in it"):
         return line("Somebody asleep in a van is not an emergency. It freezes at night this week, though. Has anybody knocked and asked?")
-    if has(text, "rats", "parking", "noise", "cat", "bins", "hedge"):
+    if has(text, "rats", "parking", "noise", "cat", "bins", "hedge") or _named(w, text):       # they have the address, and have heard it
         return line(SHED)
     return line("Which address, who is it about, and what is happening there at this moment?")
 
@@ -165,7 +177,9 @@ def quill(w, stance, text, c):
         w.set("welfare", True, f)
         w.at(w.now + 60, lambda: w.say("emergency.kieran", "emergency", "text", [P("what", "Harbour, Mr. Dunne: found him on a bollard with some papers. Says he is trying to write something and can't do it indoors. Not in danger that we could see. He asked who had sent us. Somebody he knows should go and sit with him.", vital=True)], f, "dunne"))
         return line("What did he say, in his own words? ...And where is he now? We'll send two people along the harbour, on foot, and no siren.")
-    if has(text, "margriet", "adler") and has(text, "get up", "kitchen", "hurt", "fell", "fallen", "ambulance", "floor", "answer"):
+    if has(text, "margriet", "adler") and has(text, "get up", "kitchen", "hurt", "fell", "fallen", "ambulance", "floor", "answer", "reach her", "come to the door", *WELFARE):
+        if (w.now < T("Wed 09:30") or w.now > T("Wed 13:00")) and has(text, *WELFARE, "fell", "fallen", "floor", "hurt", "does not answer", "answer", "reach her", "come to the door"):
+            return line("We've had somebody look in. She's at the kitchen table, with her coat over the chair. Nothing broken, nothing fallen. She'd laid two cups. It isn't us she needs.")
         if w.now < T("Wed 09:30") or w.now > T("Wed 13:00"):
             return line("Is she on the floor, or is she sad? ...Then she needs somebody to sit with her, and that isn't us.")
         if not w.s.get("ambulance"):

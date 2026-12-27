@@ -319,6 +319,24 @@ def look(w, k):
             "held": f"{name} is doing exactly as you said. The thing itself is still broken."}.get(st, "You ring. Nobody comes to the door.")
 
 
+# ordinary ways to say the same thing
+for _k, _more in {
+    "1b": ("cut the electric", "cut the power", "cut off", "electricity off", "kill the power", "big switch", "trip the"),
+    "4d": ("kill the power", "cut the power", "power off", "electricity off", "keep away from the sink", "don't touch", "do not touch", "close the valve", "at the valve"),
+    "2d": ("fire service", "firemen", "firefighters", "shoulder", "someone outside", "somebody outside", "outside push"),
+    "4b": ("don't leave", "do not leave", "never leave", "watch them", "keep an eye", "away from that window", "away from the window"),
+    "4a": ("fetch them", "with a light", "call them off", "call off", "somewhere else", "elsewhere", "hold the lesson", "no lessons"),
+    "3d": ("not cook", "not heat", "air the flat", "air it", "air the", "get out", "out of the flat", "go out", "leave the flat", "on the landing", "close the gas"),
+    "2b": ("no showers", "keep out", "stay away", "stay out", "flick the", "not shower", "not use"),
+    "5q": ("sleep somewhere", "go somewhere", "another address", "different place", "he doesn't know", "spend the night"),
+}.items():
+    SMALL[_k]["stop"] = SMALL[_k]["stop"] + _more
+
+# Warned about the thing, but not told what to do: they do not say "Okay", they say this. The same whether it is serious or not.
+WHAT_THEN = {"holt": "With the box, dear? What is it you want me to do with it?", "bos": "And WHAT exactly do you want ME to do about it?", "rooij": "Cor would like to know whether we are supposed to do something.",
+             "menon": "Sorry, what do you want us to do? Now, I mean?", "lindgren": "Of course, of course. And what would you like me to do?", "wilk": "Okay. And I do what?", "femi": "Wait, so what are we supposed to DO?", "lotte": "Okay. But what should I do?"}
+
+
 def talk(w, pid, stance, text, c):
     k = BY_PID.get(pid)
     if not k or not w.s.get("small.sent." + k):
@@ -358,6 +376,8 @@ def talk(w, pid, stance, text, c):
         f = w.fact("small." + k, f"{w.week.PEOPLE[pid]['name']} takes the desk's advice, for now: \"{e['stop_says']}\"", [c, w.why["small.sent." + k]], "relief")
         w.set("small." + k, "held", f)
         return line(e["stop_says"])
+    if stance == "warn" and "?" not in text and st in ("bad", "fine") and pid in WHAT_THEN and has(text, *(x for x in ABOUT[k] if x != "ex")) and not (st == "fine" and has(text, *e["stop"])):
+        return line(WHAT_THEN[pid])
     if stance == "ask" or "?" in text:
         plain = not e["vague"] or has(text, *POINTED.get(k, ()))
         vague = NOT_THAT[k][1] if k in NOT_THAT and has(text, *NOT_THAT[k][0]) else e["vague"]

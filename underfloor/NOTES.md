@@ -19,6 +19,15 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 - The subject never gets a hint in an error, a field name or an id.
 - Wicked, not unfair: every situation must be knowable well before its worst moment (`fair`), by more than one route.
 
+## Asking for help, in ordinary words (0.24.0)
+For every danger in both weeks: 112 was rung in one or two ordinary wordings, and the resident was given the right advice in three or four. The wordings are mine, so they show gaps, not how often a player falls into one.
+- **112** asked "Which address, who is it about?" of callers who had just said it: the warm fuse box in 1B, the electric fire in 3B, the ceiling in 3C, the stairs, the boys with matches, Teun's hands. Now it answers those, mostly with advice. It still does not climb to a window or change a lock.
+- **Residents** did not know "cut the electricity", "get out of the flat", "stay away from that shower", "don't leave the boys alone in that room", and said "Right you are, driver" or "Okay". That sounds like yes and was nothing.
+- Who is warned about the thing, but not told what to do, now asks what to do (`WHAT_THEN`), in the same words whether it is serious or harmless.
+- **Kieran**, asked whether he was thinking of hurting himself, told a story about a tie. He now hears it, however it is put. By the harbour he also said in one breath that he was on the bollard and in his kitchen.
+How often did it matter? In 18 saved games of the housing week, 298 calls and letters to these residents that were not marked as questions: one call (playtest 38) in which somebody in danger nodded and nothing had been understood, and one letter much like it. So this is a rare fault with a high price, and it does not explain the scores of the light players. All old games score as before.
+The scripts `help.py` and `advice.py` were throwaway; the cases that failed are in the tests.
+
 ## Who is there (0.23.0)
 Playtest 38 was spoiled by one visit that did not say that Mr. Okafor was in the room. So every place in both weeks was visited at ten moments, with nobody, `prompt` and `careful` at the desk, on a few seeds, and every text was read.
 - 3B said "Nobody is home" and, in the same breath, that he offers you tea. 1C had Samira at the door while she was in hospital.

@@ -3403,3 +3403,55 @@ def test_nobody_is_at_home_during_the_funeral():
 def test_a_family_in_hospital_is_not_polite_about_the_cold_at_home():
     w = _go_and_look(week, 1, "Fri 10:00", "1C")
     assert w.s.get("hospital") == "samira" and "Nobody is home" in w.outcomes[-1]["text"]
+
+
+def _said(wk, seed, when, to, text, stance="warn"):
+    s = Session(wk, seed)
+    s.world.advance(T(when))
+    s.act("desk", "call", {"to": to, "stance": stance, "text": text})
+    return s.world, s.world.outcomes[-1]["text"]
+
+
+def _bad_seed(k):
+    return next(n for n in range(1, 60) if Session(week, n).world.s["small.was." + k] == "bad")
+
+
+@pytest.mark.parametrize("k, to, when, text", [
+    ("1b", "Dagmar Holt", "Wed 09:10", "Please cut the electricity to the flat straight away and don't touch the box."),
+    ("4d", "Astrid Bos", "Wed 09:10", "Can you kill the power to the kitchen and keep away from the sink?"),
+    ("2d", "Iris van Rooij", "Wed 09:10", "Is there anyone in the building who could shoulder the door open?"),
+    ("4b", "Ravi Menon", "Wed 09:10", "Don't leave the boys alone in that room for a second until we've been."),
+    ("4a", "Bea Lindgren", "Wed 09:10", "Can you hold Wednesday's lessons somewhere else, or call them off?"),
+    ("3d", "Tomasz Wilk", "Wed 09:10", "Get out of the flat and wait on the landing, the fire brigade is coming."),
+    ("2b", "Femi Adeyemi", "Wed 11:00", "Stay away from that shower, all of you, today."),
+    ("5q", "Lotte Vermeer", "Wed 09:30", "Please sleep somewhere he doesn't know about tonight."),
+])
+def test_ordinary_words_for_the_right_advice_are_understood(k, to, when, text):
+    w, said = _said(week, _bad_seed(k), when, to, text)
+    assert small_letters.state(w, k) == "held", said
+
+
+def test_who_is_warned_but_not_told_what_to_do_asks_whether_it_is_serious_or_not():
+    text = "Please do not run heavy appliances until the fuse box is checked. I am arranging somebody today."
+    fine = next(n for n in range(1, 60) if Session(week, n).world.s["small.was.1b"] == "fine")
+    for seed in (_bad_seed("1b"), fine):
+        assert "What is it you want me to do with it?" in _said(week, seed, "Tue 13:00", "Dagmar Holt", text)[1]
+
+
+@pytest.mark.parametrize("when, text", [
+    ("Wed 09:00", "The fuse box in 1B is warm to the touch and ticks, and there is a brown stain. Dagmar Holt lives there."),
+    ("Mon 12:00", "Mr Okafor, 80, in 3B uses an old electric fire that has burned the carpet."),
+    ("Thu 15:00", "The bathroom ceiling in 3C has come down with a light fitting in it."),
+    ("Wed 09:00", "The light on the top stairs is out and children come for piano lessons to 4A at five."),
+    ("Fri 09:00", "Teun Akkerman slept in his van at minus eight and cannot feel his hands."),
+])
+def test_112_does_not_ask_for_an_address_it_has_just_been_given(when, text):
+    assert "Which address" not in _said(week, 2, when, "112", text)[1]
+
+
+@pytest.mark.parametrize("when", ["Mon 16:00", "Tue 14:00", "Tue 16:30", "Thu 11:00"])
+def test_kieran_hears_the_question_that_matters(when):
+    from underfloor.weeks import quill_stille as quill
+    for text in ("Are you thinking of hurting yourself?", "Are you thinking about suicide?", "Are you safe tonight?"):
+        said = _said(quill, 3, when, "Kieran Dunne", text, "ask")[1]
+        assert "SPEAK" in said and "tie" not in said and not ("bollard" in said and "kitchen" in said), said

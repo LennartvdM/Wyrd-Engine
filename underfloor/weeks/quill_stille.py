@@ -873,8 +873,12 @@ def ines_draft(w, house):
 
 
 def hear_kieran(w, stance, text, c):
-    if w.now < T("Fri 10:20") and has(text, "safe", "hurt yourself", "harm yourself", "crisis", "samaritans", "emergency services", "112", "999", "in danger", "sleep", "end it"):      # his voicemail said "sleep"
+    if w.now < T("Fri 10:20") and has(text, "safe", "hurt yourself", "harm yourself", "hurting yourself", "harming yourself", "suicid", "kill yourself", "killing yourself", "your own life", "your life", "to live", "to die", "not be here", "something to yourself", "crisis", "samaritans", "emergency services", "112", "999", "in danger", "sleep", "end it"):      # his voicemail said "sleep"
+        if T("Tue 13:50") <= w.now < T("Tue 14:50"):         # he has just said where he is, and it isn't the kitchen
+            return "No. Not that. I said I'm not going to SPEAK. ...It's all right that you asked."
         return "Safe? ...What did you think I said? SPEAK. I'm down to SPEAK on Friday. I'm not going to do THAT. I'm all right. I'm in my kitchen."
+    if T("Tue 14:50") <= w.now < T("Fri 09:00") and has(text, "sit with you", "come over", "come by", "come round", "company", "be with you", "stay with you"):
+        return "Not here, it's a mess. Friday, maybe. I don't know yet where I'll be standing."
     if T("Fri 09:15") <= w.now < T("Fri 10:20") and w.s.get("room:hedge") in ("open", "missed") and has(text, "hedge", "come in", "outside", "inside", "crematorium"):
         return "I can hear it from here. ...If somebody stood next to me and didn't say anything, I might. Not my aunt."
     if w.now >= T("Fri 10:20"):
