@@ -136,6 +136,7 @@ AGAIN = {
 
 # What somebody does or agrees to can come up twice. The second time it is said differently, and means the same.
 TWICE = {
+    "I am at the other end of a telephone, where I do the least harm. Tell me in one sentence what you want me to say yes to, and I shall very likely say it.": "I have my coat on. I have had it on since your last message. You decide it, whatever it is. I would only stand there with my hat.",
     "I can wait. I should only like it not to be too long.": "I am still here. I have put my coat out for it, whenever it is.",
     "Left drawer, BOON, anchor on his arm. Right drawer, DE BOOM, none.": "Left, BOON. Right, DE BOOM. Come down and look, if you like. It's quiet here.",
     "It was the other way round from Saturday till I looked.": "I've had thirty-one years and one Saturday. I know which one I'll remember.",

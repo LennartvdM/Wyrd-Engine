@@ -591,6 +591,8 @@ def hear_clara(w, stance, text, c):
     if w.now >= T("Wed 11:20"):
         bad = [h for h in w.harms if h["who"] == "margriet"]
         return "Ask me next week. Mum isn't talking, and I have forty-one coats to give back." if bad else "Forty-one came. I counted. Mum still has her coat on. She says she's not cold."
+    if T("Wed 09:40") <= w.now < T("Wed 11:00") and w.s.get("room:coat") not in ("missed", None) and has(text, "your mother", "your mum", "margriet") and has(text, "get up", "getting up", "kitchen", "go back", "coat", "112", "alone", "fetch"):
+        return "She's WHERE? I'm in the first car, I have forty-one people behind me and they are all looking at my hat. I can't turn round. Send somebody. Somebody who doesn't talk."
     if w.s.get("clara_knows") and has(text, "mother", "safe", "inside", "cousins", "gate", "help", "police", "tonight"):
         return "Mum's upstairs. The cousins are doing shifts. They're enjoying it, that's the awful part."
     if has(text, "a woman", "somebody asked", "someone asked", "not on the list") and not has(text, "ruth", "cole") and stance != "ask" and w.now < T("Wed 11:00") and not w.s.get("clara_knows"):
@@ -756,6 +758,8 @@ def hear_quill(w, stance, text, c):
         return "Nell? I've known her since she was nine, and I have never once known how to ask."
     if has(text, "swapped", "mixed", "wrong drawer") and has(text, "boon", "boom"):
         return "We must tell the family. Must we tell the family? ...We must tell the family."
+    if stance != "ask" and has(text, "ring me", "call me", "ring the desk", "come down", "come to the", "come with me", "come in", "need you in", "go down", "sit with"):
+        return "I am at the other end of a telephone, where I do the least harm. Tell me in one sentence what you want me to say yes to, and I shall very likely say it."
 
 
 def hear_bram(w, stance, text, c):

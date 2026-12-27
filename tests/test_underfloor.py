@@ -2137,3 +2137,20 @@ def test_how_well_strangers_are_understood():
 
 
 FLOOR = (25, 17)
+
+
+def test_the_owner_sees_which_requests_met_silence():
+    s = desk("Mon 14:00")
+    ask(s, "Tobias Quill", "Please sign the spend form for the coach when you are next in.", "inform")
+    ask(s, "Tobias Quill", "The coach is booked. Have a good evening.", "inform")
+    assert [(u["why"], u["who"]) for u in s.world.unanswered] == [("no reaction", "quill")]
+    assert "nothing happened" in report.page(quill, [("desk", s.world)])
+
+
+def test_urgent_words_get_an_answer_too():
+    w, _, said = told(quill, "Wed 10:20", "clara", "Your mother is in the kitchen and does not seem to be getting up. Please go back to her now.", "warn")
+    assert "Send somebody" in said
+    s = Session(week, 21)
+    s.world.advance(T("Fri 10:10"))
+    said = week.hear(s.world, "femi", "warn", "Numb toes after hours at minus eight can be frostbite. Please see a doctor now.", s.world.fact("desk", "x", kind="choice"))
+    assert "walk-in" in said[0].true

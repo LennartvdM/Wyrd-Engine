@@ -56,7 +56,7 @@ def _dennis(w, text, c):
 def talk(w, pid, stance, text, c, frozen):
     """An ordinary answer to an ordinary question, or None if this person has something better to say."""
     line = lambda x: [P("answer", x, vital=True)]
-    if stance in ("refuse", "warn") or w.s.get(f"away:{pid}"):
+    if stance == "refuse" or w.s.get(f"away:{pid}"):
         return None
     k = small.BY_PID.get(pid)
     st = small.state(w, k) if k and w.s.get("small.sent." + k) else None

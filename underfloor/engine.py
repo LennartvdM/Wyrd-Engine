@@ -97,6 +97,9 @@ def without(text, leave):
 REQUEST = re.compile(r"(?i)\b(could|can|would|will) (you|we)\b(?! (please )?(like|want|prefer|know|have|see|tell|say to|let me|give me|remind|explain|confirm|describe|read))|\bwould you mind\b|\bwould\b[^.?!]*\b(be (all right|alright|ok|okay|possible)|suit)\b")
 
 
+WISH = re.compile(r"(?i)\b(please|I('d| would) like you to|I need you|you must|don't|do not)\b")
+
+
 def acted_on(week, w, pid, stance, text, hear):
     """Lets somebody act on what is settled only, and answer to everything. For some, hearing a name is enough (HEARS).
     Who hears an order together with a sign of the opposite, asks once which of the two it is (UNSURE: what it is about in w.s, the signs, the question, and the short answer that means "do it"), and goes by the next message."""
@@ -492,7 +495,9 @@ class World:
             p = Promise(pid, run["what"], run["by"], self.now, [c], word=run["what"] == "answer" and bool(PLEDGE.search(run["text"])) and not OWED.search(run["text"]))
             self.promises.append(p)
             self.at(run["by"] + 1, self._due, p)             # doing it on the stroke of the hour is in time
-        reply = self.week.hear(self, pid, run["stance"], run["text"], c)
+        reply, wished = self.week.hear(self, pid, run["stance"], run["text"], c), settled(run["text"])
+        if reply is None and self.facts[-1].id == c and run["stance"] not in ("ask", "reassure", "apologise") and "?" not in run["text"] and (WISH.search(wished) or REQUEST.search(wished)):
+            self.missed("no reaction", pid, run["text"], "nothing: no answer, and nothing changed")
         if reply is None and "?" in run["text"] and run["stance"] != "ask":       # a question is a question, in whatever spirit
             reply = self.answer(pid, run["text"], only_hits=True)
         stock = self._deflect(pid)
