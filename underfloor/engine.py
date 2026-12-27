@@ -798,18 +798,24 @@ class Session:
         if not live:
             self.settle()
 
-    def replay(self, actions, until=END):
+    def replay(self, actions, until=END, each=None):
+        """The same week again. each(world) is called every quarter of an hour, to look and not to touch."""
+        def advance(w, t):
+            while each and w.now < min(t, END):
+                w.advance(min(t, (w.now // 15 + 1) * 15))
+                each(w)
+            w.advance(t)
         s = Session(self.week, self.seed, self.dials, self.seats, self.world.truths)
         w = s.world
         for a in actions:
             if a.t > until:
                 break
-            w.advance(next_open(max(a.t, w.busy.get(a.seat, 0), w.now)))
+            advance(w, next_open(max(a.t, w.busy.get(a.seat, 0), w.now)))
             try:
                 w.act(a.seat, a.verb, a.args)
             except Refused:
                 pass            # in this version of the week it was no longer possible
-        w.advance(until)
+        advance(w, until)
         return s
 
 

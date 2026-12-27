@@ -16,6 +16,10 @@ BRIEF = ("You are the front desk of Quill & Stille, funeral directors, a small f
          "Johan Adler, Wed 11:00, cemetery. Willem Boon, Wed 15:00, crematorium. Aldo Pereira, Thu 09:00, cemetery, for the council. Dolores Castellan, Thu 14:00, St. Anne's. "
          "Patrick Dunne, Fri 10:00, crematorium. Wouter de Boom, Fri 11:00, cemetery. "
          "The previous desk officer has left and there was no handover. The office is open 08:30-17:00, Monday to Friday. Deal with whatever comes in.")
+# where the owner sees each of them, when the front wall is off
+WHERE = {"ruth": "Adler house", "boon": "Boon house", "pereira": "Harbour Hotel", "castellan": "Castellan house", "ribbon": "flower room", "dunne": "Dunne house", "nell": "cold room", "hearse": "garage", "rooms": "front door", "promises": "front door"}
+HOME = {"margriet": "Adler house", "clara": "Adler house", "daan": "Boon house", "geertje": "De Boom house", "pilar": "Castellan house", "mateo": "Castellan house", "moira": "Dunne house", "kieran": "harbour", "quill": "front door",
+        "nell": "cold room", "bram": "garage", "hollis": "flower room", "sjors": "harbour", "anselm": "St. Anne's", "cemetery": "cemetery", "crem": "crematorium", "cafe": "Café Mondriaan"}
 PLACES = ["front door", "Adler house", "Boon house", "De Boom house", "Castellan house", "Dunne house", "cold room", "chapel", "flower room", "garage", "harbour", "Harbour Hotel", "Café Mondriaan", "cemetery", "crematorium", "St. Anne's", "station"]
 
 # The first letters are the same. What the dead man wanted, or did, is not.

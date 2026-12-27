@@ -132,6 +132,16 @@ SITUATIONS = {
 }
 
 
+# where the owner sees each of them, when the front wall is off
+WHERE = {"heat": "3B", "noise": "3A", "van": "car park", "mailbox": "office systems", "leak": "3C", "rent": "2A", "cat": "1A", "courier": "3C", "frost": "boiler room", "visit": "lobby",
+         "stray.seller": "the office", "stray.it": "office systems", "stray.umbrella": "the office", **{"small." + k: e["flat"] for k, e in small.SMALL.items()}}
+HOME = {"director": "the office", "it": "office systems", "accounts": "accounts", "joris": "lobby"}
+
+
+def COLD(w):
+    return w.s["boiler"] == "dead"
+
+
 def cold(w):
     return w.s["heat"] == "cold" and w.s.get("heater_at") != "3B"
 

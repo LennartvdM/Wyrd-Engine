@@ -14,6 +14,7 @@ from . import VERSION
 from .engine import (DISTORTIONS, END, MINUTES, PROMISES, STANCES, Action, Refused, Session, debrief, fact_dict,
                      message_dict, next_open, show, T)
 from .fairness import check
+from .film import film, heading
 from .players import play
 from .report import page, team
 
@@ -62,6 +63,7 @@ class Game:
         self.last = {s: time.monotonic() for s in self.seats}
         self.origin = (time.monotonic(), self.session.world.now)
         self.fair = self.others = None
+        self.turns = []
 
     def tick(self):
         if self.live:
@@ -169,6 +171,21 @@ class Game:
             out[sid] = show(min(done)) if done else None
         return out
 
+    def film(self):
+        return film(self.session)
+
+    def headings(self, seconds=1.0):
+        """After every decision: where the week was going. A few at a time and outside the lock, so the desk never waits for it."""
+        with self.lock:
+            session, turns, actions = self.session, self.turns, list(self.session.world.actions)
+        until = time.monotonic() + seconds
+        while len(turns) <= len(actions) and time.monotonic() < until:
+            n = len(turns)
+            found = heading(session, actions[:n])
+            if len(turns) == n:         # two windows may be asking at once
+                turns.append(found)
+        return {"of": len(actions) + 1, "turns": [{"t": actions[n - 1].t if n else None, "n": n, "harm": h} for n, h in enumerate(turns)]}
+
     def forecast(self):
         w = self.session.world
         f = self.session.replay(w.actions).world
@@ -265,10 +282,14 @@ def servers(game, desk=("127.0.0.1", 8700), control_port=8701, token=None):
                 return game.act(body)
 
     def control_route(method, path, query, body):
+        if (method, path) == ("GET", "/api/headings"):
+            return game.headings()
         with game.lock:
             game.tick()
             if (method, path) == ("GET", "/api/state"):
                 return game.owner()
+            if (method, path) == ("GET", "/api/film"):
+                return game.film()
             if (method, path) == ("GET", "/api/forecast"):
                 return game.forecast()
             if (method, path) == ("GET", "/debrief"):
