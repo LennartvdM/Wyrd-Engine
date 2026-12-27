@@ -56,6 +56,11 @@ chain of special cases and worth copying. The state table of a week needs `budge
 9. **Several people at one desk.** Built in 0.11: private knowledge per seat, `tell`, a diary without contents, people who notice there are two of you, and "Between them" in the debrief. Blind-tested once (playtest 19): two strong agents, harm 0. That week is too easy for two who tell each other everything. Not tried: a light agent next to a strong one, the housing week, notes that arrive late.
    What a note gets across is guessed from its words (`_do_tell`): two of a clue's words, or one and the name of its source. The owner's page says "as far as the engine can tell" for that reason.
 
+10. **What nobody told the desk.** New in 0.11.3, from playtest 19. The debrief lists harm, and good that the desk brought about, that no message or answer ever mentioned (`report.unheard`).
+   Some silence is meant: Dagmar Holt, the students and Kieran on the bollard do not write, and the desk has to ask. The rest was missing and now has a letter: a warm night on Friday morning, Clara's count, the foreman after a burial with nobody there, the fish van.
+   Clara's "forty-one, nobody who wasn't on the list" is the same letter whether a stalker was kept away or a woman was left out. Not blind-tested.
+   The first run of that list also showed a wrong cause: letters planned in a `lambda` read a name that was filled again afterwards, so the café's letter hung under somebody else's harm. All bound now, and a test reads the source for it.
+
 ## Playtests
 **1, a fresh agent, seed 5, desk only, about 80 actions.** Found every situation. Harm 2, and both points were the engine's mistake:
 a warning about the electric fire was read as a complaint about noise. Also found: people and records not noticing repairs, Halima

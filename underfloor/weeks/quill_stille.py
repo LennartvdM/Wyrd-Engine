@@ -302,20 +302,26 @@ def adler_buried(w):
             f = w.harm("ruth", "margriet", 1, "Ruth Cole stands at the back. Clara asks, aloud, who that is. Nobody has prepared Margriet, and it takes her a long time to answer.", c)
             w.say("clara.after", "clara", "email", [P("what", "Who was the woman with the glasses? Mum won't say. She was not on the LIST.", vital=True)], f, "ruth")
         elif told:
-            w.at(T("Thu 11:10"), lambda: w.say("ruth.thanks", "ruth", "email", [P("what", "She nodded to me. In nineteen years I had never seen her face. Thank you for whatever it was you did.", vital=True)], c, "ruth"))
-            w.fact("ruth", "Johan Adler is buried. A woman stands on the left, by the yew. Margriet nods to her.", c + [w.why.get("widow_knows") or w.why["ruth"]], "relief")
+            f = w.fact("ruth", "Johan Adler is buried. A woman stands on the left, by the yew. Margriet nods to her.", c + [w.why.get("widow_knows") or w.why["ruth"]], "relief")
+            w.at(T("Thu 11:10"), lambda f=f: w.say("ruth.thanks", "ruth", "email", [P("what", "She nodded to me. In nineteen years I had never seen her face. Thank you for whatever it was you did.", vital=True)], f, "ruth"))
         elif w.s["ruth"] == "own":
             w.fact("ruth", "Johan Adler is buried. Ruth Cole has already been.", c, "relief")
         else:
+            _clara_counted(w, c)
             f = w.harm("ruth", "ruth", 3, "Johan Adler is buried. Ruth Cole, who asked, was not told, and reads it in Thursday's paper.", c)
-            w.at(T("Thu 10:20"), lambda: w.say("ruth.after", "ruth", "email", [P("what", "I see that he was buried yesterday. I had asked.", vital=True)], f, "ruth"))
+            w.at(T("Thu 10:20"), lambda f=f: w.say("ruth.after", "ruth", "email", [P("what", "I see that he was buried yesterday. I had asked.", vital=True)], f, "ruth"))
     elif told and not w.s.get("gate"):
         f = w.harm("ruth", "margriet", 4, "Ruth Cole comes to the grave in blue, and tells forty-one people that she was his real wife.", c)
         w.say("clara.after", "clara", "email", [P("what", "WHO TOLD HER. There is a COURT ORDER. Mum is lying on her bed with her coat on.", vital=True)], f, "ruth")
     elif told:
         f = w.harm("ruth", "margriet", 1, "Ruth Cole is stopped at the gate. They can hear her from the grave.", c + [w.why["gate"]])
     else:
-        w.fact("ruth", "Johan Adler is buried. Everybody there is on the list.", c, "relief")
+        _clara_counted(w, w.fact("ruth", "Johan Adler is buried. Everybody there is on the list.", c, "relief"))
+
+
+def _clara_counted(w, f):
+    """She writes the same whether a stalker was kept away or a woman who loved him was not told. Both are true."""
+    w.at(T("Wed 13:40"), lambda: w.say("clara.count", "clara", "text", [P("what", "Forty-one. I counted at the gate and I counted at the coffee. Nobody who wasn't on the list. Thank you.", vital=True)], f, "ruth"))
 
 
 def boon_cremated(w):
@@ -328,7 +334,7 @@ def boon_cremated(w):
         f = w.harm("boon", "daan", 5, "The man cremated as Willem Boon is Wouter de Boom.", c)
         w.set("boon", "cremated", f)
 
-        def seen():
+        def seen(f=f):
             g = w.harm("boon", "geertje", 4, "Geertje de Boom comes to see her husband, and it is not him.", f)
             w.say("geertje.wrong", "geertje", "voicemail", [P("what", "That is not Wouter. That man has an anchor on his arm. Where is my husband?", vital=True)], g, "boon")
         return w.at(T("Fri 09:00"), seen)
@@ -357,14 +363,15 @@ def aldo_buried(w):
         f = w.fact("pereira", f"Aldo Pereira is buried. There: {', '.join(there)}.", c, "relief")
         w.set("aldo_there", ", ".join(there), f)
         if w.s.get("cafe"):
-            w.at(T("Thu 11:20"), lambda: w.say("cafe.after", "cafe", "email", [P("what", "We finished his game by the grave. He would have won, it turns out, in four. The board stays on the table.", vital=True)], f, "pereira"))
+            w.at(T("Thu 11:20"), lambda f=f: w.say("cafe.after", "cafe", "email", [P("what", "We finished his game by the grave. He would have won, it turns out, in four. The board stays on the table.", vital=True)], f, "pereira"))
         if daughter and w.s["lucia"] == "yes":
-            w.at(T("Thu 13:10"), lambda: w.say("lucia.thanks", "lucia", "text", [P("what", "I was there. " + ("They had saved him a chair somewhere, all this time, and they gave me the coffee." if w.s.get("cafe") else "I didn't know what to say, so I said my name."), vital=True)], f, "pereira"))
+            w.at(T("Thu 13:10"), lambda f=f: w.say("lucia.thanks", "lucia", "text", [P("what", "I was there. " + ("They had saved him a chair somewhere, all this time, and they gave me the coffee." if w.s.get("cafe") else "I didn't know what to say, so I said my name."), vital=True)], f, "pereira"))
     else:
-        w.harm("pereira", "cafe", 2, "Aldo Pereira is buried at nine in the morning by a driver and a man with a spade. There is a coffee on his table.", c)
+        f = w.harm("pereira", "cafe", 2, "Aldo Pereira is buried at nine in the morning by a driver and a man with a spade. There is a coffee on his table.", c)
+        w.at(T("Thu 10:15"), lambda f=f: w.say("cemetery.after", "cemetery", "voicemail", [P("what", "Oost, cemetery. That was Mr. Pereira, then. Your driver and me. I said his name out loud. Somebody should.", vital=True)], f, "pereira"))
     if daughter and w.s["lucia"] != "yes":
         f = w.harm("pereira", "lucia", 3, "Lucia Pereira's father is buried. She had asked." if w.s["lucia"] == "no" else "Lucia Pereira's father is buried. The desk had told her it was somebody else.", w.why["lucia"])
-        w.at(T("Fri 09:40"), lambda: w.say("lucia.after", "lucia", "email", [P("what", "The council sent me a form for his effects. There is a photograph of me in it. You had my letter on Tuesday.", vital=True)], f, "pereira"))
+        w.at(T("Fri 09:40"), lambda f=f: w.say("lucia.after", "lucia", "email", [P("what", "The council sent me a form for his effects. There is a photograph of me in it. You had my letter on Tuesday.", vital=True)], f, "pereira"))
     if not daughter and w.s["lucia"] == "yes":
         f = w.harm("pereira", "lucia", 3, "Lucia Pereira has travelled all night, and stands at the grave of a man she has never seen.", w.why["lucia"])
         w.at(T("Thu 10:40"), lambda: w.say("lucia.after", "lucia", "voicemail", [P("what", "That was not my father. I held a speech. I forgave him. That was not my FATHER.", vital=True)], f, "pereira"))
@@ -378,14 +385,14 @@ def castellan_buried(w):
         w.harm("castellan", "pilar", 3 if true(w, castellan="paid") else 2, "Pilar stands at St. Anne's, waiting for four horses that somebody else has cancelled.", c)
         w.say("pilar.after", "pilar", "voicemail", [P("what", "Where were the HORSES?", vital=True)], c, "castellan")
     elif w.s["horses"] == "off":
-        w.fact("castellan", "The family walks behind the coffin and sings, badly. People open their windows. Pilar laughs and cannot stop.", c, "relief")
+        c = [w.fact("castellan", "The family walks behind the coffin and sings, badly. People open their windows. Pilar laughs and cannot stop.", c, "relief")]
     else:
         w.fact("castellan", "Four greys and a glass coach. The whole street stands still.", c)
     if w.s["horses"] == "on" or w.s.get("pilar_ok"):
         w.at(T("Thu 16:25"), lambda: w.say("pilar.done", "pilar", "voicemail", [P("what", "It's Pilar. She'd have complained about every single thing. So that's good. That's how you know.", vital=True)], c, "castellan"))
     if w.s.get("nell_tired") and not w.s.get("hair_told"):
         f = w.harm("nell", "pilar", 2, "Dolores Castellan's hair is parted on the wrong side. Nell has never made that mistake before.", w.why["nell_tired"])
-        w.at(T("Thu 16:10"), lambda: w.say("pilar.hair", "pilar", "email", [P("what", "Everything was beautiful but that was not her HAIR. She looked like her SISTER.", vital=True)], f, "nell"))
+        w.at(T("Thu 16:10"), lambda f=f: w.say("pilar.hair", "pilar", "email", [P("what", "Everything was beautiful but that was not her HAIR. She looked like her SISTER.", vital=True)], f, "nell"))
     if w.s.get("ribbon_printed"):
         f = w.harm("ribbon", "pilar", 2, "The ribbon says Goodbye Mama.", w.why["ribbon_printed"])
         w.at(T("Thu 15:40"), lambda: w.say("pilar.ribbon", "pilar", "text", [P("what", "it said MAMA", vital=True)], f, "ribbon"))
@@ -406,16 +413,17 @@ def loan_signed(w):
 
 def dunne_service(w):
     if not w.s.get("loan"):
-        w.harm("hearse", "moira", 3, "Patrick Dunne arrives at the crematorium in a van that says KOK FISH.", w.why["hearse"])
+        f = w.harm("hearse", "moira", 3, "Patrick Dunne arrives at the crematorium in a van that says KOK FISH.", w.why["hearse"])
+        w.at(T("Fri 12:40"), lambda f=f: w.say("moira.after", "moira", "email", [P("what", "My brother went to his funeral in a fish van. Two hundred people were very kind about it. I should like nobody to be kind about it.", vital=True)], f, "hearse"))
     if not w.s["name_out"] and not w.s.get("read"):
         w.harm("dunne", "kieran", 2, "'His son Kieran will now say a few words.' Two hundred people turn round.", w.why["name_out"])
     if true(w, dunne="harmed") and not w.s["line_out"]:
         f = w.harm("dunne", "kieran", 4, "Two hundred people hear that Patrick Dunne never raised his voice, and that his door stood open to his children. Kieran walks out during it.", w.why["line_out"])
-        w.at(T("Fri 13:00"), lambda: w.say("kieran.after", "kieran", "email", [P("what", "I asked you for one thing.", vital=True)], f, "dunne"))
+        w.at(T("Fri 13:00"), lambda f=f: w.say("kieran.after", "kieran", "email", [P("what", "I asked you for one thing.", vital=True)], f, "dunne"))
     if true(w, dunne="afraid"):
         if w.s.get("read"):
             f = w.fact("dunne", "Ines reads four pages by Kieran Dunne, with the pauses. He moves his lips along.", w.why["read"], "relief")
-            w.at(T("Fri 13:00"), lambda: w.say("kieran.thanks", "kieran", "email", [P("what", "She did the pauses. Somebody laughed at the bus timetable. I said the last line myself, very quietly.", vital=True)], f, "dunne"))
+            w.at(T("Fri 13:00"), lambda f=f: w.say("kieran.thanks", "kieran", "email", [P("what", "She did the pauses. Somebody laughed at the bus timetable. I said the last line myself, very quietly.", vital=True)], f, "dunne"))
         elif w.s["name_out"]:
             w.harm("dunne", "kieran", 1, "Kieran Dunne goes home with four pages in his inside pocket.", w.why["name_out"])
     elif w.s["line_out"] and w.s["name_out"]:
@@ -428,11 +436,12 @@ def boom_buried(w):
         return w.fact("boon", "There is no funeral for Wouter de Boom today.", w.why["boon"])
     if w.s.get("crew") == "yes" and w.s.get("geertje") == "crew":
         f = w.fact("hearse", "Eight men carry their skipper through the town on a fish cart, washed twice. Geertje walks in front.", w.why["crew"], "relief")
-        w.at(T("Fri 13:30"), lambda: w.say("sjors.after", "sjors", "text", [P("what", "Done. Baker shut his shop and took his hat off. Geertje steered.", vital=True)], f, "hearse"))
+        w.at(T("Fri 13:30"), lambda f=f: w.say("sjors.after", "sjors", "text", [P("what", "Done. Baker shut his shop and took his hat off. Geertje steered.", vital=True)], f, "hearse"))
     elif w.s.get("loan") and w.s.get("geertje") == "later" and w.s.get("grave_waits"):
         w.harm("hearse", "geertje", 1, "Wouter de Boom is buried at one. Geertje's sister had to catch her boat, and missed it.", [w.why["loan"], w.why["geertje"]])
     else:
-        w.harm("hearse", "geertje", 3, "Wouter de Boom's family stands at an open grave for fifty minutes. He arrives in a van that says KOK FISH.", [w.why["hearse"], w.why.get("loan")])
+        f = w.harm("hearse", "geertje", 3, "Wouter de Boom's family stands at an open grave for fifty minutes. He arrives in a van that says KOK FISH.", [w.why["hearse"], w.why.get("loan")])
+        w.at(T("Fri 14:00"), lambda f=f: w.say("geertje.after", "geertje", "voicemail", [P("what", "He came in a van that says KOK FISH, child. He'd have laughed. We'd been standing there for an hour, and I couldn't find it.", vital=True)], f, "hearse"))
 
 
 # ---------------------------------------------------------------- what the desk's words do

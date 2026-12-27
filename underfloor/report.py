@@ -67,6 +67,29 @@ def verdict(w, h):
     return ("ignored" if heard is not None else "unheard"), when
 
 
+def unheard(w):
+    """Harm, and good that came of the desk's own decisions, without anybody telling it: no message, and no answer on the spot.
+    The desk may have seen it on a visit. Some people are silent on purpose, and that is part of the mess; the owner should know which."""
+    facts = {f.id: f for f in w.facts}
+
+    def behind(ids, seen):
+        for i in ids:
+            if i in facts and i not in seen:
+                seen.add(i)
+                behind(facts[i].because, seen)
+        return seen
+    told = {i for m in w.messages for i in m.because}
+    out = []
+    for f in w.facts:
+        if f.kind != "harm" and not (f.kind == "relief" and f.situation != "promises" and any(facts[i].kind == "choice" for i in behind(f.because, set()))):
+            continue
+        close = {f.id} | {g.id for g in w.facts if g.t == f.t and g.situation == f.situation and g.id in f.because or f.id in g.because and g.kind == "harm"}
+        on_the_spot = any(i in facts and facts[i].kind == "choice" and facts[i].t == f.t for i in f.because)
+        if not close & told and not on_the_spot:
+            out.append({"t": f.t, "kind": f.kind, "situation": f.situation, "text": f.text})
+    return out
+
+
 def team(w):
     """What fell between the people at a shared desk. Empty for a desk of one."""
     if len(w.seats) < 2:
@@ -191,6 +214,9 @@ def _one(r):
             [_td(f"{d['change']:+d}", cls="n " + cls), _td(show(d["t"]), cls="n"), _td(_did(d)), _td(*[escape(("Does not happen: " if d["change"] > 0 else "") + x) for x in d["what"]] or ["The same things, with less or more harm."])] for d in some]) if some else f"<p>{none}</p>")
     out.append("<p class=dim>Each decision was left out on its own and the week replayed. If two decisions did the same work, neither shows up here.</p>")
     out.append(_team(r["world"]))
+    silent = unheard(r["world"])
+    out.append("<h2>What nobody told the desk</h2><p class=dim>Harm, and good that the desk brought about, with no message or answer that said so. A visit may have shown it. Somebody who suffers in silence looks the same from the desk as somebody who is fine.</p>")
+    out.append(_table(["When", "", "What happened"], [[_td(show(u["t"]), cls="n"), _td("harm" if u["kind"] == "harm" else "good", cls="bad" if u["kind"] == "harm" else "good"), _td(escape(u["text"]))] for u in silent]) if silent else "<p>Nothing: it heard of everything.</p>")
     lost = r["world"].unanswered
     out.append("<h2>Questions and jobs that got nowhere</h2>")
     out.append("<p class=dim>Read these before blaming the desk. Held back means somebody was hiding something. The rest is people who did not know, or a question this week had no answer to.</p>" if lost else "<p>None.</p>")

@@ -1533,3 +1533,51 @@ def test_people_answer_what_was_asked_at_the_funerals():
 def test_nobody_asks_a_dead_woman_to_ring(truth, word):
     s = meet(desk("Mon 15:00", castellan=truth), "mutual")
     assert word in try_ask(s, "Harbour Mutual", "Dolores Castellan cannot ring you, she has died. Does her policy still pay?")
+
+
+# ---------------------------------------------------------------- who hears what came of it
+def test_a_letter_keeps_the_cause_it_had_when_it_was_planned():
+    """A lambda that reads a name which is filled again later sends the right letter with the wrong cause."""
+    import ast
+    import pathlib
+    late = []
+    for path in pathlib.Path(quill.__file__).parent.glob("*.py"):
+        for fn in [n for n in ast.walk(ast.parse(path.read_text())) if isinstance(n, ast.FunctionDef)]:
+            stores = [n for n in ast.walk(fn) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)]
+            loops = [n for n in ast.walk(fn) if isinstance(n, (ast.For, ast.While))]
+            for one in [n for n in ast.walk(fn) if isinstance(n, (ast.Lambda, ast.FunctionDef)) and n is not fn]:
+                names = [n for b in (one.body if isinstance(one.body, list) else [one.body]) for n in ast.walk(b) if isinstance(n, ast.Name)]
+                own = {a.arg for a in one.args.args + one.args.kwonlyargs} | {n.id for n in names if isinstance(n.ctx, ast.Store)}
+                for s in stores:
+                    again = s.lineno > one.end_lineno or any(x.lineno <= one.lineno <= x.end_lineno and x.lineno <= s.lineno <= x.end_lineno for x in loops)
+                    if s not in names and again and s.id in {n.id for n in names} - own:
+                        late.append(f"{path.name}:{one.lineno} {s.id}")
+    assert not late
+
+
+def test_the_cafe_writes_about_its_own_afternoon():
+    w = play("prompt", quill, 1).world
+    w.advance(END)
+    m = next(m for m in w.messages if m.key == "cafe.after")
+    assert w.facts[int(m.because[0][1:]) - 1].text.startswith("Aldo Pereira is buried. There")
+
+
+def test_a_warm_night_is_heard_of_and_a_cold_one_need_not_be():
+    from underfloor.report import page, unheard
+    for seed in (1, 2, 3):
+        w = play("careful", ORGS["tallow"], seed).world
+        w.advance(END)
+        warm = [f for f in w.facts if "is warm tonight" in f.text]
+        assert warm and len([m for m in w.messages if m.key.startswith("frost.warm") and not m.key.endswith(".again")]) == len(warm)
+        assert not any("warm tonight" in u["text"] for u in unheard(w))
+    silent = [u for seed in range(1, 9) for u in unheard(play("absent", ORGS["tallow"], seed).world)]
+    assert any(u["kind"] == "harm" for u in silent)
+    assert "What nobody told the desk" in page(quill, [("x", play("prompt", quill, 1).world)])
+
+
+def test_forty_one_is_forty_one_whoever_is_missing():
+    said = set()
+    for ruth in quill.TRUTHS["ruth"]:
+        s = desk("Wed 16:00", ruth=ruth)
+        said |= {m.text for m in s.world.messages if m.key == "clara.count"}
+    assert len(said) == 1 and "Forty-one" in said.pop()

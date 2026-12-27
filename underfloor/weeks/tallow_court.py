@@ -473,6 +473,13 @@ def boiler_dies(w):
     say("Thu 10:30", "frost.director", "director", "email", [P("what", "Inspector at 14:00. Put the loan heater in the LOBBY so it feels warm when we walk in.", vital=True)])
 
 
+# The morning after, from somebody who was warm: in another place, or beside the loan heater.
+WARM = {"okafor": ("I slept until half past seven. I have not done that since 1987. I am a little ashamed, and very well.", "That heater hums a B flat. I slept through it, and then I missed it."),
+        "samira": ("Noor slept, I slept. I keep checking whether that is allowed. Thank you.", "We put the heater in the middle and lay round it like cats. Thank you."),
+        "pauline": ("I have slept in a strange place for the first time in nineteen years. The pillow was WRONG. Thank you.", "It hums, that heater. I told it to be quiet, and then I was asleep."),
+        "zhou": ("I slept six hours, all in one piece. Then twelve on the ward, and I was awake for every one of them.", "Six hours in one piece, with the heater on. Thank you. Long shift, good shift.")}
+
+
 def frost_night(w):
     """Whoever has nowhere warm pays for it. How much depends on who they are, not on how loud they were."""
     why = w.why["boiler"]
@@ -492,7 +499,8 @@ def frost_night(w):
     for pid, (points, text, (sender, line)) in cost.items():
         where = w.s.get(f"night.{pid}")
         if where or w.s.get("heater_at") == PEOPLE[pid]["flat"]:
-            w.fact("frost", f"{PEOPLE[pid]['name']} is warm tonight" + (f", in {where}." if where else ", beside the loan heater."), [why, w.why.get(f"night.{pid}") or w.why["heater_at"]], "relief")
+            f = w.fact("frost", f"{PEOPLE[pid]['name']} is warm tonight" + (f", in {where}." if where else ", beside the loan heater."), [why, w.why.get(f"night.{pid}") or w.why["heater_at"]], "relief")
+            w.at(T("Fri 08:40"), lambda k=pid, x=WARM[pid][not where], y=f: w.say(f"frost.warm.{k}", k, "text", [P("what", x, vital=True)], y, "frost"))
         elif not w.s.get(f"away:{pid}"):
             f = w.harm("frost", pid, points, text, [why])
             if points == 5:
@@ -549,7 +557,7 @@ def teun_sick(w):
     if true(w, van="abandoned"):
         f = w.fact("van", "Teun has flu. It is only flu.", w.fact("van", "Something is going round.", (), "root"))
         w.set("teun", "sick", f)
-        w.at(T("Wed 08:00"), lambda: w.set("teun", "working", w.fact("van", "Teun is over his flu, a day earlier than he said.", f)))
+        w.at(T("Wed 08:00"), lambda f=f: w.set("teun", "working", w.fact("van", "Teun is over his flu, a day earlier than he said.", f)))
         return _sick_note(w, f)
     if w.s["van"] == "van":
         f = w.fact("van", "Two degrees in the van, no sleep. Teun calls in sick. He says flu.", w.why["van"])
@@ -859,7 +867,7 @@ def frost_talk(w, pid, stance, text, c):
             return [P("answer", "We're in 1D already, and it's warm, thank you. Everybody slept." if w.now >= T("Fri 00:00") else "We're in 1D already. It's warm. Thank you.", vital=True)]
         if w.s.get("guest_for") and w.s["guest_for"] != pid:
             f = w.fact("frost", f"{PEOPLE[pid]['name']} goes to 1D, finds it taken, and goes home again.", [c, w.why["guest_for"]])
-            w.at(w.now + 60, lambda: w.say(f"frost.full.{pid}", pid, "email", [P("what", "There's somebody in 1D already. We've gone back up. Never mind.", vital=True)], f, "frost"))
+            w.at(w.now + 60, lambda f=f: w.say(f"frost.full.{pid}", pid, "email", [P("what", "There's somebody in 1D already. We've gone back up. Never mind.", vital=True)], f, "frost"))
             return [P("answer", "Oh, that would be wonderful. I'll go down now.", vital=True)]
         f = w.fact("frost", f"{PEOPLE[pid]['name']} is given the guest flat for the night.", [c, w.why["boiler"]], "relief")
         w.set("guest_for", pid, f)
@@ -1327,7 +1335,7 @@ def _teun_there(w, where, job, c):
             f = w.fact("heat", "Nobody tells Teun it is the third time. He bleeds the radiator and it gets warm.", [c, w.why["heat"]])
             w.set("heat", "bled", f)
             _report(w, "teun", "3b", [P("what", "3B bled it, warm again.", vital=True), P("doubt", "Valve looks tired tbh. has it done this before?", "keep an eye on it", clue="heat.tired")], f, "heat")
-            w.at(w.now + 30 * 60, lambda: w.s["heat"] == "bled" and w.set("heat", "cold", w.fact("heat", "The worn valve fails a fourth time.", f)))
+            w.at(w.now + 30 * 60, lambda f=f: w.s["heat"] == "bled" and w.set("heat", "cold", w.fact("heat", "The worn valve fails a fourth time.", f)))
     elif where == "4C":
         if _zhou_opens(w, "teun", c):
             _seal(w, "teun", c)

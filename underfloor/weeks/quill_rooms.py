@@ -272,7 +272,7 @@ def _back(w, pid, rid, f):
     said = lines[(n - 1) % len(lines)] if n else re.sub(r"^(Back[.!]|Done\.) ?", "", BACK[pid][wrong])
     place = ROOMS[rid]["place"]
     where = IN_TIME[pid].format(place=place)
-    w.say(f"back.{rid}", pid, "text", [P("what", (where if place != "Castellan house" else where.replace("the ", "", 1)) + said, vital=True)], w.why["room:" + rid], "rooms")
+    w.say(f"back.{rid}", pid, "text", [P("what", (where if place != "Castellan house" else where.replace("the ", "", 1)) + said, vital=True)], [w.why["room:" + x] for x in ROOMS if w.s.get("went:" + x) and w.why["went:" + x] == f], "rooms")
 
 
 def pressing(w, pid, text=""):
