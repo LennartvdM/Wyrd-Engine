@@ -394,12 +394,13 @@ INSIGHT = {
 }
 
 
-ALSO = ("winkel.hedge", "halima.police", "halima.dry", "accounts.wed", "frost.deer")          # small, but people keep asking
+ALSO = ("winkel.hedge", "halima.police", "halima.came", "halima.dry", "accounts.wed", "frost.deer")          # small, but people keep asking
 
 
 def still_so(w, clue):
     """What somebody would no longer say of their own accord, because it has passed."""
-    return {"frost.baby": lambda: not _warm_tonight(w, "samira"), "cat.lock": lambda: w.s["cat"] == "locked" or w.s["rats"] == "in", "heat.thrice": lambda: cold(w)}.get(clue, lambda: True)()
+    return {"frost.baby": lambda: not _warm_tonight(w, "samira"), "cat.lock": lambda: w.s["cat"] == "locked" or w.s["rats"] == "in", "heat.thrice": lambda: cold(w),
+            "halima.came": lambda: w.s["parcel"] == "delivered" and w.now // DAY > w.facts[int(w.why["parcel"][1:]) - 1].t // DAY}.get(clue, lambda: True)()
 
 
 # ---------------------------------------------------------------- the week, left alone

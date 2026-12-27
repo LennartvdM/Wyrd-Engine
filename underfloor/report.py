@@ -256,10 +256,10 @@ def _one(r):
     out.append(_table(["When", "", "What happened"], [[_td(show(u["t"]), cls="n"), _td("harm" if u["kind"] == "harm" else "good", cls="bad" if u["kind"] == "harm" else "good"), _td(escape(u["text"]))] for u in silent]) if silent else "<p>Nothing: it heard of everything.</p>")
     lost = [u for u in r["world"].unanswered if u["why"] != "no reaction"]
     out.append("<h2>Questions and jobs that got nowhere</h2>")
-    out.append("<p class=dim>Read these before blaming the desk. Held back means somebody was hiding something. The rest is people who did not know, or a question this week had no answer to.</p>" if lost else "<p>None.</p>")
+    out.append("<p class=dim>Read these before blaming the desk. Held back means somebody was hiding something. Talked past means that they may have known, and answered another part of the same letter; now and then the engine only thinks so. The rest is people who did not know, or a question this week had no answer to.</p>" if lost else "<p>None.</p>")
     if lost:
         out.append(_table(["When", "Who", "What the desk said", "What came back"], [
-            [_td(show(u["t"]), cls="n"), _td(escape(r["world"]._name(u["who"]))), _td(escape(u["text"][:300]) + ("…" if len(u["text"]) > 300 else "")), _td(("<b>Held back.</b> " if u["why"] == "held back" else "") + escape(u["said"]))] for u in lost]))
+            [_td(show(u["t"]), cls="n"), _td(escape(r["world"]._name(u["who"]))), _td(escape(u["text"][:300]) + ("…" if len(u["text"]) > 300 else "")), _td({"held back": "<b>Held back.</b> ", "talked past": "<b>Talked past.</b> "}.get(u["why"], "") + escape(u["said"]))] for u in lost]))
     flat = [u for u in r["world"].unanswered if u["why"] == "no reaction"]
     out.append("<h2>Asked for something, and nothing happened</h2>")
     out.append("<p class=dim>The desk wanted something here, got no answer, and nothing changed. Often that is just life: nobody writes back to say that they keep the window shut. But if you would have understood it, and it mattered, the engine missed it and the desk is not to blame.</p>" if flat else "<p>None.</p>")

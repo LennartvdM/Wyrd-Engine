@@ -2779,3 +2779,21 @@ def test_nobody_adds_what_is_no_longer_so():
 def test_a_place_that_was_not_asked_about_is_not_mentioned():
     w, said = rung(17, "Tue 10:15", "Joris Baan", "Please tell nobody where Halima lives. And the bike shed key sticks, could you look at the lock?")
     assert "Boiler room" not in said
+
+
+def test_the_owner_sees_which_question_was_talked_past():
+    w, said = rung(17, "Mon 16:30", "Yusuf Demir", "Sam Petrie in 2A: two months are open. Are there other automatic notices running?")
+    assert not [u for u in w.unanswered if u["why"] == "talked past"]
+    w, said = rung(17, "Mon 12:00", "Pauline Dreesen", "Which flat are you in? What does the noise sound like, and at what times? And what does the van in your bay look like, what is on the door?")
+    assert "marching" in said and [u for u in w.unanswered if u["why"] == "talked past" and "van" in u["text"]]
+
+
+def test_the_tablets_have_not_come_before_they_come():
+    for at, came in (("Tue 14:00", False), ("Thu 11:30", True)):
+        s = Session(week, 17, truths={**CLASSIC, "courier": "genuine"})
+        s.world.advance(T("Tue 12:00"))
+        w = s.world
+        w.set("parcel", "delivered", w.fact("desk", "x", kind="choice"))
+        w.advance(T(at))
+        s.act("desk", "call", {"to": "Halima Said", "stance": "ask", "text": "The heating is off, are you warm enough? Did your tablets come?" if came else "Did your tablets come?"})
+        assert ("They came" in w.outcomes[-1]["text"]) == came, w.outcomes[-1]["text"]

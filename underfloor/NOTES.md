@@ -30,6 +30,11 @@ Their own: the window left overnight, the tap, the stair light, and believing Mr
 New: a ceiling can be taken down before it falls (1 point instead of 4), a firm can be rung off, Mr. Okafor sits with the van Rooijs if asked to be useful, and Pauline heard something at four.
 **Lesson.** Strong players put three questions in one letter. Whatever a person answers first hides the rest, and the rest is usually the question that mattered. The tape is now answered whatever else is in the letter; the other matters still answer one thing at a time.
 
+## Three questions in one letter (0.17.2, 0.17.3)
+Counted over all 2207 calls and letters in the saved runs: 125 questions got no answer although the person knew something about it, nearly all in the housing week. About half of those answers would have made sense. The rest would have been nonsense, because the same word was about something else, or because it was no longer so.
+So people now add one thing at most, to a sentence that is a question, if it helps to see what is going on (`INSIGHT`, plus `ALSO` for small matters people kept asking about) and is still true (`still_so`). In the saved runs that is about 30 answers. Whatever else they knew and did not say is listed in the owner's report as "talked past", so that the desk is not blamed for it.
+The careful and the prompt player ask one thing at a time, so their scores do not move.
+
 ## Files
 `engine.py` world, distortions, actions, sessions. `weeks/tallow_court.py` the main story, `weeks/small_letters.py` the ten small letters,
 `weeks/strays.py` the three messages anybody would skip, `weeks/manners.py` ordinary answers to ordinary questions. All of that is the housing week.
