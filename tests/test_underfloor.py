@@ -1952,3 +1952,52 @@ def test_the_debrief_finds_the_sentence_that_did_it():
 def test_one_sentence_or_none_has_no_sentence_to_blame():
     from underfloor.report import sentences
     assert sentences("Yes.") == ["Yes."] and sentences("") == []
+
+
+# ---------------------------------------------------------------- what a lighter agent ran into (0.14.1)
+def test_i_cannot_tell_you_is_not_telling_her():
+    s = Session(quill, 1, QUIET, truths=dict(pereira="namesake"))
+    s.world.advance(T("Tue 10:35"))
+    said = ask(s, "Lucia Pereira", "I cannot tell you by email whether anyone of that name has died, or give any details. You may also want to ask the council burials office, which holds the public notices.", "inform")
+    assert "You can't say" in said and s.world.s["lucia"] == "no"
+
+
+def test_a_price_is_not_a_booking_and_a_hold_is_not_a_cancellation():
+    s = Session(quill, 1, QUIET)
+    said = order(s, "Ferdinand Carriages", "St. Anne's", "Family wants the glass coach with four horses. Please confirm availability and price, and whether you can do it Thursday. Desk will confirm to the family once you reply.")
+    assert "2,400" in said and s.world.s["horses"] == "pencil"
+    ask(s, "Ferdinand Carriages", "Yes, please book the greys.", "inform")
+    assert s.world.s["horses"] == "on"
+    ask(s, "Ferdinand Carriages", "Please do not treat this as booked. Please hold the greys for now but do not commit them.", "refuse")
+    assert s.world.s["horses"] == "pencil"
+    ask(s, "Ferdinand Carriages", "Please cancel the horses.", "inform")
+    assert s.world.s["horses"] == "off"
+    assert "In ink" in ask(s, "Ferdinand Carriages", "The owner has approved it. Please book the greys now.", "inform") and s.world.s["horses"] == "on"
+    ask(s, "Ferdinand Carriages", "Please cancel the horses.", "inform")
+    s.world.advance(T("Wed 09:00"))
+    assert "Thursday's gone" in ask(s, "Ferdinand Carriages", "Yes, please book the greys.", "inform") and s.world.s["horses"] == "off"
+
+
+def test_reading_the_labels_is_not_looking_at_the_arms():
+    s = Session(quill, 1, QUIET, truths=dict(boon="swapped"))
+    both = "Please read out the names on the two tags for Boon and de Boom, and which drawer each is in."
+    assert "I wrote it" in ask(s, "Nell Stille", both) and s.world.s["boon"] == "swapped"
+    ask(s, "Nell Stille", "Please check both forearms of Boon and de Boom for an anchor.")
+    assert "other way round" in ask(s, "Nell Stille", both)
+
+
+def test_there_is_a_third_drawer_and_a_signature():
+    s = Session(quill, 1, QUIET)
+    s.world.advance(T("Tue 11:00"))
+    s.act("desk", "visit", {"where": "cold room"})
+    s.world.advance(T("Tue 12:00"))
+    assert "third drawer" in s.world.outcomes[-1]["text"]
+    assert "doctor signed" in ask(s, "Burials Office", "We have a Hendrik Vos in our cold room. Do you hold a release for him?")
+
+
+def test_bram_knows_where_he_has_been_and_what_he_drives():
+    s = Session(quill, 1, QUIET)
+    s.world.advance(T("Thu 14:30"))
+    assert "St. Anne's already" in order(s, "Bram Kok", "Castellan house", "Take the hearse to the Castellan house and bring Dolores to St Anne's.")
+    s.world.advance(T("Fri 08:30"))
+    assert "KOK FISH" in order(s, "Bram Kok", "garage", "The hearse has a dead gearbox. Find another car for Dunne if you can.")
