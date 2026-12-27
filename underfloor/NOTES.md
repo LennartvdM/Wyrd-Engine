@@ -44,7 +44,7 @@ chain of special cases and worth copying. The state table of a week needs `budge
    The sales pitch and the umbrella have not been the dangerous one in a blind run yet.
 5. The debrief (0.5) measures one decision at a time. Two decisions that did the same work hide each other, and a wrong order of jobs shows up
    as harm done by whichever job was in front. Both are explained on the page or visible from it, not solved.
-6. The funeral week can be won: careful reaches 0 in every version. Scarcity there is knowledge, not hands. Whether that is hard enough is for blind runs to say.
+6. The funeral week can be won: careful reaches 0 in every version. Scarcity there is knowledge, not hands. The first version was not hard enough: two blind desks scored 1 and 3, where nobody scored 32 and 21, because each secret had one tidy record. The paperwork now reads the same in every version (tested); the next blind runs say whether that was the reason.
 
 ## Playtests
 **1, a fresh agent, seed 5, desk only, about 80 actions.** Found every situation. Harm 2, and both points were the engine's mistake:
@@ -97,3 +97,9 @@ Lesson: when several strangers reach for the same door, build the door.
 - `fair` looks at the untouched week. A desk's own decisions can close routes.
 - Harm points are the author's judgement.
 - The desk has no login, and an agent with file access on the same machine could read the answers.
+
+**9 and 10, two fresh agents, the first funeral week, seeds 2 and 5, different truths, about 75 calls each.** Harm 1 and 3 (careful 0, prompt 19 and 15, absent 32 and 21).
+Both read Ruth, the policy, the photograph and the Dunnes straight from the files. Faults they found, now fixed: "yes, I believe your father has died here" was
+taken for a no because a later sentence said "you don't have to"; asking for a price cancelled the horses; Pilar forgot that she had agreed to walk; going to a
+funeral showed nothing; "Nell, H. Vos" answers came for any question with her name in it. Both said that first replies were good and second ones broke the spell.
+Lesson: judge an order sentence by sentence, never by the whole letter. The control room also broke on a situation without clues, which only a browser showed.
