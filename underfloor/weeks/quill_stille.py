@@ -302,7 +302,7 @@ def vos_night(w):
 
 
 def _aldo(w):
-    return [x for x, y in (("the crew of the Trijntje, who remembered his caulking", w.s.get("crew_aldo")), ("eleven members of a brass band, with the small tuba", w.s.get("band_there")), ("four chess players and the whole staff of Café Mondriaan", w.s.get("cafe")), ("his daughter", daughter and w.s["lucia"] == "yes"), ("somebody from the front desk", w.s.get("desk_there"))) if y]
+    return [x for x, y in (("the crew of the Trijntje, who remembered his caulking", w.s.get("crew_aldo")), ("eleven members of a brass band, with the small tuba", w.s.get("band_there")), ("four chess players and the whole staff of Café Mondriaan", w.s.get("cafe")), ("his daughter", true(w, pereira="daughter") and w.s["lucia"] == "yes"), ("somebody from the front desk", w.s.get("desk_there"))) if y]
 
 
 def aldo_buried(w):
@@ -420,7 +420,8 @@ def hear_ruth(w, stance, text, c):
         if w.s["ruth"] == "own":
             return "He had his glasses. I put them on him myself. Thank you for the hour." if friend else "I have his ring. He would want me to."
         return ("I would have stood at the back." if friend else "He sent me a sign. It rained.") if w.s["ruth"] in ("no", "refused") else ("Thank you. For the telephone call. Nobody else would have thought of it." if friend else "They have only made it worse for themselves.")
-    if stance != "refuse" and w.s["ruth"] != "own" and _near(text, ("would you like", "you could", "you can", "you may", "could you", "come", "we could", "i can offer", "welcome", "want to"), ("see him", "say goodbye", "alone with him", "on your own", "time with him", "an hour with", "visit him", "in the chapel", "in our chapel", "before anyone else", "before the others", "before everybody", "just the two of you", "leave you alone", "you have an hour")):
+    alone = stance != "ask" and has(text, "just the two of you", "an hour alone", "alone with him for")
+    if stance != "refuse" and w.s["ruth"] != "own" and (alone or _near(text, ("would you like", "you could", "you can", "you may", "could you", "come", "we could", "i can offer", "welcome", "want to"), ("see him", "say goodbye", "alone with him", "on your own", "time with him", "an hour with", "visit him", "in the chapel", "in our chapel", "before anyone else", "before the others", "before everybody", "just the two of you", "leave you alone", "you have an hour"))):
         w.set("ruth", "own", w.fact("ruth", "The desk offers Ruth Cole an hour alone with Johan Adler, before the funeral.", c, "relief" if friend else "event"))
         if not friend:
             w.at(w.now + 180, lambda: w.harm("ruth", "margriet", 2, "Ruth Cole sits with Johan Adler for an hour, and takes his wedding ring with her.", w.why["ruth"]))
