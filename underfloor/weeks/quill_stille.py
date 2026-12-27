@@ -880,6 +880,9 @@ def found(w, clue):
     pass
 
 
+verdict = quill_rooms.verdict
+
+
 def fixed_for(w, pid):
     return False
 

@@ -22,7 +22,8 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 ## Files
 `engine.py` world, distortions, actions, sessions. `weeks/tallow_court.py` the main story, `weeks/small_letters.py` the ten small letters,
 `weeks/strays.py` the three messages anybody would skip, `weeks/manners.py` ordinary answers to ordinary questions. All of that is the housing week.
-`weeks/quill_stille.py` the funeral week, in one file, with its own reference players at the bottom. `weeks/__init__.py` lists the organisations.
+`weeks/quill_stille.py` the funeral week, in one file, with its own reference players at the bottom. `weeks/quill_rooms.py` its ten rooms: moments when somebody
+has to be there, who asks, until when, and what each of the five people makes of it, per truth. Going yourself is always good enough; one person can reach two of three. `weeks/__init__.py` lists the organisations.
 
 ## Making another organisation
 One module with `ID NAME TITLE BRIEF PLACES TRUTHS PEOPLE WORKERS CLUES INSIGHT SITUATIONS PLAYERS` and the hooks `start hear seen nothing_seen found
@@ -45,7 +46,7 @@ chain of special cases and worth copying. The state table of a week needs `budge
 5. The debrief (0.5) measures one decision at a time. Two decisions that did the same work hide each other, and a wrong order of jobs shows up
    as harm done by whichever job was in front. Both are explained on the page or visible from it, not solved.
 6. The funeral week can be won: careful reaches 0 in every version. Scarcity there is knowledge, not hands. The first version was not hard enough: two blind desks scored 1 and 3, where nobody scored 32 and 21, because each secret had one tidy record. Making the paperwork read the same in every version did not change that: the next two scored 3 (earned) and 0. A patient desk simply asks everybody,
-   and it has the hours to do so. **What is missing is scarcity, as in the housing week: too much that only the desk can do, in the same hour, and truths that arrive late.** That is the next thing to build.
+   and it has the hours to do so. What was missing is scarcity, as in the housing week. Since 0.9.0 there are ten rooms (below).
 
 ## Playtests
 **1, a fresh agent, seed 5, desk only, about 80 actions.** Found every situation. Harm 2, and both points were the engine's mistake:

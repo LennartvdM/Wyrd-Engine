@@ -10,6 +10,8 @@ from .players import play
 
 DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri")
 VERDICTS = {
+    "nobody": "Nobody was there in time",
+    "wrong one": "Sent somebody who made it worse",
     "unheard": "Nobody had told the desk anything about it",
     "ignored": "Never looked into it",
     "blind": "Sent somebody, without finding out how bad it was",
@@ -42,6 +44,9 @@ def _touches(w, sid):
 
 def verdict(w, h):
     """How it came to this: (key of VERDICTS, the details in a sentence)."""
+    own = getattr(w.week, "verdict", lambda *a: None)(w, h)
+    if own:
+        return own
     sid, t = h["situation"], h["t"]
     heard = min((m.t for m in w.messages if m.situation == sid and m.t < t), default=None)
     knew = understood(w, sid)

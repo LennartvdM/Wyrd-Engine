@@ -1111,3 +1111,12 @@ def test_no_room_opens_for_somebody_who_was_never_told_to_come():
     assert "room:station" not in s.world.s
     s.world.advance(END)
     assert "room:gate" not in s.world.s and "room:crew" not in s.world.s
+
+
+def test_the_debrief_says_nobody_came_or_the_wrong_one():
+    from underfloor.report import VERDICTS, verdict
+    s = desk("Tue 13:50", dunne="harmed")
+    go(s, "quill", "harbour")
+    s.world.advance(T("Tue 15:00"))
+    found = {verdict(s.world, h)[0]: verdict(s.world, h)[1] for h in s.world.harms}
+    assert set(found) == {"nobody", "wrong one"} <= set(VERDICTS) and "Tobias" in found["wrong one"]

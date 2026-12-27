@@ -26,7 +26,9 @@ you trust). An agent running on the same machine with access to its files could 
 
 In the first, things are broken and there are not enough hands. In the second nothing is broken: the bereaved disagree about who the dead
 were. A woman asks when a funeral is and would rather the family did not hear. A grandson says his grandfather looks different. A son will not
-speak. Five truths decide which answer is kind and which is cruel, and the letters are the same either way. Most of what follows describes the
+speak. Five truths decide which answer is kind and which is cruel, and the letters are the same either way. And ten times somebody has to
+be in the room, at short notice and three at once, with five people who can go: Bram is a comfort to one grieving man and a disaster in front of a
+widow's house. Most of what follows describes the
 first; everything about the control room holds for both.
 
 ## The control room

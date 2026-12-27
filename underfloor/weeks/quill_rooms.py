@@ -189,6 +189,19 @@ def pressing(w, pid):
     return "Is somebody coming? I'd rather not do this on the telephone." if waiting(w, who=pid) else None
 
 
+def verdict(w, h):
+    """For the debrief: somebody was needed, and nobody or the wrong one came."""
+    rid = next((k[5:] for k in w.s if k.startswith("room:") and w.why[k] == h["fact"]), None)
+    if rid is None:
+        return None
+    r, asked = ROOMS[rid], T(ROOMS[rid]["at"])
+    if w.s["room:" + rid] == "went wrong":
+        who = next((c[3] for c in reversed(w.contacts) if c[1] == "sent" and c[2] == r["place"] and asked <= c[0] <= h["t"]), None)
+        return "wrong one", f"Asked {show(asked)}. " + (f"Sent {w._name(who)}." if who else "")
+    was = [c[2] for c in w.contacts if c[1] == "visited" and asked <= c[0] <= h["t"] + 45]
+    return "nobody", f"Asked {show(asked)}, too late from {show(T(r['until']))}. " + (f"The desk was at {' and '.join(dict.fromkeys(was))}." if was else "The desk went nowhere.")
+
+
 def state(w):
     all_ = [v for k, v in w.s.items() if k.startswith("room:")]
     return f"{sum(v == 'somebody was there' for v in all_)} of {len(all_)} had somebody" if all_ else "nobody has asked yet"
