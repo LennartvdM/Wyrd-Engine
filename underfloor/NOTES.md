@@ -156,7 +156,7 @@ The engine's faults, all fixed:
 
 **19, two strong agents at one desk (0.11.0, funeral week, seed 23, the same week as 15 and 16).** Harm 0, where one strong agent alone got 12 (6 when its decisions are replayed on this engine), a light one 28 and nobody 41. One run, 277 actions, 60 notes to each other.
 Two seats have twice the hours, so this compares hands as much as heads. Nothing one of them knew was missing where the other needed it. Sixteen things were done twice, nearly all without a word about it. Their opening notes crossed twice, each proposing a split and then giving in to the other's, until one wrote "final".
-What it showed is that the desk could not tell it had won. Both believed that they had left people standing alone; the engine had Tobias there in time, once for two groups in one trip, and nobody told them. One of them asked for the hearse eight times and got the same joke.
+What it showed is that the desk could not tell it had won. Both believed that they had left people standing alone; the engine had Tobias there in time, once for two groups in one trip, and nobody told them. Between them they asked the driver about the hearse ten times and got the same joke.
 Fixed in 0.11.2:
 - A colleague who goes somewhere says where and that they were in time, in one message per trip. The pad by the door says so too, and somebody sent after them hears that it is done.
 - Bram says whether the hearse drives and whether it is mended, and afterwards how it went. "Tuesday" was next Tuesday; now he says so. The garage looks different when she is out, and when she is back.
