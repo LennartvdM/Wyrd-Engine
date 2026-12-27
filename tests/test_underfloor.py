@@ -3261,3 +3261,38 @@ def test_the_report_says_who_would_have_known():
     h = next(h for h in w.harms if h["situation"].startswith("stray."))
     assert unasked(w, h)["since"] == min(m.t for m in w.messages if m.situation == h["situation"])             # not since the first letter that person ever wrote
     assert by["frost", "zhou"] is None or by["frost", "zhou"]["clue"].source == "person:zhou"
+
+
+def test_the_fire_brigade_comes_for_two_people_behind_a_door():
+    s = Session(week, 75)
+    w = s.world
+    w.advance(T("Tue 16:10"))
+    s.act("desk", "send", {"to": "Police Fire Ambulance", "where": "2D", "text": "The front door has not opened from the inside since Sunday. Two elderly residents cannot get out."})
+    w.advance(END)
+    assert small_letters.state(w, "2d") == "mended" and not [h for h in w.harms if h["situation"] == "small.2d"]
+    assert any(m.key == "emergency.2d" for m in w.messages)
+    late = Session(week, 75)
+    late.world.advance(T("Thu 10:00"))
+    late.act("desk", "call", {"to": "112", "stance": "warn", "text": "The front door of 2D is stuck and they cannot get out."})
+    assert "in two halves" in late.world.outcomes[-1]["text"]
+
+
+def test_a_plumber_notices_that_the_ceiling_is_in_the_bath():
+    s = Session(week, 75)
+    w = s.world
+    w.advance(T("Thu 15:30"))
+    assert w.s["leak"] == "down"
+    s.act("desk", "send", {"to": "Quickwater Plumbing", "where": "3C", "text": "The bathroom ceiling has come down. Please come and look for the leak."})
+    w.advance(END)
+    said = [m.text for m in w.messages if m.sender == "plumber"]
+    assert any("Ceiling is down" in x for x in said) and not any("No fault found" in x for x in said)
+
+
+def test_the_director_does_not_send_the_same_refusal_word_for_word():
+    s = Session(week, 75)
+    w = s.world
+    w.advance(T("Wed 13:00"))
+    c = w.fact("desk", "asks", kind="choice")
+    w.s["budget"], w.s["booked"] = 700, 615
+    said = [week.hear(w, "director", "ask", "May I go over budget for an electrician for the fuse box?", c)[0].true for _ in range(4)]
+    assert "Un-book one" in said[0] and len(set(said)) == 4

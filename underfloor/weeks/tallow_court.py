@@ -1376,6 +1376,9 @@ def hear_director(w, stance, text, c):
             return [P("answer", "There isn't a heater left in this town, I sent somebody to look. We have the one. You decide who.", vital=True)]
         if has(text, "electrician", "plumber", "lock", "locks", "window", "door", "fuse", "repair", "repairs", "contractor", "marsh", "quickwater", "leak", "safety"):
             if left < (95 if has(text, "plumber", "quickwater", "leak") else 150) and w.s["teun"] != "working":
+                n = w.s["told_none"] = w.s.get("told_none", 0) + 1
+                if n > 1:
+                    return [P("answer", (f"{left}. I have answered this. Un-book something, or don't send anybody.", "Is this the same letter? It is the same answer.", f"{left}.")[min(n, 4) - 2], vital=True)]
                 return [P("answer", f"There is {left} left, and I said that was my last word, and I meant it. You have booked other things this week. Un-book one. You write to the firm and say it is cancelled, it is not witchcraft.", vital=True)]
             who = "Teun is ill, so it's Marsh & Daughter" if w.s["teun"] == "sick" else "Teun does locks and leaks and fuse boxes, and he is paid already" if w.s["teun"] == "working" and not w.s.get("teun_off") else "It's Marsh & Daughter, then"
             if w.s.get("told_left") == left:
@@ -1951,6 +1954,9 @@ def send_plumber(w, where, job, c):
         elif where == "3C" and damp.wet(w):
             line, clue = damp.at_flat(w, "plumber", job, c)
             _report(w, "plumber", "3c", [P("what", line, vital=True, clue=clue)], w.why["leak"], "leak")
+        elif where == "3C" and w.s["leak"] == "down":
+            above = "Pipes above are dry. No leak. That was damp in the room." if damp.own(w) else "Water is coming from the shower above."
+            _report(w, "plumber", "3c.down", [P("what", f"Attended 3C. Ceiling is down, in the bath. {above} Plaster is not our trade.", vital=True)], w.fact("leak", "The plumber stands in 3C and looks up at the beams.", [c, w.why["leak"]]), "leak")
         elif where == "3C" and w.s["leak"] == "seeping":
             _report(w, "plumber", "3c", [P("what", "Attended 3C. No fault in this flat.", vital=True), P("where", "Water is coming from the flat above.", "Source is elsewhere.", clue="leak.above")], w.fact("leak", "The plumber looks at the wrong end of the leak.", [c, w.why["leak"]]), "leak")
         elif where == "4D" and (there := small.job(w, "The plumber", where, c)):

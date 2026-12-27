@@ -78,6 +78,16 @@ def tallow(w, stance, text, c):
             _later(w, "1b", "Fire brigade. 1B: fuse box brown on the inside, main switch off, and it stays off until an electrician or your own man has been. Good that you rang.", f, "small.1b", 50)
             return line("Main switch off, if she can reach it without touching anything brown. Then out on the landing. We're coming.")
         return line("We've had a look. " + ("It's the clock on top of it. It is a loud clock." if st("1b") in ("fine", "tidied") else "It's off, and it's cold. The rest is for an electrician."))
+    if has(text, "2d", "rooij", "iris", "cor") and has(text, "door", "stuck", "trapped", "locked", "get out", "inside", "leave"):
+        if st("2d") in ("bad", "held"):
+            f = small._mend(w, "2d", "The fire brigade opens the door of 2D from the outside. It takes four minutes. Cor van Rooij apologises to all of them.", c)
+            _later(w, "2d", "Fire brigade. 2D: door had dropped on its frame, two people inside since Sunday. Open now, and hung so that it closes. It wants a proper hinge, but not today.", f, "small.2d", 50)
+            return line("Two people, and they can't get out? Since SUNDAY? That is what we're for. Tell them to stand away from the door.")
+        if st("2d") == "late":
+            return line("We've been. The door is in two halves in the hall, and he's in hospital. There's nobody left in there to let out.")
+        return line("The door of 2D opens. It sticks, and then it opens." if st("2d") else SHED)
+    if has(text, "4b", "menon", "ravi", "twins") and has(text, "window", "ledge", "sill"):
+        return line("Everybody small out of that room, and shut the door on it, till there's a catch on that window. Ring the parents, don't write. We come when somebody is on the sill, and I'd rather not.")
     if has(text, "mother", "elderly lady", "old lady", "old woman", "missing", "wandered", "confused") and has(text, "umbrella", "tram", "missing", "blom", "henrietta", "director", "lost", "wandered") and w.s.get("stray.sent.umbrella"):
         if strays.state(w, "umbrella") == "bad":
             f = w.fact("stray.umbrella", strays.STRAYS["umbrella"]["relief"], [c, w.why["stray.sent.umbrella"]], "relief")
