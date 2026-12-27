@@ -100,6 +100,11 @@ REQUEST = re.compile(r"(?i)\b(could|can|would|will) (you|we)\b(?! (please )?(lik
 WISH = re.compile(r"(?i)\b(please|I('d| would) like you to|I need you|you must|don't|do not)\b")
 
 
+def truths_of(week, saved):
+    """What was so in a saved run. A run from before some matter had a second truth keeps the one it had."""
+    return {**getattr(week, "BEFORE", {}), **(saved.get("truths") or {})}
+
+
 def acted_on(week, w, pid, stance, text, hear):
     """Lets somebody act on what is settled only, and answer to everything. For some, hearing a name is enough (HEARS).
     Who hears an order together with a sign of the opposite, asks once which of the two it is (UNSURE: what it is about in w.s, the signs, the question, and the short answer that means "do it"), and goes by the next message."""

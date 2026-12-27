@@ -50,11 +50,11 @@ the desk is not to blame. Who hears an order and its opposite in one message ask
 
 ## The same week can mean different things
 
-In the housing week, four situations each have two possible truths. The first messages are word for word the same, so what was
+In the housing week, five situations each have two possible truths. The first messages are word for word the same, so what was
 right in one week does harm in the next: towing the van, calling pest control, turning the courier away,
-telling Sam the letter was a mistake. The seed picks the truths, or you do, in the Dials tab or with
-`--truths cat=rats,van=abandoned`. A fifth truth decides who is in real danger on Thursday. That makes
-thirty-two different weeks.
+telling Sam the letter was a mistake, sending somebody to mend a radiator that has nothing wrong with it. The seed picks the truths, or you do, in the Dials tab or with
+`--truths cat=rats,van=abandoned`. A sixth truth decides who is in real danger on Thursday. That makes
+sixty-four different weeks.
 
 ## After closing
 

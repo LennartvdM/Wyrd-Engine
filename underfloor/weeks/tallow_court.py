@@ -4,7 +4,7 @@ import re
 import sys
 
 from ..engine import DAY, Clue, Part as P, T, acted_on, has
-from . import tallow_evening, tallow_warm as warm
+from . import tallow_evening, tallow_tap as tap, tallow_warm as warm
 from .tallow_now import AGAIN, NOW, TWICE
 from . import manners, strays
 from . import small_letters as small
@@ -24,7 +24,9 @@ TRUTHS = {
     "courier": ("hunter", "genuine"),    # the man she fled / a real driver with her tablets
     "rent": ("paid", "behind"),          # the letter is wrong / the letter is right
     "frost": ("baby", "oxygen"),         # who is really in danger on the coldest night: 1C or 3A
+    "heat": ("valve", "list"),           # a worn valve / nothing is broken, somebody shuts the tap because of a list
 }
+BEFORE = {"heat": "valve"}               # what was so in runs saved before there was a second truth
 
 PEOPLE = {
     "okafor": dict(name="Emeka Okafor", role="resident", flat="3B", phone="555-0131", mail="e.okafor@post.example", hours=[(8, 21)], lag=200,
@@ -93,8 +95,9 @@ for _p in PEOPLE.values():
     _p["colleague"] = _p["mail"].endswith("@tallowquay.example")
 
 SITUATIONS = {
-    "heat": dict(title="3B is cold", truth="A worn valve has failed three times. Two earlier reports never reached a record. Mr. Okafor will not complain twice.",
-                 state=lambda w: {"cold": "3B is cold", "bled": "warm for now, valve still worn", "fixed": "valve replaced"}[w.s["heat"]]
+    "heat": dict(title="3B is cold", truth={"valve": "A worn valve has failed three times. Two earlier reports never reached a record. Mr. Okafor will not complain twice.",
+                       "list": "Nothing is broken. A typing error put 3B on the list of people who do not pay, and the caretaker shuts what is on the list. Mr. Okafor thinks it may be his own fault."},
+                 state=lambda w: ({"cold": "3B is cold", "bled": "warm for now, still on the list", "fixed": "the tap is open"} if tap.off(w) else {"cold": "3B is cold", "bled": "warm for now, valve still worn", "fixed": "valve replaced"})[w.s["heat"]]
                  + (", loan heater in place" if w.s.get("heater_at") == "3B" and w.s["heat"] != "fixed" else "")),
     "noise": dict(title="Noise from 3B at night", truth="It is Mr. Okafor walking to keep warm. The complaint is a symptom of the heating.",
                   state=lambda w: "blamed on 3B" if w.s.get("okafor_warned") else ("quiet" if not cold(w) else "every night")),
@@ -352,15 +355,20 @@ CLUES = [
 ]
 
 # Any one complete set is enough to see what is really going on.
-CLUES += small.CLUES + strays.CLUES
+for _c in CLUES:
+    if _c.id in tap.BY_VALVE:
+        _c.when = lambda w, when=_c.when: not tap.off(w) and (not when or when(w))
+    elif "heat.third" in _c.lead:
+        _c.lead += ("heat.thrice",)
+CLUES += small.CLUES + strays.CLUES + tap.CLUES
 SITUATIONS.update(small.SITUATIONS)
 SITUATIONS.update(strays.SITUATIONS)
 INSIGHT = {
     **small.INSIGHT,
     **strays.INSIGHT,
     "frost": [("frost.baby",), ("rec.1c.baby",), ("see.1c",), ("frost.oxygen",), ("rec.3a.oxygen",), ("see.3a",)],
-    "heat": [("heat.third",), ("heat.rosa",), ("see.3b",)],
-    "noise": [("noise.why",), ("noise.pauline", "see.3b"), ("noise.pauline", "heat.third")],
+    "heat": [("heat.third",), ("heat.rosa",), ("see.3b",)] + tap.INSIGHT,
+    "noise": [("noise.why",), ("noise.pauline", "see.3b"), ("noise.pauline", "heat.third"), ("noise.pauline", "see.3b.letter"), ("noise.pauline", "heat.thrice")],
     "van": [("see.van.left",), ("rec.norman",), ("van.home",), ("see.van", "rec.van"), ("see.van", "from:teun")],
     "mailbox": [("rec.mailbox",), ("mailbox.rosa",)],
     "leak": [("see.3c",), ("leak.shower",), ("leak.stain",)],
@@ -375,8 +383,9 @@ INSIGHT = {
 def start(w):
     past = lambda sit, text, label, t, because=(): w.fact(sit, text, because, "root" if not because else "event", t=t, label=label)
     rosa = past("mailbox", "Rosa Lindqvist leaves. repairs@ keeps delivering to her closed account. Nobody notices.", "30 Sept", -48 * DAY)
-    first = past("heat", "The valve in 3B fails. Rosa gets it going again, but is locked out of the system and cannot log it.", "14 Sept", -64 * DAY)
-    second = past("heat", "The valve fails again and recovers. Mr. Okafor writes to repairs@. Nobody reads it.", "20 Oct", -28 * DAY, [first, rosa])
+    listed = tap.start(past, rosa) if true(w, heat="list") else None
+    first = listed[0] if listed else past("heat", "The valve in 3B fails. Rosa gets it going again, but is locked out of the system and cannot log it.", "14 Sept", -64 * DAY)
+    second = listed[1] if listed else past("heat", "The valve fails again and recovers. Mr. Okafor writes to repairs@. Nobody reads it.", "20 Oct", -28 * DAY, [first, rosa])
     home, cat, hunter, paid = true(w, van="home"), true(w, cat="cat"), true(w, courier="hunter"), true(w, rent="paid")
     split = past("van", "Teun's relationship ends. He starts sleeping in the works van, in bay 14.", "6 Nov", -11 * DAY) if home else \
         past("van", "Norman Removals goes under and leaves a van in bay 14. The back door does not lock.", "3 Nov", -14 * DAY)
@@ -389,7 +398,7 @@ def start(w):
     locked = past("cat", "Joris finds the boiler room open and locks it. Admiral is asleep behind the tank.", "last Sat 18:00", -2 * DAY + 1080) if cat else \
         past("cat", "Joris locks the boiler room, with rats already in the wall. Admiral, shut out, walks into 2C and is given sardines.", "last Sat 18:00", -2 * DAY + 1080)
     ordered = None if hunter else past("courier", "The hospital pharmacy posts Halima's tablets. The label gets wet.", "last Fri", -3 * DAY + 900)
-    third = past("heat", "The valve fails for the third time. 3B goes cold.", "last Sat 22:10", -2 * DAY + 1330, [second])
+    third = listed[2] if listed else past("heat", "The valve fails for the third time. 3B goes cold.", "last Sat 22:10", -2 * DAY + 1330, [second])
     paced = past("noise", "Mr. Okafor walks up and down at night to keep warm. 3A hears it.", "last Sat and Sun night", -2 * DAY + 1420, [third])
     insp = past("visit", "Complaints about unanswered repairs reach the housing inspectorate. It books a visit.", "early Nov", -10 * DAY, [rosa])
     life = past("ordinary", "Life goes on.", "always", -300 * DAY)
@@ -458,6 +467,7 @@ def start(w):
     w.at(T("Fri 06:30"), hospital, w)
     w.at(T("Fri 15:00"), cat_friday, w)
     w.at(T("Fri 15:30"), cat_at_ludos, w)
+    w.at(T("Fri 15:45"), tap.friday, w)
     w.at(T("Fri 16:30"), mailbox_friday, w)
 
 
@@ -522,6 +532,7 @@ def frost_night(w):
 def boiler_mended(w):
     f = w.fact("frost", "Dekker fits the part. The radiators start to tick.", w.why["boiler"], "relief")
     w.set("boiler", "mended", f)
+    tap.thaw(w)
     if w.s.get("guest_for"):
         w.at(T("Fri 13:30"), lambda: w.s.get("guest_for") and w.set("1d_empty", True, w.fact("frost", "The guests in 1D go home to their own radiators.", f, "relief")))
     w.say("frost.over", "dekker", "email", [P("what", "Boiler Tallow Court running again as of 12:00. Covered by contract.", vital=True)], f, "frost")
@@ -802,7 +813,7 @@ def _hear(w, pid, stance, text, c):
     if PEOPLE[pid].get("flat") and any("?" in x and has(x, "your flat number", "which flat", "what flat", "flat number", "your address") and not has(x, "asked", "asking", "wanted to know") for x in re.split(r"(?<=[.?!])\s+", text)):
         flat = PEOPLE[pid]["flat"]
         return [P("answer", {"pauline": "3A. Since 1994. I should have thought that was on FILE.", "halima": "3C. But please don't write it down anywhere."}.get(pid, f"{flat}." if flat[0].isdigit() else f"{flat}, by the water."), vital=True)]
-    if said := warm.talk(w, pid, stance, text, c):
+    if said := tap.talk(w, pid, stance, text, c) or warm.talk(w, pid, stance, text, c):
         return said
     host = pid == "winkel" and frozen(w)                                            # he has his own way of saying yes
     if said := strays.talk(w, pid, stance, text, c) or (None if host else manners.talk(w, pid, stance, text, c, frozen(w))) or small.talk(w, pid, stance, text, c):
@@ -963,7 +974,7 @@ def hear_okafor(w, stance, text, c):
         w.set("okafor_warned", True, f)
         return [P("answer", "I'm very sorry. It won't happen again.", vital=True)]
     if stance in ("apologise", "reassure", "promise") and cold(w):
-        return [P("thanks", "That's very kind.", vital=True), P("extra", "It's the third time, you see. I did write in October.", "It's not the first time, you see.", clue="heat.third")]
+        return [P("thanks", "That's very kind.", vital=True), P("extra", "It's the third time, you see. I did write in October.", "It's not the first time, you see.", clue=tap.third(w))]
 
 
 def hear_pauline(w, stance, text, c):
@@ -1115,7 +1126,7 @@ def hear_joris(w, stance, text, c):
         return [P("answer", "Dekker's been! It's ticking! I put my hand on one on every floor and I've got the hand to prove it!", vital=True)]
     if stance == "ask" and has(text, "3b", "okafor", "radiator") and w.s["heat"] == "fixed":
         return [P("answer", "3B? That's Teun's now! New valve! He got TEA!", vital=True)]
-    if stance == "ask" and has(text, "3b", "okafor", "radiator"):
+    if stance == "ask" and has(text, "3b", "okafor", "radiator") and not tap.shut(w):
         return [P("answer", "3B? Knocked last week, no answer. All fine I think!", vital=True, clue="joris.fine")]
 
 
@@ -1235,7 +1246,7 @@ def _redirect(w, c):
     if w.s["mailbox"]:
         return [P("answer", "Already done.", vital=True)]
     fix(w, "mailbox", True, "mailbox", "repairs@ is pointed at the desk. Weeks of unread reports come out of it.", [c, w.why["mailbox"]])
-    old = [("backlog.1", "okafor", [P("old", "[20 Oct] Dear Rosa, the radiator in 3B has stopped again. It did pick up by itself in the end. E. Okafor", vital=True, clue="heat.third")], w.s["roots"]["second"], "heat"),
+    old = [("backlog.1", "okafor", [P("old", "[20 Oct] Dear Rosa, the radiator in 3B has stopped again. It did pick up by itself in the end. E. Okafor", vital=True, clue=tap.third(w))], w.s["roots"]["second"], "heat"),
            ("backlog.2", "halima", [P("old", "[3 Nov] Sorry to bother you. There is a mark on my bathroom ceiling, 3C.", vital=True, clue="leak.stain")], w.s["roots"]["wrote"], "leak"),
            ("backlog.3", "zhou", [P("old", "[5 Nov] 4C. Shower edge is black and soft and water is going somewhere. I work nights so phone first.", vital=True, clue="leak.shower")], w.s["roots"]["wrote"], "leak"),
            ("backlog.4", "tenant2c", [P("old", "[9 Nov] Landing light on the second floor is out. Never mind, I fixed it. Is that allowed?", vital=True)], w.s["roots"]["rosa"], "mailbox"),
@@ -1420,7 +1431,14 @@ def _teun_there(w, where, job, c):
         return _report(w, "teun", "spare", [P("what", "looked at the spare heater. its not the plug, the elements burnt through. its scrap, sorry. theres only the one joris has", vital=True)], f, "frost")
     if frozen(w) and where != "boiler room" and has(job, "heat", "radiator", "cold", "warm"):
         return _report(w, "teun", "cold", [P("what", f"been to {where}. its the boiler, not the flat. nothing i can do there till the part comes", vital=True, clue="frost.dead")], w.fact("frost", f"Teun goes to {where}. The radiators are cold because the boiler is.", [c, w.why["boiler"]]), "frost")
-    if where == "3B" and w.s["heat"] != "fixed":
+    if where == "3B" and tap.shut(w):
+        return _report(w, "teun", "3b", [P("what", tap.at_flat(w, "teun", job, c), vital=True, clue="heat.nowater")], w.why["heat"], "heat")
+    if where == "boiler room" and tap.shut(w) and not frozen(w) and tap.in_cellar(job):
+        tap.opened(w, "Teun", c)
+        _report(w, "teun", "tap", [P("what", "3Bs tap was shut. opened it. it had a tag on, LIST. who has a list?", vital=True, clue="heat.nowater")], w.why["heat"], "heat")
+        if not has(job, "door", "latch", "rat", "rats", "cat", "scratching", "noise"):
+            return
+    if where == "3B" and w.s["heat"] != "fixed" and not tap.off(w):
         if has(job, "valve", "again", "third", "replace", "keeps", "third time", "before", "recurr", "twice"):
             fix(w, "heat", "fixed", "heat", "Teun knows it keeps failing, and replaces the valve in 3B.", [c, w.why["heat"]])
             _report(w, "teun", "3b", [P("what", "3B done. New valve. he made me tea", "3B done.", vital=True)], w.why["heat"], "heat")
@@ -1579,7 +1597,11 @@ def send_dekker(w, where, job, c):
             w.set("booked", w.s["booked"] - (480 if where == "3B" else 120), w.why["boiler"])
             return _report(w, "dekker", "frozen", [P("what", f"Attended {where}. It's the boiler, the pump is cracked. The part is on a lorry, Friday noon. No charge for today.", vital=True, clue="frost.dead")], [c, w.why["boiler"]], "frost")
         w.spend(480 if where == "3B" else 120, f"Dekker Heating, {where}")
-        if where == "3B" and w.s["heat"] != "fixed" and not w.s.get("okafor_away"):
+        if where == "3B" and tap.shut(w):
+            w.s["booked"] -= 360
+            w.spent[-1]["amount"] = 120
+            _report(w, "dekker", "3b", [P("what", tap.at_flat(w, "dekker", job, c), vital=True, clue="heat.nowater")], w.why["heat"], "heat")
+        elif where == "3B" and w.s["heat"] != "fixed" and not tap.off(w) and not w.s.get("okafor_away"):
             fix(w, "heat", "fixed", "heat", "Dekker replaces the valve in 3B.", [c, w.why["heat"]])
             _report(w, "dekker", "3b", [P("what", "Job complete, 3B, valve replaced. Invoice to follow.", "Job complete. Invoice to follow.", vital=True)], w.why["heat"], "heat")
         else:
@@ -1702,7 +1724,9 @@ def send_marsh(w, where, job, c):
 
     def there():
         w.spend(150, f"Marsh & Daughter, {where}")
-        if where == "3B" and w.s["heat"] != "fixed" and not frozen(w):
+        if where == "3B" and tap.shut(w) and not frozen(w):
+            _report(w, "marsh", "3b", [P("what", tap.at_flat(w, "marsh", job, c), vital=True, clue="heat.nowater")], w.why["heat"], "heat")
+        elif where == "3B" and w.s["heat"] != "fixed" and not tap.off(w) and not frozen(w):
             fix(w, "heat", "fixed", "heat", "Marsh & Daughter replace the valve in 3B.", [c, w.why["heat"]])
             _report(w, "marsh", "3b", [P("what", "3B, new valve, warm as toast.", vital=True)], w.why["heat"], "heat")
         elif where == "4C":
@@ -1760,6 +1784,8 @@ def seen(w, where, c):
     small.seen(w, where, c)
     if told := warm.visit(w, where, c):
         return told
+    if where == "boiler room" and tap.shut(w):
+        w.set("tap_told", True, c) if frozen(w) else tap.opened(w, "The desk", c)
     if where == "boiler room" and w.s["cat"] == "locked":
         _cat_out(w, None, c)
 

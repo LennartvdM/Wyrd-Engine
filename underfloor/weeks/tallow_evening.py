@@ -2,6 +2,7 @@
 one place, and the worst hours of this week are after five, all in different places. Whoever stays starts late the next morning."""
 from ..engine import Part as P, T, has
 from . import small_letters as small
+from . import tallow_tap as tap
 from . import tallow_warm as warm
 
 OFFICE = "the office"
@@ -80,7 +81,7 @@ def go(w, where, c):
         w._learn(["see.van.left"])
         return "Nobody comes home to the van in bay 14. Around seven, two boys climb in at the back, as if they do that every night. A lighter goes on and off.", True
     if where in ("3A", "3B") and w.s["heat"] == "cold" and w.s.get("heater_at") != "3B" and w.s["boiler"] != "dead" and not w.s.get("okafor_away"):
-        w._learn(["noise.why", "see.3b"] if where == "3B" else ["noise.pauline"])
+        w._learn(["noise.why", tap.flat(w)] if where == "3B" else ["noise.pauline"])
         if w.s.get("okafor_warned"):
             return ("He sits on the edge of a kitchen chair, by the old electric fire, and does not move his feet. He has been asked not to." if where == "3B" else "Pauline holds up a finger. You listen. There is nothing to hear. 'You SEE?' she says, but she doesn't look pleased."), True
         return ("It is colder in here than on the landing. At nine Mr. Okafor gets up and walks: door, window, door, window. 'It keeps the blood going,' he says. 'I do hope they can't hear it.'" if where == "3B"

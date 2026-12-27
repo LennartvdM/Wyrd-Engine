@@ -95,6 +95,15 @@ def careful(session, ask_first=True):
     def tend():
         """Deal with one small letter, if there is one. Returns whether there was."""
         for m in w.messages:
+            if m.key in seen or not any(x in m.text for x in ("lower down", "closed somewhere below", "off downstairs", "3B! Shut it again")):
+                continue
+            seen.add(m.key)                                    # nothing wrong with the radiator: then what does the paper say?
+            if "914" in do("lookup", text="3B") or not ask_first:
+                do("call", to="Yusuf Demir", text="3B: 914 cannot be right for one radiator. Is that a real reading? Please correct it and take Mr. Okafor off the list.")
+                if "0214" in w.outcomes[-1]["text"]:
+                    do("call", to="Emeka Okafor", stance="inform", text="The letter from Accounts was a mistake. You owe nothing.")
+            return True
+        for m in w.messages:
             if m.key in seen or not m.key.startswith(("small.", "director.paint", "seller", "it", "umbrella")) or m.key.endswith((".after", ".again")):
                 continue
             if m.key.endswith(".nudge"):

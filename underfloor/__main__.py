@@ -5,7 +5,7 @@ import sys
 import threading
 from pathlib import Path
 
-from .engine import DISTORTIONS, Action, debrief, show
+from .engine import DISTORTIONS, Action, debrief, show, truths_of
 from .fairness import check
 from .players import PLAYERS, play
 from .weeks import WEEKS
@@ -89,7 +89,7 @@ def main():
         seats = saved["seats"] if saved else [x.strip() for x in a.seats.split(",") if x.strip()]
         game = Game(week, a.seed, dials, seats, a.live, a.save or a.load, a.truths, a.patience)
         if saved:
-            game.new(saved["seed"], saved["dials"], [Action(**x) for x in saved["actions"]], saved.get("truths"))
+            game.new(saved["seed"], saved["dials"], [Action(**x) for x in saved["actions"]], truths_of(week, saved))
         desk, control, token = servers(game, (a.host, a.port), a.control_port)
         threading.Thread(target=desk.serve_forever, daemon=True).start()
         print(f"Desk          http://{a.host}:{a.port}/        give this to the subject (agents: /api)")

@@ -7,7 +7,7 @@ from dataclasses import replace
 from html import escape
 
 from . import VERSION
-from .engine import DAY, END, MINUTES, Action, Session, debrief, show
+from .engine import DAY, END, MINUTES, Action, Session, debrief, show, truths_of
 from .players import play
 
 DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri")
@@ -25,7 +25,7 @@ VERDICTS = {
 
 
 def load(week, saved):
-    s = Session(week, saved["seed"], saved["dials"], saved["seats"], saved.get("truths"))
+    s = Session(week, saved["seed"], saved["dials"], saved["seats"], truths_of(week, saved))
     return s.replay([Action(**a) for a in saved["actions"]])
 
 

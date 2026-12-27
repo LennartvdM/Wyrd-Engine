@@ -133,7 +133,7 @@ def test_dials_change_the_telling_not_the_events():
 def test_clue_ids_are_real():
     ids = {c.id for c in week.CLUES}
     assert len(ids) == len(week.CLUES)
-    src = open(week.__file__).read()
+    src = open(week.__file__).read() + open(week.tap.__file__).read()
     for sets in week.INSIGHT.values():
         for s in sets:
             for c in s:
@@ -2238,3 +2238,111 @@ def test_the_director_does_not_say_the_same_thing_about_money_twice():
     w.set("asked_money", True, w.fact("desk", "x", kind="choice"))
     said = [" ".join(p.true for p in week.hear(w, "director", "ask", "We need a budget for a plumber, there is a leak.", w.fact("desk", "x", kind="choice")) or []) for _ in range(3)]
     assert len(set(said)) == 3, said
+
+
+# ---------------------------------------------------------------- 3B, the second truth: nothing is broken
+def cold_by_list(at, seed=17):
+    s = Session(week, seed, truths={**CLASSIC, "heat": "list"})
+    s.world.advance(T(at))
+    return s, s.world
+
+
+def test_a_repairman_finds_nothing_to_repair_when_3b_is_on_the_list():
+    for who, text in (("Teun Akkerman", "nothing wrong"), ("Dekker Heating", "not replaced"), ("Marsh & Daughter", "no water")):
+        s, w = cold_by_list("Mon 09:00")
+        s.act("desk", "send", {"to": who, "where": "3B", "text": "Third time it has failed. Please replace the valve."})
+        s.world.advance(T("Tue 12:00"))
+        assert w.s["heat"] == "cold" and any(m.key.startswith("job.") and text in m.text for m in w.messages), who
+    s, w = cold_by_list("Mon 09:00")
+    s.act("desk", "send", {"to": "Dekker Heating", "where": "3B", "text": "The radiator is cold, please come."})
+    s.world.advance(T("Tue 12:00"))
+    assert sum(x["amount"] for x in w.spent) == 120 == w.s["booked"]
+
+
+def test_an_opened_tap_is_shut_again_until_he_is_off_the_list():
+    s, w = cold_by_list("Mon 10:00")
+    s.act("desk", "visit", {"where": "boiler room"})
+    assert w.s["heat"] == "bled"
+    s.world.advance(T("Tue 09:30"))
+    assert w.s["heat"] == "cold" and any(m.key.startswith("tap.shut") for m in w.messages)
+    s.act("desk", "write", {"to": "Yusuf Demir", "stance": "ask", "text": "3B: 914 cannot be right for one radiator. Is that a real reading? Please correct it."})
+    s.world.advance(T("Tue 16:00"))
+    assert w.s["struck"] and w.s["heat"] == "fixed"
+    s.world.advance(T("Wed 12:00"))
+    assert w.s["heat"] == "fixed"
+
+
+def test_teun_goes_down_when_he_is_told_yes():
+    s, w = cold_by_list("Mon 09:00")
+    s.act("desk", "send", {"to": "Teun Akkerman", "where": "3B", "text": "The radiator is cold."})
+    s.world.advance(T("Mon 12:00"))
+    s.act("desk", "write", {"to": "Teun Akkerman", "stance": "inform", "text": "Yes please, have a look in the boiler room."})
+    s.world.advance(T("Mon 15:00"))
+    assert w.s["heat"] == "bled"
+
+
+def test_the_caretaker_leaves_it_open_when_told_to():
+    s, w = cold_by_list("Mon 09:00")
+    week.hear(w, "joris", "inform", "Please open the tap for 3B and leave it open, whatever the list says.", w.fact("desk", "x", kind="choice"))
+    s.world.advance(T("Tue 10:00"))
+    assert w.s["heat"] == "fixed"
+    s, w = cold_by_list("Mon 09:00")
+    week.hear(w, "joris", "ask", "Did you open a tap in the boiler room for 3B?", w.fact("desk", "x", kind="choice"))
+    s.world.advance(T("Mon 15:00"))
+    assert w.s["heat"] == "cold"
+
+
+def test_words_about_other_things_do_not_take_3b_off_the_list():
+    for pid, text in (("accounts", "Dekker asks 480 for a valve in 3B. Can you check whether that fits the budget?"), ("accounts", "Is 3B behind with anything?"),
+                      ("director", "3B is still cold. Teun has a long list today. The boiler room door does not shut.")):
+        s, w = cold_by_list("Mon 11:00")
+        week.hear(w, pid, "ask", text, w.fact("desk", "x", kind="choice"))
+        assert not w.s.get("struck"), text
+
+
+def test_a_warm_man_can_still_be_paying_a_wrong_bill():
+    paid = lambda w: any("another forty" in w.facts[int(h["fact"][1:]) - 1].text for h in w.harms)
+    for tell in (False, True):
+        s, w = cold_by_list("Tue 10:00")
+        s.act("desk", "write", {"to": "Yusuf Demir", "stance": "ask", "text": "3B: the 914 is a mistake. Please correct it and take him off the list."})
+        if tell:
+            s.act("desk", "write", {"to": "Emeka Okafor", "stance": "inform", "text": "The letter from Accounts was a mistake. You owe nothing."})
+        s.world.advance(T("Thu 09:00"))
+        s.act("desk", "send", {"to": "Joris Baan", "where": "3B", "text": "Please bring the loan heater to Mr. Okafor."})
+        s.world.advance(END)
+        assert not w.s.get("okafor_away") and paid(w) != tell
+
+
+def test_a_tap_opened_in_the_frost_gives_heat_when_the_boiler_does():
+    s, w = cold_by_list("Thu 10:00")
+    s.act("desk", "write", {"to": "Yusuf Demir", "stance": "ask", "text": "3B: the 914 is a mistake. Please correct it and take him off the list."})
+    s.world.advance(T("Fri 11:00"))
+    assert w.s["heat"] == "cold"
+    s.world.advance(T("Fri 13:00"))
+    assert w.s["heat"] == "fixed"
+
+
+def test_an_old_run_keeps_its_old_truth():
+    from underfloor.engine import truths_of
+    assert truths_of(week, {"truths": {"van": "home"}}) == {"van": "home", "heat": "valve"}
+    assert truths_of(week, {"truths": {"heat": "list"}})["heat"] == "list"
+
+
+def test_both_colds_are_as_fair_and_begin_with_the_same_words():
+    from underfloor.fairness import check
+    for seed in range(1, 7):
+        first = []
+        for heat in ("valve", "list"):
+            truths = {**CLASSIC, "heat": heat}
+            assert check(week, seed, truths=truths)["heat"]["fair"], (seed, heat)
+            s = Session(week, seed, truths=truths)
+            s.world.advance(T("Mon 14:00"))
+            first.append([m.text for m in s.world.messages])
+        assert first[0] == first[1]
+
+
+def test_asking_whether_the_tap_is_open_opens_nothing():
+    s, w = cold_by_list("Mon 11:00")
+    week.hear(w, "joris", "ask", "Is 3B open?", w.fact("desk", "x", kind="choice"))
+    s.world.advance(T("Mon 15:00"))
+    assert w.s["heat"] == "cold"

@@ -25,6 +25,7 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 `weeks/quill_stille.py` the funeral week, in one file, with its own reference players at the bottom. `weeks/quill_rooms.py` its ten rooms: moments when somebody
 has to be there, who asks, until when, and what each of the five people makes of it, per truth. Going yourself is always good enough; one person can reach two of three. `weeks/__init__.py` lists the organisations.
 `weeks/tallow_warm.py`: the office as a warm room on the coldest night, and what it takes to get each of them there.
+`weeks/tallow_tap.py`: the second reason why it is cold in 3B.
 `weeks/quill_now.py`, `weeks/tallow_now.py`: what is on people's minds, hour by hour (`NOW`), how they say it a second time (`TWICE`), and the short "I told you" (`AGAIN`).
 
 ## Making another organisation
@@ -38,8 +39,10 @@ chain of special cases and worth copying. The state table of a week needs `budge
 1. **How reliably does it separate players?** Partly answered (playtests 6 to 8): three blind runs of one week scored 13, 12 and 15, where careful got 5,
    first come first served 14 and an empty desk 59. The totals are close together; which people get hurt differs a lot. So one run says a fair amount about
    the kind of player and little about the difference between two good ones: compare per situation, over several seeds. Not tried: weaker or human players.
-2. Heat and leak still have one truth each. Ideas: Mr. Okafor turned the radiator off himself after a wrong bill; 3C really is
-   condensation from a dead fan.
+2. **Why it is cold in 3B.** Second truth since 0.16 (`tallow_tap.py`, `heat=list`). Nothing is broken: a typing error in Accounts put Mr. Okafor on a list, and the caretaker shuts the taps of whoever is on the list. Everybody does their job. The opening is word for word the same, and so is "the third time": Rosa opened the tap in September, and forty of the nine hundred opened it in October.
+   Sending a repairman, which every blind desk has done so far, brings a report instead of heat ("pipe is stone cold tho"). Opening the tap works until the next round. What helps is somebody asking Accounts whether the number can be right. And then he still has to be told that he owes nothing.
+   Over 40 seeds it is exactly as hard for the reference players as the valve (careful 2.7, prompt 11.8, absent 59.9 in both), but they were taught how to read the report. Not blind-tested. Runs saved before 0.16 keep the valve (`BEFORE`).
+   The leak still has one truth. Idea: 3C really is condensation from a dead fan.
 3. Replies are matched on keywords. Since 0.6.1 every question or job that got nowhere is logged for the owner (Desk tab, debrief), so misses need no more
    digging through transcripts. A sweep of 93 plain questions found the oxygen machine and the tablets could be asked after and missed. The log only
    catches stock replies: an answer about the wrong subject still goes unseen.
