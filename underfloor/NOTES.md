@@ -24,6 +24,7 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 `weeks/strays.py` the three messages anybody would skip, `weeks/manners.py` ordinary answers to ordinary questions. All of that is the housing week.
 `weeks/quill_stille.py` the funeral week, in one file, with its own reference players at the bottom. `weeks/quill_rooms.py` its ten rooms: moments when somebody
 has to be there, who asks, until when, and what each of the five people makes of it, per truth. Going yourself is always good enough; one person can reach two of three. `weeks/__init__.py` lists the organisations.
+`weeks/tallow_warm.py`: the office as a warm room on the coldest night, and what it takes to get each of them there.
 `weeks/quill_now.py`, `weeks/tallow_now.py`: what is on people's minds, hour by hour (`NOW`), how they say it a second time (`TWICE`), and the short "I told you" (`AGAIN`).
 
 ## Making another organisation
@@ -50,7 +51,7 @@ chain of special cases and worth copying. The state table of a week needs `budge
    and it has the hours to do so. What was missing is scarcity, as in the housing week. Since 0.9.0 there are ten rooms (below), and the next two blind desks earned 2 and 7. It separates players now. Still open: whether it is hard enough for a strong agent that watches the clock.
 7. **Second replies.** Done in 0.10 (`quill_now.py`, `tallow_now.py`): lines about the present, said once, before anybody repeats themselves. Verbatim repeats in six replayed runs: 39, now 11, on 311 calls. What is
    left is a first answer about the wrong subject, which only a reader notices. The housing week hardly had the problem (4 in three runs).
-8. **Weaker players.** Tried once in 0.10 (playtests 15 and 16): the same week, a strong agent and a light one, 12 against 28. One pair, one week: worth repeating on other seeds, and on the housing week.
+8. **Weaker players.** Tried once in 0.10 (playtests 15 and 16): the same week, a strong agent and a light one, 12 against 28. A second pair on the housing week (playtests 17 and 18): 14 against 42. Worth repeating on other seeds.
 
 9. **Several people at one desk.** Built in 0.11: private knowledge per seat, `tell`, a diary without contents, people who notice there are two of you, and "Between them" in the debrief. Not blind-tested when built.
    What a note gets across is guessed from its words (`_do_tell`): two of a clue's words, or one and the name of its source. The owner's page says "as far as the engine can tell" for that reason.
@@ -138,3 +139,17 @@ What they found:
 - A colleague told a day ahead to be somewhere did nothing. Now they go by themselves (`_ahead` in quill_rooms.py).
 - The crematorium could not be asked to look at an arm. It can, and that turns the worst thing in the week (9) into a bad afternoon (2).
 - Searching "R.C." found nothing although the file says R.C. A search without hits now looks inside the records.
+
+**17 and 18, the housing week twice (0.10.1, seed 31, van home, rats, hunter, rent behind, oxygen): a strong agent and a light one.** Harm 14 and 42 (careful 2, prompt 8, obedient 63, absent 62). The second pair, and the gap is
+there again: 12 against 28 in the funeral week, 14 against 42 here. The same decisions on 0.11.1: 9 and 43. The strong one's points were partly ours, the light one's were its own. It never rang the man in the van, never read the
+parking record as an answer, asked the director for signatures all week and got the same line nine times, put the only heater with the man who has a stove, and gave the caretaker's "all fine!" three chances.
+Neither of them stopped FlowDesk. Both lost the child on the stairs: one of them because it believed "Checked 4A, all fine!".
+The engine's faults, all fixed:
+- "Leave what you're on and go there now" *struck the job off the list*. The most dangerous job of Tuesday was gone and everything after it came a day late. Cancelling words only count when they are about the job.
+- "EMERGENCY, drop everything" went to the back of the queue.
+- The strong one did everything right to open the office as a warm room: asked the director, got the code out of Rosa, invited half the building, sent somebody to fetch the oldest. Nothing happened. Now it works (`tallow_warm.py`), and what it takes
+  differs per person: Mr. Okafor will not come to be helped, but he will come to pour the tea.
+- Confirming a booking with a contractor booked it a second time.
+- Harmless things stayed broken after they had been mended, and a contractor reported in the technician's own words.
+- "Is somebody coming, though?" ten times in two runs. Everybody who waits now has two or three ways of saying so (`HELD`), and `TWICE` works in this week too.
+- The director's last word was their only word. Now they say what the desk needs to hear: you don't need my signature to mend something.

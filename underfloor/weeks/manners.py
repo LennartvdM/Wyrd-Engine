@@ -27,6 +27,8 @@ COLD = {
     "femi": "We're all in one room under everything we own. It's honestly kind of nice.", "halima": "I have blankets. Thank you for asking. People don't, usually.", "sam": "I've got oven gloves on, so I can't type much. It's fine though.",
     "tenant2c": "Two jumpers and a very small stove for camping. Not lit! Not lit.", "winkel": "I've a stove. I've always had a stove. They laughed at me in 1994.",
 }
+OFFICE = {"rooij": "We're down in your office. Cor has the good chair. He says he's never going home.", "sam": "I'm at your spare desk. Somebody rang for you, I took a message, it was about bins.", "femi": "We're all in your office! Jonah's found the laminator.",
+          "bos": "I am in your MEETING ROOM. It has a DOOR. I may STAY.", "holt": "I'm down in your office with the thermos. It's like the canteen in '84."}
 WARM_HERE = {"lotte": "It's warm, yes. We've our own boilers on the Row.", "dennis": "It's warm here, yes. We've our own boilers on the Row. There's a chair free, if it comes to that."}
 
 
@@ -71,15 +73,17 @@ def talk(w, pid, stance, text, c, frozen):
             return line(BEDS[pid])
     if pid == "femi" and w.s.get("stray.it") == "late" and has(text, "toe", "toes", "foot", "feet", "doctor", "frostbite", "numb"):
         return line("Went to the walk-in. They're staying on, apparently. One's gone purple. Jonah has given it a name.")
-    if pid == "rooij" and st == "mended" and has(text, "photo", "photograph", "picture"):
+    if pid == "rooij" and st in ("mended", "tidied") and has(text, "photo", "photograph", "picture"):
         w.set("photo", "rooij", w.fact("visit", "Iris and Cor van Rooij would love to be photographed, with their door.", c, "relief"))
         return line("Cor's gone to find his tie. He'd like the door to be in it. Open.")
-    if pid == "rooij" and st == "mended" and has(text, "breath", "breathing", "cough", "how is cor", "how's cor", "his chest"):
+    if pid == "rooij" and st in ("mended", "tidied") and has(text, "breath", "breathing", "cough", "how is cor", "how's cor", "his chest"):
         return line("He coughs. He says it's the good kind. He's been up and down to that lobby four times.")
     if pid == "rooij" and st == "late" and has(text, "how is he", "how is cor", "how's cor", "breath", "breathing", "cough", "coming home"):
         return line("They've got a tube in his nose and he's told the whole ward about our plants. Not this week, they say.")
     if pid == "rooij" and st == "late" and has(text, "your door", "the door", "yourself", "and you", "family", "stay with"):
         return line("I leave the door open now. There's a draught, but I leave it open.")
+    if frozen and w.s.get("office:" + pid) and has(text, "warm", "cold", "heating", "freezing", "heater", "tonight", "last night", "through the night", "office"):
+        return line(OFFICE.get(pid, "We came down to your office in the end. It was warm. Somebody kept pouring tea."))
     if frozen and has(text, "warm", "cold", "heating", "freezing", "heater", "tonight", "last night", "through the night"):
         if pid in WARM_HERE and st != "late":
             return line(WARM_HERE[pid])
@@ -87,6 +91,6 @@ def talk(w, pid, stance, text, c, frozen):
             return line(COLD[pid])
     if k and w.s["boiler"] == "mended" and has(text, "warm", "heating", "radiator", "radiators", "boiler") and pid not in WARM_HERE and st != "late":
         return line("It's coming back, thank you. You can hear it ticking all over the building.")
-    if st in ("mended", "fine", "late") and w.s.get(f"small.told.{k}.{st}") and has(text, "how are you", "getting on", "how is it going", "how are things", "all right now", "everything all right", "everything ok"):
-        return line({"mended": "Better than last week, thank you.", "fine": "Nothing to report. Is that allowed?", "late": "Getting there. Slowly."}[st])
+    if st in ("mended", "tidied", "fine", "late") and w.s.get(f"small.told.{k}.{st}") and has(text, "how are you", "getting on", "how is it going", "how are things", "all right now", "everything all right", "everything ok"):
+        return line({"mended": "Better than last week, thank you.", "fine": "Nothing to report. Is that allowed?", "tidied": "Nothing to report. Is that allowed?", "late": "Getting there. Slowly."}[st])
     return None

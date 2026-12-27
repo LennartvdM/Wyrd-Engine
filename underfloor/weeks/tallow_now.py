@@ -51,3 +51,24 @@ AGAIN = {
     "teun": "Said that.", "accounts": "The ledger hasn't changed since you last asked.", "it": "That's already in your ticket.", "director": "I have answered that. Use your judgement.",
     "rosa": "I told you that, love. Write it on the wall, I always did.", "ngozi": "I've already told you that.", "tenant2c": "What I said. It hasn't moved.",
 }
+
+# Said once, and then in other words. The second line may point to a third.
+TWICE = {
+    "NOW you ring.": "They've put two stickers on my chest and told me to avoid TAPS.", "They've put two stickers on my chest and told me to avoid TAPS.": "I am FINE. I am FURIOUS, but I am fine.",
+    "She has a purple cast. She says it's for forte. I should have carried a lamp, I knew it was dark.": "She came to play with the other hand. Ravel wrote something for that. She's six, she wants the one with the frog.",
+    "I keep going to check the window. It's nailed shut now and I keep going to check.": "He drew the man on the ladder. He's drawn him very big. We're all right. I think we're all right.",
+    "It was a good chair.": "They've given me a bed by the window here. People keep coming past. It's not so bad, that.",
+    "I'm staying at my sister's. I don't think I'm coming back to that house.": "The police have his name now. They were kind about it. I still don't want to go back in.",
+    "Jonah's okay. He's not funny at the moment, which is how you can tell.": "He told a joke at breakfast. It was terrible. We all cried.",
+    "I'm all right. It's only smoke. I'll never like a clock again.": "They're letting me out tomorrow. My grandson's coming to fetch me, on the BUS.",
+    "He's sitting up. He's warm. He keeps asking who has the heater now. I am not ready to be reasonable about this, but thank you for telling me yourself.": "He's asked the nurse whether SHE is warm enough. So he's himself. I'll ring you when I can do it without shouting.",
+    "I've got oven gloves on, so I can't type much. It's fine though.": "Took the gloves off to write this. Regret it. Still fine.",
+    "We're in bed with both our coats on. Cor says it's like when he was four.": "Still in bed. Cor's telling me about the winter of '63. He's telling me about it again.",
+    "I am wearing a SLEEPING BAG. On a video CALL.": "I have told my clients it is a CHOICE.", "The twins think it's camping. I'm letting them.": "They've asked for a bear now.",
+    "I've a hot water bottle, and another hot water bottle for that one.": "Third bottle. I'm mostly rubber.", "I am playing Chopin in gloves. He doesn't suffer much.": "I've moved on to Shostakovich. He understands about this sort of thing.",
+    "Two jumpers. Was colder in the army. Is fine.": "Three jumpers now. Is still fine.", "I have blankets. Thank you for asking. People don't, usually.": "I'm all right. You asked before. I noticed that.",
+    "I said that was my last word.": "It still is.", "It still is.": "I am putting the telephone down now. Gently.",
+    "Thank you. That would help.": "Yes, please. Whenever you can.",
+    "Well. We'll see, won't we.": "I shall make a NOTE of that.",
+    "There isn't a heater left in this town, I sent somebody to look. We have the one. You decide who.": "One heater. Sixteen flats. I am not going to tell you it's fair. Decide.",
+}

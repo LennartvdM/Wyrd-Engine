@@ -1338,3 +1338,100 @@ def test_a_shared_week_replays_the_same():
     s.world.advance(END)
     again = s.replay(s.world.actions).world
     assert [f.text for f in again.facts] == [f.text for f in s.world.facts] and again.notes == s.world.notes
+
+
+# ---------------------------------------------------------------- what two desks ran into in the housing week (0.11.1)
+def cold_day(frost="oxygen", code=True, at="Thu 11:00"):
+    s = Session(week, 1, QUIET, truths={**CLASSIC, "frost": frost})
+    for t, who, text, stance in (("Mon 11:00", "Teun Akkerman", "The guest flat 1D is yours", "offer"),):
+        s.world.advance(T(t))
+        ask(s, who, text, stance)
+    s.world.advance(T(at))
+    s.world.known.add("rosa")
+    if code:
+        assert "1979" in ask(s, "Rosa Lindqvist", "Do you know the code of the office alarm?")
+    return s
+
+
+def cold_harm(s, pid):
+    s.world.advance(END)
+    return sum(h["points"] for h in s.world.harms if h["situation"] == "frost" and h["who"] == pid)
+
+
+def test_the_warm_office_takes_more_than_an_invitation():
+    s = cold_day(code=False)
+    assert "Until five" in ask(s, "Emeka Okafor", "The office is open and warm, please come down for tea and help me pour", "offer")
+    s = cold_day()
+    assert "somebody who needs it" in ask(s, "Emeka Okafor", "The office is warm and open all night. Please come down.", "offer")
+    assert "Pour the tea" in ask(s, "Emeka Okafor", "Would you do me a favour? The office is open all night and I need someone to pour the tea.", "offer")
+    assert "tent" in ask(s, "Samira Aziz", "The office is warm all night, please come down with Noor", "offer")
+    assert "MACHINE" in ask(s, "Pauline Dreesen", "The office is warm all night, please come down", "offer")
+    assert cold_harm(s, "okafor") == 0 and cold_harm(s, "samira") == 1 and cold_harm(s, "pauline") == 5
+
+
+def test_an_office_floor_is_no_place_for_a_baby():
+    s = cold_day("baby")
+    assert "nowhere to put her" in ask(s, "Samira Aziz", "The office is warm all night, please come down with the children", "offer")
+    assert cold_harm(s, "samira") == 5
+
+
+@pytest.mark.parametrize("who", ["Joris Baan", "Teun Akkerman", None])
+def test_somebody_can_go_up_and_fetch_him(who):
+    s = cold_day()
+    if who:
+        send(s, who, "3B", "Please bring Mr. Okafor down to the warm office, slowly, and carry his bag")
+    else:
+        assert "comes down to the office with you" in ask_place(s, "3B")
+    assert cold_harm(s, "okafor") == 0
+
+
+def test_leave_what_you_are_doing_does_not_strike_the_job():
+    s = tuesday(minutes=1440 + 900)
+    send(s, "Teun Akkerman", "4D")
+    send(s, "Teun Akkerman", "1B")
+    said = ask(s, "Teun Akkerman", "The fuse box in 1B is warm. Please leave what you're on and go there now. Everything else can wait.")
+    assert "list is 1B" in said
+    assert "list is 4B, 1B" in send(s, "Teun Akkerman", "4B", "EMERGENCY, drop everything: the window")
+
+
+def test_what_has_been_mended_stays_mended_even_if_it_was_harmless():
+    from underfloor.weeks import small_letters as small
+    s, k = next((s, k) for seed in range(1, 9) for s in [tuesday(seed, 1440 + 945)] for k in small.TIDY if small.state(s.world, k) == "fine" and s.world.s.get("small.sent." + k))
+    send(s, "Teun Akkerman", small.SMALL[k]["flat"], "Please have a look")
+    s.world.advance(T("Thu 09:00"))
+    assert small.state(s.world, k) == "tidied"
+    who = week.PEOPLE[small.SMALL[k]["pid"]]["name"]
+    assert small.TIDY[k][0] in ask(s, who, "Has it been repaired, is it all right now?")
+
+
+def test_a_booking_confirmed_is_not_a_second_booking():
+    s = Session(week, 1, QUIET, truths={**CLASSIC, "cat": "rats"})
+    s.world.advance(T("Mon 10:00"))
+    send(s, "Verdant Pest Control", "1A", "Rats in the wall")
+    s.world.advance(T("Tue 09:00"))
+    assert "Once is enough" in send(s, "Verdant Pest Control", "1A", "Today 10:00 is confirmed. Please check the boiler room door as well.")
+    assert s.world.s["booked"] == 180
+
+
+def test_the_director_sends_you_back_to_your_own_people():
+    s = Session(week, 1, QUIET, truths=CLASSIC)
+    s.world.advance(T("Tue 09:00"))
+    ask(s, "Henrietta Blom", "Can we get more budget?")
+    said = ask(s, "Henrietta Blom", "Please approve an electrician for the fuse box in 1B")
+    assert "my signature" in said and "Send somebody" in said
+
+
+def test_nobody_waits_in_the_same_words():
+    from underfloor.weeks import small_letters as small
+    for k, e in small.SMALL.items():
+        if e["stop"]:
+            assert len(set(small.HELD[e["pid"]])) == len(small.HELD[e["pid"]]) >= 2 and e["pid"] in small.COMING
+
+
+def test_a_second_wording_never_leads_back_to_the_first():
+    for x in week.TWICE:
+        seen = {x}
+        while x in week.TWICE:
+            x = week.TWICE[x]
+            assert x not in seen
+            seen.add(x)

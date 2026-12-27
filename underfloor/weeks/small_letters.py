@@ -119,6 +119,19 @@ ACKS = {"holt": ("Right you are, driver.", "Good to know."), "femi": ("Cool, coo
 PLACES = [f"Quay Row {n}" for n in range(1, 6)]
 
 
+# harmless, but still a tap that drips: once somebody has seen to it, it no longer does. (what they say then, what a contractor reports)
+TIDY = {
+    "4d": ("It has stopped. It took two minutes. I have been listening to it for a MONTH.", "4D, new washer. Two minutes, love. My daughter did it, I held the torch."),
+    "2d": ("It opens with one finger! Cor keeps opening it. There's a draught now.", "2D, planed the door and packed the hinge. It opens with one finger. He bowed."),
+    "4a": ("It's quite steady now. I had got used to it, I play faster without.", "4A, new starter in the stairs light. She played us something."),
+    "3d": ("Fan is good. Too loud. Is good.", "3D, new fan. Smells of onions, that's just him."),
+    "2b": ("Six whole minutes now! We've retired the rota. Jonah's framing it.", "2B, new thermostat. They had a rota, bless them."),
+}
+CAUSE = {"1b": "loose wire in the box, it got hot and took the breaker with it. just that flat, i had a look next door", "4d": "tap was leaking down the back onto a socket, and the earth was off as well. just that flat, ive tested either side",
+         "2d": "frame had dropped, the door was sitting on the floor", "4b": "catch had rusted through", "4a": "fitting was burnt out, a bulb wouldnt have done it", "3d": "fan motor was dead and he had the gas on for warmth. nowhere for it to go",
+         "2b": "the element had split so the water was live. just theirs", "5q": "nothing wrong with the lock. its who had the key"}
+
+
 def state(w, k):
     return w.s.get("small." + k)
 
@@ -128,6 +141,19 @@ def _is(k, *states):
 
 
 # what they say when it is too late, each in their own way
+HELD = {
+    "holt": ("We're doing as you said, me and the candles. Is somebody coming, though?", "Still off at the main. I've read the paper twice, by candle. When is he coming, dear?", "It's quiet without it. It's also dark. I'm not complaining, I'm only saying it's dark."),
+    "bos": ("The water is OFF, the plug is OUT, and I am WAITING.", "I have now washed a WOK in a BATH. When.", "Nobody has come. I say that for the RECORD."),
+    "rooij": ("We can get a hand through. Cor waves at people. Is somebody coming, though?", "The boy from 2B passes us the bread through the gap. It's rather nice. But we'd like to go out.", "Cor's waiting in the hall with his coat on. In case."),
+    "menon": ("We're all in the living room, as you said. Is somebody coming, though?", "I slept against that bedroom door last night. When do you think, roughly?", "They've asked when the holiday's over. I'd like to know as well, to be honest."),
+    "lindgren": ("I have the bicycle lamp ready. Is somebody coming, though?", "I've begun counting the steps myself. When might it be mended?"),
+    "wilk": ("Gas is off, window open. Is cold. Somebody comes?", "Still no gas. I eat bread. Is okay. When, you think?"),
+    "femi": ("Nobody's touched it! We smell amazing. Is somebody coming, though?", "Day whatever of no shower. Jonah's washing at the pool. When's it getting looked at?"),
+    "lotte": ("I'm at my sister's, like you said. Is somebody coming about the lock, though?", "I've only got the one bag with me. Do you know when it'll be done?", "I keep thinking he's in there now. With my things. Can somebody just change it, please?"),
+    "dennis": ("I've put the kettle on. Is somebody coming, though?", "I've had two cups. I'll leave it on."),
+}
+COMING = {"holt": "Good. I'll listen for the bell, it runs on a battery.", "bos": "I shall BELIEVE it when I HEAR it.", "rooij": "Cor's combing his hair.", "menon": "Oh, thank you. We'll be here. Obviously we'll be here.", "lindgren": "Marvellous. I'll leave the lamp at the bottom.",
+          "wilk": "Okay. I'm home.", "femi": "Legend.", "lotte": "Okay. Okay, good. Will you ring me when it's in?", "dennis": "I'll get the good cups."}
 LATE = {"holt": "I'm all right. It's only smoke. I'll never like a clock again.", "bos": "NOW you ring.", "rooij": "Cor's asking who'll water the plants. He isn't asking about the door.", "menon": "I keep going to check the window. It's nailed shut now and I keep going to check.",
         "lindgren": "She has a purple cast. She says it's for forte. I should have carried a lamp, I knew it was dark.", "wilk": "They say two days more in hospital. I wrote no hurry. I thought, no hurry.", "femi": "Jonah's okay. He's not funny at the moment, which is how you can tell.",
         "lotte": "I'm staying at my sister's. I don't think I'm coming back to that house.", "kuipers": "I didn't like to shout, dear.", "dennis": "It was a good chair."}
@@ -160,7 +186,7 @@ for _k, _e in SMALL.items():
     CLUES.append(Clue(f"rec.small.{_k}", "small." + _k, "record:" + _e["flat"], (_e["flat"].lower(), *PEOPLE[_e["pid"]]["name"].lower().split()), REGISTER[_e["pid"]]))
     INSIGHT["small." + _k] = [(f"small.{_k}.{x}{v}",) for v in ("bad", "fine") for x in ("", "see.") if x or _e[v]]
     SITUATIONS["small." + _k] = dict(
-        title=_e["title"], state=lambda w, k=_k: {"bad": "serious", "fine": "harmless", "held": "held by good advice", "mended": "dealt with", "late": "went wrong"}[state(w, k)],
+        title=_e["title"], state=lambda w, k=_k: {"bad": "serious", "fine": "harmless", "held": "held by good advice", "tidied": "harmless, and seen to", "mended": "dealt with", "late": "went wrong"}[state(w, k)],
         truth=lambda w, e=_e, k=_k: "Harmless: " + e["see_fine"] if w.s["small.was." + k] == "fine" else f"Serious, until {e['due']}: " + e["see_bad"])
 
 
@@ -209,12 +235,18 @@ def _mend(w, k, text, c):
 def job(w, who, where, c):
     """A repairer arrives. Returns (line to report, fact, hours it took), or None if nobody here wrote in."""
     k = BY_FLAT.get(where)
-    if not k or not w.s.get("small.sent." + k) or state(w, k) == "mended":
+    if not k or not w.s.get("small.sent." + k) or state(w, k) in ("mended", "tidied"):
         return None
     e = SMALL[k]
     if state(w, k) == "fine":
-        return e["nothing"], w.fact("small." + k, f"{who} goes to {where}. It was harmless all along.", [c, w.why["small.sent." + k]]), 1
+        f = w.fact("small." + k, f"{who} goes to {where}. It was harmless all along.", [c, w.why["small.sent." + k]])
+        if k in TIDY:
+            w.set("small." + k, "tidied", f)
+        return e["nothing"] if who == "Teun" or k not in TIDY else TIDY[k][1], f, 1
+    if state(w, k) == "late" and w.s.get("small.safe." + k):
+        return (f"back at {where}. still safe, nothing to add" if who == "Teun" else f"{where} was made safe already, love."), w.fact("small." + k, f"{who} looks at {where} once more.", [c, w.why["small." + k]]), 1
     if state(w, k) == "late":
+        w.s["small.safe." + k] = True
         return f"been to {where}. bit late isnt it. made it safe" if who == "Teun" else f"{where} made safe. We'd rather have come sooner, love.", w.fact("small." + k, f"{who} makes {where} safe, after the fact.", [c, w.why["small." + k]]), 3
     return e["done"], _mend(w, k, f"{who} gets to {where} in time.", c), 1 if "kind" in e else 3
 
@@ -234,15 +266,26 @@ def talk(w, pid, stance, text, c):
     line = lambda x, **kw: [P("answer", x, vital=True, **kw)]
     if stance == "ask" or "?" in text:
         told = f"small.told.{k}.{st}"
-        if w.s.get(told) and not has(text, *ABOUT[k], "what is it", "danger", "exactly", "still", "is it", "fixed", "mended", "repaired", "been there", "problem") and st in ("mended", "late", "fine"):
+        if w.s.get(told) and not has(text, *ABOUT[k], "what is it", "danger", "exactly", "still", "is it", "fixed", "mended", "repaired", "been there", "problem") and st in ("mended", "tidied", "late", "fine"):
             return None                              # said that already, and this is about something else
         w.s[told] = True
+    if st == "tidied":
+        return line(TIDY[k][0]) if stance == "ask" or "?" in text else None
+    if st == "mended" and k == "5q" and w.now // DAY == w.facts[int(w.why["small.5q"][1:]) - 1].t // DAY:
+        return line("It's in. I've locked it four times, just to hear it.") if stance == "ask" or "?" in text else None
     if st == "mended":
         return line(e["thanks"]) if stance == "ask" or "?" in text else None
     if st == "late":
         return line(LATE[pid])
     if st == "held":
-        return line("We're doing as you said. Is somebody coming, though?")
+        if stance != "ask" and has(text, "coming", "on his way", "on their way", "will come", "comes", "booked", "today at", "tomorrow at") and not has(text, "can't", "cannot", "not coming", "not yet", "no time", "still", "sorry") and not w.s.get("small.coming." + k):
+            w.s["small.coming." + k] = True
+            return line(COMING[pid])
+        n = w.s.get("small.waits." + k, 0)
+        w.s["small.waits." + k] = n + 1
+        return line(HELD[pid][min(n, len(HELD[pid]) - 1)])
+    if st == "fine" and k == "2q" and w.now >= 4 * DAY and (stance == "ask" or "?" in text):
+        return line("I'm home, dear, just now. There were three trays on my step. It was fish.")
     if st == "bad" and e["stop"] and has(text, *e["stop"]) and (stance != "ask" or f"small.{k}.bad" in w.learned or f"small.{k}.see.bad" in w.learned):
         f = w.fact("small." + k, f"{w.week.PEOPLE[pid]['name']} takes the desk's advice, for now: \"{e['stop_says']}\"", [c, w.why["small.sent." + k]], "relief")
         w.set("small." + k, "held", f)
