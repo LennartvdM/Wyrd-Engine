@@ -10,7 +10,7 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 - A run is (week, seed, dials, truths, actions). Replay, forecast and what-if are the same operation.
 - Random streams are keyed by message, so changing a decision does not re-roll the rest.
 - Truths may differ, openings may not: until Tue 11:30 every combination of truths sends identical messages (tested).
-- Scarcity must be real: `best_night` in the tests tries every way to share out the warm places and no week reaches zero.
+- Scarcity must be real: one heater, one flat and one stove for three people, and any two of the three leave somebody cold. Until 0.19 no week could end Thursday at zero, because Mei-Lin always went without. Now zero is possible (`best_night`), but only for a desk that asks somebody who never wrote.
 - The small letters (`weeks/small_letters.py`) read the same whether harmless or serious, for every seed (tested).
 - Tone is balanced within every week: as many serious letters are angry as harmless ones, in proportion (tested).
 - Nothing is only decoration: one of the three throwaway messages (`weeks/strays.py`) matters every week, in the same words (tested).
@@ -18,6 +18,14 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 - When an order could be misheard, the answer comes at once, not hours later.
 - The subject never gets a hint in an error, a field name or an id.
 - Wicked, not unfair: every situation must be knowable well before its worst moment (`fair`), by more than one route.
+
+## The one who never writes (0.19.0)
+**What was measured.** 24 saved games, per person: letters from them, times the desk turned to them, harm. "The loudest gets the help" is not simply true: Pauline writes most and is also hurt most. Mei-Lin (4C, works nights) came to harm in all ten housing games, and in nine of them nobody had asked her about the cold. The careful script lost her in 60 weeks out of 60 as well.
+**So she measured nothing.** A harm that every player suffers says nothing about any of them. She is still silent, on purpose. But if somebody asks how she is, she now says there is a bed on the ward "for people who ask for it, and I'm not people who ask". Knowing that is not enough: somebody has to tell her to ask. She is awake from three in the afternoon until nine.
+Careful goes from 2.7 to 1.7 over 120 weeks, which is exactly her point. Prompt and absent do not change, and neither do the old games.
+**The report has a new table**, "Who got the time, and who came to harm": letters, times the desk turned to them, harm. The bottom of it is who was forgotten.
+**A wall found on the way.** Whether somebody is vague was drawn again on every call, with nothing to stop it. In seed 78 the careful player asked IT about the password five times, got "It's an automatic mail" five times, and Femi stood outside at minus eight. Now nobody is vague about the same thing more than twice; the third answer is plain. Having to ask again is part of the mess. Never getting an answer is not.
+Lesson: look for harm that happens in every game. It is either scenery or a fault.
 
 ## Playtests 28 and 29 (0.17.1)
 **28, one strong agent, housing seed 51, heat=list, on 0.16.1: harm 13** (careful 4, prompt 15, absent 66). The harder search was not harder. They looked up 3B, saw 914, and asked Accounts "has anything been stopped". The word "stop" counted as telling Yusuf to correct it, so he confessed at 09:40 on Monday. A question is now a question; saying that the sum cannot be right still opens it at once.

@@ -262,6 +262,7 @@ class World:
         self.heading = {}                          # where each seat is on its way to, and when it gets there
         self._said = {}
         self.spoke = {}                                                     # when each of them was last on the telephone
+        self.brushed = {}                            # clue -> how often somebody has been vague about it to somebody who asked
         self.told_plainly, self.repeated, self.said_now = set(), set(), set()   # what people have told the desk already
         week.start(self)
         self.advance(0)
@@ -316,7 +317,9 @@ class World:
             elif wrong and p.wrong and not p.vital:
                 out.append(p.wrong)
                 applied.append({"name": "misremembered", "slot": p.slot, "was": p.true, "became": p.wrong})
-            elif vague and p.vague:
+            elif vague and p.vague and not (p.slot == "answer" and self.brushed.get(p.clue, 0) >= 2):     # twice is a mood, five times is a wall
+                if p.slot == "answer":
+                    self.brushed[p.clue] = self.brushed.get(p.clue, 0) + 1
                 out.append(p.vague)
                 applied.append({"name": "vague", "slot": p.slot, "was": p.true, "became": p.vague})
                 if p.vital and p.clue:

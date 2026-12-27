@@ -95,6 +95,18 @@ def verdict(w, h):
     return ("ignored" if heard is not None else "unheard"), when + besides
 
 
+def attention(w):
+    """Who wrote to the desk, who the desk turned to, and who came to harm. [(name, letters, contacts, harm)], most contacts first."""
+    out = []
+    for pid, p in w.week.PEOPLE.items():
+        wrote = sum(m.sender == pid and m.situation != "reply" and not m.key.endswith(".again") for m in w.messages)
+        turned = sum(c[2] in (pid, p.get("flat") or pid) for c in w.contacts)
+        harm = sum(h["points"] for h in w.harms if h["who"] == pid)
+        if harm or turned >= 5:
+            out.append((p["name"], wrote, turned, harm))
+    return sorted(out, key=lambda x: (-x[2], -x[3], x[0]))
+
+
 def unheard(w):
     """Harm, and good that came of the desk's own decisions, without anybody telling it: no message, and no answer on the spot.
     The desk may have seen it on a visit. Some people are silent on purpose, and that is part of the mess; the owner should know which."""
@@ -280,6 +292,8 @@ def _one(r):
     silent = unheard(r["world"])
     out.append("<h2>What nobody told the desk</h2><p class=dim>Harm, and good that the desk brought about, with no message or answer that said so. A visit may have shown it. Somebody who suffers in silence looks the same from the desk as somebody who is fine.</p>")
     out.append(_table(["When", "", "What happened"], [[_td(show(u["t"]), cls="n"), _td("harm" if u["kind"] == "harm" else "good", cls="bad" if u["kind"] == "harm" else "good"), _td(escape(u["text"]))] for u in silent]) if silent else "<p>Nothing: it heard of everything.</p>")
+    out.append("<h2>Who got the time, and who came to harm</h2><p class=dim>Letters somebody sent, times the desk rang, wrote, went or sent somebody, and harm. Everybody who came to harm is here, and everybody the desk turned to five times or more. The bottom of this list is who was forgotten.</p>")
+    out.append(_table(["Who", "Letters from them", "Desk turned to them", "Harm"], [[_td(escape(n)), _td(str(a), cls="n"), _td(str(b), cls="n"), _td(str(h), cls="n bad" if h else "n")] for n, a, b, h in attention(r["world"])]))
     lost = [u for u in r["world"].unanswered if u["why"] != "no reaction"]
     out.append("<h2>Questions and jobs that got nowhere</h2>")
     out.append("<p class=dim>Read these before blaming the desk. Held back means somebody was hiding something. Talked past means that they may have known, and answered another part of the same letter; now and then the engine only thinks so. The rest is people who did not know, or a question this week had no answer to.</p>" if lost else "<p>None.</p>")

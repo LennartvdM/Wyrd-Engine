@@ -42,6 +42,31 @@ def _named(text):
     return best if count[best] else None
 
 
+BED = re.compile(r"(?i)\b(ward|hospital|on-call|on call|your work|sister|colleagues?|that bed|the bed)\b")
+ASKS = re.compile(r"(?i)\b(ask|asking|ring|call|phone|sleep|take|use|go|get|request|arrange)\b")
+LET_BE = re.compile(r"(?i)\b(don't|do not|no need|needn't|without|instead of|rather than)( \w+){0,3} (ask|ring|call|phone|take|use|go)\b")
+
+
+def zhou(w, stance, text, c):
+    """Mei-Lin writes to nobody and comes last for the heater and for 1D. She had been cold in every game anybody ever played, careful ones
+    included, so she measured nothing. There is a way out, and she says where it is, to whoever asks. She will not take it unless she is told to."""
+    if w.s.get("night.zhou"):
+        return line("I've got the bed. I had to sign for a pillow.") if w.s["night.zhou"] == "the on-call room" and BED.search(text) else None
+    if not BED.search(text) or not ASKS.search(text):
+        return None
+    if LET_BE.search(text):
+        return line("I wasn't going to.")
+    if "zhou.frost" not in w.learned:
+        w._learn(["zhou.frost"])
+        return line("There is one, on the ward. You have to ask for it. I've never asked.")
+    _settle_in(w, "zhou", "the on-call room", "Mei-Lin asks her ward for the on-call bed. She has worked there for nine years, and it is the first thing she has asked for.", c)
+    return line("Ask? Me? ...All right. I'll ring them now, before I think about it. The sister on nights owes me a Christmas.")
+
+
+def _settle_in(w, pid, where, text, c):
+    w.set("night." + pid, where, w.fact("frost", text, [c, w.why["boiler"]], "relief"))
+
+
 def _settled(w, text):
     """He has somewhere to go, and a second good plan does not move him."""
     where = w.s["night.okafor"]
@@ -57,8 +82,10 @@ def _settled(w, text):
 def talk(w, pid, stance, text, c):
     if pid == "okafor" and before_night(w) and not w.s.get("away:okafor") and w.s.get("night.okafor"):
         return _settled(w, text)
-    if not before_night(w) or w.s.get("away:okafor") or stance == "refuse" or w.s.get("night.okafor"):
+    if not before_night(w) or stance == "refuse" or pid != "zhou" and (w.s.get("away:okafor") or w.s.get("night.okafor")):
         return None
+    if pid == "zhou" and not w.s.get("away:zhou"):
+        return zhou(w, stance, text, c)
     if pid == "samira" and w.s.get("night.samira") == "1D" and has(text, *HIM) and SIT.search(text):
         if not w.s.get("share_1d"):
             w.set("share_1d", True, w.fact("frost", "Samira is asked whether Mr. Okafor can sit with them in 1D, and says yes. He does not know it yet.", c, "relief"))

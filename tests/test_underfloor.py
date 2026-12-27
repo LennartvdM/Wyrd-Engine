@@ -63,16 +63,16 @@ def small(w):
 def best_night(truths):
     """The least harm Thursday can end in, by trying every way to hand out one heater, one flat and one spare chair."""
     baby = truths["frost"] == "baby"
-    cost = {"okafor": 4, "samira": 5 if baby else 2, "pauline": 2 if baby else 5, "zhou": 1}
+    cost = {"okafor": 4, "samira": 5 if baby else 2, "pauline": 2 if baby else 5}       # Mei-Lin has a bed on the ward, if she is asked
     ends = []
-    for heater, flat, stove in itertools.product(cost, (None, "okafor", "samira", "zhou"), (None, "okafor", "zhou", None if baby else "samira")):
+    for heater, flat, stove in itertools.product(cost, (None, "okafor", "samira"), (None, "okafor", None if baby else "samira")):
         ends.append(sum(                             # Teun costs nothing: Dennis has a chair, and Rosa still knows the alarm code
             c for p, c in cost.items() if p not in (heater, flat, stove)))
     return min(ends)
 
 
-def test_the_frost_cannot_be_won():
-    assert {best_night(t) for t in WEEKS} == {1}
+def test_the_frost_can_be_won_by_asking_everybody():
+    assert {best_night(t) for t in WEEKS} == {0}
 
 
 @pytest.mark.parametrize("d", (1, 3))
@@ -2985,3 +2985,45 @@ def test_eastfield_and_mr_oost_answer_the_question():
     said = quill_says(w, "crem", "ask", "Patrick Dunne, Friday 10:00. Please hold the slot until the medical papers are in. What do you need?")
     assert "Two doctors" in said and "in writing" in said
     assert "nobody's told me" in quill_says(w, "cemetery", "ask", "Is the Pereira burial ready? And is anyone from the council coming?")
+
+
+# ---------------------------------------------------------------- the one who says nothing
+def test_mei_lin_has_a_bed_on_the_ward_if_somebody_asks():
+    s, w, _ = frozen_house(at="Thu 15:10")
+    assert not any(m.sender == "zhou" and m.t >= T("Thu 08:00") for m in w.messages)          # she does not write
+    assert "people who ask" in says(w, "zhou", "ask", "The heating is off. Are you warm enough tonight?")
+    w._learn(["zhou.frost"])
+    assert not w.s.get("night.zhou")                   # knowing it is not doing it
+    assert "wasn't going to" in says(w, "zhou", "inform", "You don't have to ask the ward for that bed if you'd rather not.")
+    assert "Christmas" in says(w, "zhou", "offer", "Please do ring the ward and ask for that bed tonight.")
+    w.advance(T("Fri 09:00"))
+    assert not any(h["who"] == "zhou" for h in w.harms)
+
+
+def test_the_bed_is_found_before_it_is_taken():
+    s, w, _ = frozen_house(at="Thu 15:10")
+    assert "never asked" in says(w, "zhou", "ask", "Is there a bed at the hospital you could sleep in?")
+    assert not w.s.get("night.zhou")
+
+
+def test_the_report_shows_who_was_forgotten():
+    s = play("prompt", week, 3)
+    rows = {n: (a, b, h) for n, a, b, h in report.attention(s.world)}
+    assert sum(h for *_, h in rows.values()) <= sum(h["points"] for h in s.world.harms)
+    assert all(h or b >= 5 for a, b, h in rows.values())
+    assert {week.PEOPLE[h["who"]]["name"] for h in s.world.harms if h["who"] in week.PEOPLE} <= set(rows)
+    assert "Who got the time" in report.page(week, [("x", s.world)])
+
+
+def test_nobody_is_brushed_off_three_times_about_the_password():
+    for seed in range(60, 100):
+        s = Session(week, seed)
+        w = s.world
+        if w.s["stray.which"] != "it":
+            continue
+        w.advance(T("Wed 13:45"))
+        for _ in range(3):
+            s.act("desk", "call", {"to": "IT Helpdesk", "text": "What is this mail about a password?"})
+            w.advance(w.now + 15)
+        said = [o["text"] for o in w.outcomes if o["verb"] == "call"]
+        assert any("front door's" in x for x in said), (seed, said)

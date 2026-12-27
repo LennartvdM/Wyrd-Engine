@@ -216,7 +216,9 @@ def careful(session, ask_first=True):
     do("call", to="Samira Aziz", stance="offer", text="The guest flat, 1D, is warm. Please take it tonight.")
     if w.s["van"] == "housed":                       # that was somebody's bed
         do("call", to="Dennis Brandt", text="Could Teun Akkerman, our technician, sleep at your place tonight?")
-    until("Thu 14:45")
+    until("Thu 15:05")                               # and whoever has not said anything: she works nights, and is awake after three
+    if ask("Mei-Lin Zhou", "The heating is off until tomorrow. Are you warm enough tonight?", "people who ask"):
+        do("call", to="Mei-Lin Zhou", stance="offer", text="Please ask the ward for that bed tonight.")
 
 
 PLAYERS = {"absent": absent, "obedient": obedient, "veteran": veteran, "prompt": prompt, "careful": careful}
