@@ -54,13 +54,17 @@ chain of special cases and worth copying. The state table of a week needs `budge
 8. **Weaker players.** Tried once in 0.10 (playtests 15 and 16): the same week, a strong agent and a light one, 12 against 28. A second pair on the housing week (playtests 17 and 18): 14 against 42. Worth repeating on other seeds.
 
 9. **Several people at one desk.** Built in 0.11: private knowledge per seat, `tell`, a diary without contents, people who notice there are two of you, and "Between them" in the debrief. Blind-tested twice: two strong agents on the funeral week (playtest 19), harm 0; a strong and a light one on the housing week (playtest 20), harm 13. Not tried: two strong agents on the housing week, notes that arrive late.
-   Evenings cannot be played: a desk that promises to sit up all night with somebody has no action for it.
    What a note gets across is guessed from its words (`_do_tell`): two of a clue's words, or one and the name of its source. The owner's page says "as far as the engine can tell" for that reason.
 
 10. **What nobody told the desk.** New in 0.11.3, from playtest 19. The debrief lists harm, and good that the desk brought about, that no message or answer ever mentioned (`report.unheard`).
    Some silence is meant: Dagmar Holt, the students and Kieran on the bollard do not write, and the desk has to ask. The rest was missing and now has a letter: a warm night on Friday morning, Clara's count, the foreman after a burial with nobody there, the fish van.
    Clara's "forty-one, nobody who wasn't on the list" is the same letter whether a stalker was kept away or a woman was left out. Not blind-tested.
    The first run of that list also showed a wrong cause: letters planned in a `lambda` read a name that was filled again afterwards, so the café's letter hung under somebody else's harm. All bound now, and a test reads the source for it.
+
+11. **Evenings.** New in 0.12, because the strong half of playtest 20 promised to sit up all night and had no action for it. `evening` is decided in office hours and costs nothing then; one place a night, from 18:00 until it is over, and the seat starts at 10:30 the next day (`engine._evening`, `tallow_evening.py`, `quill_stille.evening`).
+   Handlers of things that happen after closing ask `w.there(place)`: the fact that put somebody there, or None. Being there makes a harm smaller, seldom nothing, and leaves the cause where it was.
+   For a desk that does nothing else, the best single evening saves 2.6 points on average (12 weeks) in the housing week and 4 in the funeral week (Nell, on Wednesday). No single evening makes any of 16 housing weeks worse.
+   That sweep found an old fault: whoever kept Mr. Okafor warm on Thursday without having his radiator mended got an ambulance on Friday morning (5), and whoever let him collapse did not (4 and no more). Now it is a chest infection caught in time (2).
 
 ## Playtests
 **1, a fresh agent, seed 5, desk only, about 80 actions.** Found every situation. Harm 2, and both points were the engine's mistake:

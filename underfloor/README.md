@@ -54,6 +54,12 @@ telling Sam the letter was a mistake. The seed picks the truths, or you do, in t
 `--truths cat=rats,van=abandoned`. A fifth truth decides who is in real danger on Thursday. That makes
 thirty-two different weeks.
 
+## After closing
+
+Most of the worst moments come after five, in different places. During the day somebody at the desk can decide to stay out that evening:
+one place a night. They see what nobody sees in office hours, and whatever goes wrong there goes wrong with somebody next to it, which is
+cheaper but not free. The price is the next morning: they start at 10:30.
+
 ## More need than hours
 
 On Tuesday and Wednesday ten small letters come in: a ticking fuse box, a door that sticks, a tray left on a step.

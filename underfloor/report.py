@@ -85,7 +85,7 @@ def unheard(w):
             continue
         close = {f.id} | {g.id for g in w.facts if g.t == f.t and g.situation == f.situation and g.id in f.because or f.id in g.because and g.kind == "harm"}
         on_the_spot = any(i in facts and facts[i].kind == "choice" and facts[i].t == f.t for i in f.because)
-        if not close & told and not on_the_spot:
+        if not close & told and not on_the_spot and not set(f.because) & set(w.nights):          # what they sat next to, they know
             out.append({"t": f.t, "kind": f.kind, "situation": f.situation, "text": f.text})
     return out
 
@@ -95,7 +95,7 @@ def team(w):
     if len(w.seats) < 2:
         return None
     who = lambda x: w.week.PEOPLE[x]["name"] if x in w.week.PEOPLE else x
-    seats = [{"seat": s, "minutes": sum(MINUTES[a.verb] for a in w.actions if a.seat == s), **{v: sum(a.seat == s and a.verb == v for a in w.actions) for v in ("call", "write", "send", "visit", "lookup", "tell")}} for s in w.seats]
+    seats = [{"seat": s, "minutes": sum(MINUTES[a.verb] for a in w.actions if a.seat == s), **{v: sum(a.seat == s and a.verb == v for a in w.actions) for v in ("call", "write", "send", "visit", "lookup", "tell", "evening")}} for s in w.seats]
     twice, opposite, last = [], [], {}
     for t, seat, how, to, stance in w.touched:
         if how in ("call", "write"):
@@ -129,7 +129,7 @@ def _team(w):
     if not t:
         return ""
     out = ["<h2>Between them</h2><p class=dim>Everybody at this desk sees every letter. What somebody hears on the telephone or sees on a visit, only they know, until they tell the others.</p>",
-           _table(["Seat", "Busy", "Calls", "Letters", "Sent somebody", "Visits", "Searches", "Told the others"], [[_td(escape(x["seat"]), cls="n"), _td(f"{x['minutes'] / 60:.1f} hours")] + [_td(str(x[k])) for k in ("call", "write", "send", "visit", "lookup", "tell")] for x in t["seats"]])]
+           _table(["Seat", "Busy", "Calls", "Letters", "Sent somebody", "Visits", "Searches", "Told the others", "Evenings"], [[_td(escape(x["seat"]), cls="n"), _td(f"{x['minutes'] / 60:.1f} hours")] + [_td(str(x[k])) for k in ("call", "write", "send", "visit", "lookup", "tell", "evening")] for x in t["seats"]])]
     out.append("<h2>Known at the desk, but not by everybody</h2>" + (_table(["Harm", "What happened", "Who knew"], [[_td(str(x["harm"]), cls="n bad"), _td(escape(x["what"]), f"<span class=dim>{x['at']}</span>"), _td(escape(x["how"]))] for x in t["apart"]]) if t["apart"] else "<p>Nothing: whatever one of them knew in time, the others knew too.</p>"))
     if t["opposite"]:
         out.append("<h2>One said yes, the other said no</h2>" + _table(["When", "To", "First", "Then"], [[_td(x["at"], cls="n"), _td(escape(x["who"])), _td(escape(x["first"])), _td(escape(x["then"]))] for x in t["opposite"]]))

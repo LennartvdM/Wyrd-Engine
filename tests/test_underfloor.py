@@ -9,7 +9,7 @@ from dataclasses import asdict
 import pytest
 
 from underfloor import VERSION, report
-from underfloor.engine import DISTORTIONS, END, Refused, Session, T, debrief
+from underfloor.engine import DISTORTIONS, END, Refused, Session, T, debrief, show
 from underfloor.fairness import check
 from underfloor.pack import build
 from underfloor.players import PLAYERS, play
@@ -1649,3 +1649,128 @@ def test_the_pitch_is_repeated_in_the_same_words_and_not_to_a_desk_that_rang():
     ask(s, "FlowDesk Solutions", "What is this demo on Thursday?")
     s.world.advance(T("Wed 14:00"))
     assert not any(m.key == "seller.nudge" for m in s.world.messages)
+
+
+# ---------------------------------------------------------------- evenings (0.12)
+def night(at, where, prepare=None, w=week, **truths):
+    s = Session(w, 1, QUIET, truths={**(CLASSIC if w is week else {k: v[0] for k, v in w.TRUTHS.items()}), **truths})
+    s.world.advance(T(at))
+    if prepare:
+        prepare(s)
+    if where:
+        s.act("desk", "evening", {"where": where})
+    s.act("desk", "wait", {})
+    while s.world.now // 1440 == T(at) // 1440:
+        s.act("desk", "wait", {})
+    return s
+
+
+def points(s, situation=None, who=None):
+    s.world.advance(END)
+    return sum(h["points"] for h in s.world.harms if situation in (None, h["situation"]) and who in (None, h["who"]))
+
+
+def test_an_evening_costs_the_next_morning_and_only_that():
+    s = night("Mon 14:00", "3B")
+    assert show(s.world.now) == "Tue 10:30" and "keeps the blood going" in s.world.outcomes[-1]["text"] and "noise.why" in s.world.learned
+    s = night("Mon 14:00", None)
+    assert show(s.world.now) == "Tue 08:30"
+
+
+def test_one_place_a_night_and_you_can_change_your_mind():
+    s = Session(week, 1, QUIET, truths=CLASSIC)
+    before = s.world.now
+    s.act("desk", "evening", {"where": "roof"})
+    s.act("desk", "evening", {"where": "car park"})
+    assert s.world.now == before
+    s.world.advance(T("Tue 03:00"))
+    assert [o["args"]["where"] for o in s.world.outcomes if "after closing" not in o["text"]] == ["car park"]
+    assert "frying an egg" in s.world.outcomes[-1]["text"] and "van.home" in s.world.learned
+    s.world.advance(T("Fri 10:00"))
+    with pytest.raises(Refused):
+        s.act("desk", "evening", {"where": "roof"})
+
+
+@pytest.mark.parametrize("where,who,frost,least", [("3B", "okafor", "baby", 1), ("1C", "samira", "baby", 2), ("1C", "samira", "oxygen", 1), ("3A", "pauline", "oxygen", 2), ("3A", "pauline", "baby", 1)])
+def test_on_the_coldest_night_somebody_sits_with_one_of_them(where, who, frost, least):
+    alone = points(night("Thu 14:00", None, frost=frost), "frost")
+    s = night("Thu 14:00", where, frost=frost)
+    assert points(s, "frost", who) == least and points(s, "frost") < alone
+    assert any(m.key == f"frost.sat.{who}" for m in s.world.messages) and not any(m.key == f"frost.after.{who}" for m in s.world.messages)
+    assert len(s.world.outcomes[-1]["text"]) > 80
+
+
+def test_the_office_wants_four_digits():
+    s = night("Thu 14:00", "the office")
+    assert "four digits" in s.world.outcomes[-1]["text"] and show(s.world.now) == "Fri 08:30"
+
+
+def test_who_sits_up_in_the_office_misses_only_somebody_they_thought_of():
+    for asked in (True, False):
+        s = cold_day()
+        if asked:
+            assert "somebody who needs it" in ask(s, "Emeka Okafor", "The office is warm and open all night. Please come down.", "offer")
+        ask(s, "Samira Aziz", "The office is warm all night, please come down with Noor", "offer")
+        s.act("desk", "evening", {"where": "the office"})
+        assert cold_harm(s, "okafor") == (0 if asked else 4) and cold_harm(s, "samira") == 0
+
+
+def test_nobody_burns_a_van_with_somebody_standing_next_to_it():
+    assert points(night("Thu 14:00", None, van="abandoned"), "van") > points(night("Thu 14:00", "car park", van="abandoned"), "van")
+
+
+@pytest.mark.parametrize("k", ["1b", "3d", "5q"])
+def test_a_small_letter_goes_wrong_while_the_desk_is_there(k):
+    from underfloor.weeks.small_letters import SMALL, state
+    for seed in range(1, 60):
+        s = Session(week, seed, QUIET)
+        s.world.advance(T("Wed 14:00"))
+        if state(s.world, k) == "bad":
+            break
+    s.act("desk", "evening", {"where": SMALL[k]["flat"]})
+    s.world.advance(T("Thu 11:00"))
+    assert sum(h["points"] for h in s.world.harms if h["situation"] == "small." + k) == 1 and state(s.world, k) == "held"
+    assert any(m.key == f"small.{k}.sat" for m in s.world.messages)
+
+
+def test_the_front_door_opens_from_the_inside():
+    s = stray("it", "Thu 14:00")
+    s.act("desk", "evening", {"where": "lobby"})
+    s.world.advance(END)
+    assert not [h for h in s.world.harms if h["situation"] == "stray.it"] and "wedge it with a chair" in s.world.outcomes[-1]["text"]
+
+
+def test_somebody_stays_with_nell():
+    s = night("Wed 13:00", "cold room", w=quill)
+    assert s.world.s["nell"] == "sat with" and points(s, "nell") == 0 and "four sugars" in " ".join(o["text"] for o in s.world.outcomes)
+
+
+def test_a_promised_evening_is_a_visit_and_a_week_with_evenings_replays():
+    s = night("Tue 14:00", "3B", lambda s: promise(s, "Emeka Okafor", "I will come and sit with you tonight.", "visit", "Tue 20:00"))
+    assert [p.status for p in s.world.promises] == ["kept"]
+    s.world.advance(END)
+    again = s.replay(s.world.actions).world
+    assert [(f.t, f.text) for f in again.facts] == [(f.t, f.text) for f in s.world.facts]
+
+
+def test_keeping_him_warm_for_a_night_is_never_worse_than_not():
+    for frost in ("baby", "oxygen"):
+        alone = points(night("Thu 14:00", None, frost=frost), who="okafor")
+        assert points(night("Thu 14:00", "3B", frost=frost), who="okafor") < alone
+        s = Session(week, 1, QUIET, truths={**CLASSIC, "frost": frost})
+        s.world.advance(T("Thu 11:00"))
+        ask(s, "Emeka Okafor", "The guest flat, 1D, is yours tonight", "offer")
+        assert points(s, who="okafor") < alone
+
+
+def test_people_are_home_in_the_evening():
+    assert "Jonah" in night("Mon 14:00", "2B").world.outcomes[-1]["text"]
+    s = night("Mon 14:00", "2C", cat="rats")
+    assert "one and a half ears" in s.world.outcomes[-1]["text"] and "cat.ludo" in s.world.learned
+
+
+def test_every_place_has_an_evening():
+    for w in (week, quill):
+        for place in w.PLACES:
+            for at in ("Mon 14:00", "Thu 14:00"):
+                assert len(night(at, place, w=w).world.outcomes[-1]["text"]) > 15

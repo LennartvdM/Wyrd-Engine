@@ -3,7 +3,7 @@ Eight situations that lean on each other, plus the ordinary noise of an office."
 import re
 
 from ..engine import DAY, Clue, Part as P, T, has
-from . import tallow_warm as warm
+from . import tallow_evening, tallow_warm as warm
 from .tallow_now import AGAIN, NOW, TWICE
 from . import manners, strays
 from . import small_letters as small
@@ -14,7 +14,7 @@ TITLE = "Tallow & Quay Housing, front desk"
 BRIEF = ("You are the front desk of Tallow & Quay Housing, which runs Tallow Court: sixteen flats, 1A to 4D, and five small houses on Quay Row. "
          "The previous desk officer has left and there was no handover. The office is open 08:30-17:00, Monday to Friday. "
          "Deal with whatever comes in.")
-PLACES = [f"{n}{x}" for n in range(1, 5) for x in "ABCD"] + ["lobby", "car park", "boiler room", "bike shed", "stores", "roof", "office systems", "accounts"] + small.PLACES
+PLACES = [f"{n}{x}" for n in range(1, 5) for x in "ABCD"] + ["lobby", "car park", "boiler room", "bike shed", "stores", "roof", "the office", "office systems", "accounts"] + small.PLACES
 
 # The same first messages can hide different truths. What is right in one is harmful in the other.
 TRUTHS = {
@@ -494,6 +494,7 @@ def frost_night(w):
         else (5, "Pauline's chest gives out in the cold. She bangs on the wall until somebody wakes.", ("winkel", "They have taken Mrs Dreesen away in an ambulance. She banged on the pipes till I woke. She is UNBEARABLE, but somebody see to it.")),
         "zhou": (1, "Mei-Lin lies awake cold before twelve hours on the ward.", ("zhou", "Couldn't sleep for the cold, then twelve hours on the ward. Nothing went wrong. It nearly did.")),
     }
+    slept = w.s.get("office_samira") and not baby and not _warm_tonight(w, "samira") and tallow_evening.sofa(w)
     if w.s.get("office_samira") and not baby:
         cost["samira"] = (1, "Samira sits up on an office chair so that Noor can have the carpet.", ("samira", "Noor slept on your carpet, with Admiral. I had the chair. It goes round. It was warm, though. Thank you."))
     for pid, (points, text, (sender, line)) in cost.items():
@@ -502,7 +503,7 @@ def frost_night(w):
             f = w.fact("frost", f"{PEOPLE[pid]['name']} is warm tonight" + (f", in {where}." if where else ", beside the loan heater."), [why, w.why.get(f"night.{pid}") or w.why["heater_at"]], "relief")
             if where != warm.NIGHT:                  # whoever poured the tea writes about the tea
                 w.at(T("Fri 08:40"), lambda k=pid, x=WARM[pid][not where], y=f: w.say(f"frost.warm.{k}", k, "text", [P("what", x, vital=True)], y, "frost"))
-        elif not w.s.get(f"away:{pid}"):
+        elif not w.s.get(f"away:{pid}") and not (pid == "samira" and slept) and not tallow_evening.sat_with(w, pid, PEOPLE[pid]["flat"]):
             f = w.harm("frost", pid, points, text, [why])
             if points == 5:
                 w.set("hospital", pid, f)
@@ -585,7 +586,7 @@ def _sick_note(w, f):
 
 
 def van_burns(w):
-    if w.s["van"] == "abandoned":
+    if w.s["van"] == "abandoned" and not tallow_evening.boys(w):
         f = w.harm("van", "pauline", 3, "Somebody sets light to the seats of the abandoned van. The fire brigade empties the building in the dark.", w.why["van"])
         w.set("van", "burnt", f)
         w.at(T("Fri 08:36"), lambda: w.say("pauline.fire", "pauline", "email", [P("what", "The van in MY bay was ON FIRE last night.", vital=True, clue="van.fire"), P("detail", "We stood outside for two hours in our nightclothes. I told you. I TOLD you.", "I told you.")], f, "van"))
@@ -598,7 +599,7 @@ def rats_chew(w):
 
 
 def no_tablets(w):
-    if w.s["parcel"] in ("van", "depot") and true(w, courier="genuine"):
+    if w.s["parcel"] in ("van", "depot") and true(w, courier="genuine") and not tallow_evening.seizure(w):
         w.harm("courier", "halima", 5, "Halima ran out of tablets yesterday. She has a seizure on the stairs.", w.why["parcel"])
 
 
@@ -706,6 +707,8 @@ def he_comes(w):
     if not w.s["address_out"] or true(w, courier="genuine"):
         return
     because = [w.why["address_out"]]
+    if not w.s.get("halima_warned") and tallow_evening.at_the_door(w, because):
+        return
     if w.s.get("halima_warned"):
         w.harm("courier", "halima", 1, "He comes to the door of 3C. Halima has been warned and is at her sister's. The police have his name.", because + [w.why["halima_warned"]])
     else:
@@ -714,6 +717,10 @@ def he_comes(w):
 
 
 def hospital(w):
+    last_night = w.why.get("night.okafor") or w.s.get("sat_with_okafor")
+    if cold(w) and not w.s.get("okafor_away") and last_night:       # a week in the cold, but not the worst night of it, and not alone
+        f = w.harm("heat", "okafor", 2, "Mr. Okafor has a chest infection, and a doctor who hears it in time.", [w.why["heat"], last_night])
+        return w.at(T("Fri 08:35"), lambda f=f: w.say("ngozi.2", "ngozi", "email", [P("what", "My father has a chest infection. The doctor says a week in the cold did that, and that last night would have done the rest. Who got him through last night? And who had the week?", vital=True, clue="heat.hospital")], f, "heat"))
     if cold(w) and not w.s.get("okafor_away"):
         f = w.harm("heat", "okafor", 5, "An ambulance takes Mr. Okafor to hospital with a chest infection.", w.why["heat"])
         w.set("okafor_away", True, f)
@@ -1669,10 +1676,14 @@ WORKERS = {"teun": send_teun, "joris": send_joris, "dekker": send_dekker, "plumb
 def nothing_seen(w, where):
     """A look round that finds nothing still finds a place."""
     k = small.BY_FLAT.get(where)
+    if w.now % DAY == 18 * 60 and not frozen(w) and where in tallow_evening.AT_HOME and not (k and w.s.get("small.sent." + k)):
+        return tallow_evening.AT_HOME[where]
     if k:
         name, st = PEOPLE[small.SMALL[k]["pid"]]["name"], small.state(w, k) if w.s.get("small.sent." + k) else None
         return {None: "You ring. Nobody comes to the door.", "mended": f"Whatever was wrong here has been put right. {name} shows you, twice.", "tidied": f"It wasn't much, and now it isn't anything. {name} shows you, twice.", "held": f"{name} is doing exactly as you said. The thing itself is still broken.",
                 "late": "You can see where it happened."}.get(st, "You ring. Nobody comes to the door.")
+    if where == "the office":
+        return "You are sitting in it. A desk, a kettle, a box by the door with a keypad, and a sign: OPEN UNTIL 17:00."
     if where in ("office systems", "accounts"):
         return "A desk, a screen, and somebody on the phone to somebody else."
     if frozen(w) and where[0].isdigit():
@@ -1687,6 +1698,9 @@ def seen(w, where, c):
         return told
     if where == "boiler room" and w.s["cat"] == "locked":
         _cat_out(w, None, c)
+
+
+evening = tallow_evening.go
 
 
 def found(w, clue):

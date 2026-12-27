@@ -88,8 +88,11 @@ def _nudge(w, k, e):
 
 
 def _due(w, k, e):
+    from . import tallow_evening
     if state(w, k) != "bad":
         return
+    if k == "it" and tallow_evening.midnight(w, w.why["stray.sent.it"]):
+        return w.set("stray.it", "late", w.why["stray.sent.it"])
     f = w.harm("stray." + k, e["who"], e["points"], e["harm"], w.why["stray.sent." + k])
     w.set("stray." + k, "late", f)
     who, at, text = e["after"]

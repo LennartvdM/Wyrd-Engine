@@ -14,7 +14,8 @@ END = 4 * DAY + CLOSE
 
 STANCES = ("ask", "inform", "apologise", "reassure", "promise", "offer", "warn", "refuse")
 PROMISES = ("callback", "visit", "repair", "answer")
-MINUTES = {"call": 15, "write": 10, "send": 10, "visit": 45, "lookup": 5, "file": 0, "tell": 5}
+MINUTES = {"call": 15, "write": 10, "send": 10, "visit": 45, "lookup": 5, "file": 0, "tell": 5, "evening": 0}
+EVENING, SMALL_HOURS, LATE_START = 18 * 60, 26 * 60 + 30, 10 * 60 + 30     # there from six, for as long as it takes, and late the next morning
 
 # Chance of each distortion at dial 1. Dials multiply these.
 DISTORTIONS = {
@@ -155,6 +156,7 @@ class World:
         self.knows = {x: {} for x in self.seats}   # clue -> when, per seat: everybody reads the letters, nobody hears the other's calls
         self.notes, self.touched = [], []          # what seats told each other, and (t, seat, how, person or place, stance)
         self.asked_twice = {}
+        self.evenings, self.staying, self.nights = {}, {}, []       # (day, seat) -> where they mean to go tonight, and who is out there now
         self.heading = {}                          # where each seat is on its way to, and when it gets there
         self._said = {}
         self.told_plainly, self.repeated, self.said_now = set(), set(), set()   # what people have told the desk already
@@ -318,7 +320,7 @@ class World:
         a = {k: str(v).strip()[:2000] if not isinstance(v, list) else [str(x)[:80] for x in v[:50]]
              for k, v in args.items() if v not in (None, "")}
         need = {"call": ("to", "text"), "write": ("to", "text"), "send": ("to", "where", "text"),
-                "visit": ("where",), "lookup": ("text",), "file": ("title",), "tell": ("text",)}[verb]
+                "visit": ("where",), "lookup": ("text",), "file": ("title",), "tell": ("text",), "evening": ("where",)}[verb]
         for k in need:
             if not a.get(k):
                 raise Refused(f"'{verb}' needs '{k}'.")
@@ -337,8 +339,10 @@ class World:
             run["to"] = self.resolve(a["to"])
             if run["to"] not in self.week.WORKERS:
                 raise Refused("That isn't someone you can send.")
-        if verb in ("send", "visit"):
+        if verb in ("send", "visit", "evening"):
             run["where"] = self._place(a["where"])
+        if verb == "evening" and self.now // DAY == 4:
+            raise Refused("On Friday the week ends at five.")
         if verb == "tell":
             others = [x for x in self.seats if x != seat]
             if not others:
@@ -354,6 +358,14 @@ class World:
             msgs = a.get("messages", [])
             self.cases.append({"t": self.now, "seat": seat, "title": a["title"], "theory": a.get("text", ""),
                                "messages": msgs if isinstance(msgs, list) else re.findall(r"m\d+", msgs)})
+            return self.now
+        if verb == "evening":
+            plan = (self.now // DAY, seat)
+            if plan not in self.evenings:
+                self.at(self.now // DAY * DAY + EVENING, self._evening, seat)
+            again = plan in self.evenings
+            self.evenings[plan] = (run["where"], self.fact("desk", f"{'Not there after all: the' if again else 'The'} desk means to spend the evening at {run['where']}.", kind="choice"))
+            self.outcomes.append({"t": self.now, "seat": seat, "verb": verb, "args": a, "text": f"{'Changed' if again else 'Noted'}. Tonight after closing you go to {run['where']}. Tomorrow you start at 10:30."})
             return self.now
         took = MINUTES[verb]
         self.busy[seat] = self.now + took
@@ -473,13 +485,46 @@ class World:
         self.contacts.append((self.now, "sent", run["where"], run["to"]))
         return self.week.WORKERS[run["to"]](self, run["where"], run["text"], c) or "Arranged."
 
+    # -- after closing ----------------------------------------------------------------
+    def there(self, where):
+        """The fact that put somebody from the desk in this place tonight, or None."""
+        return next((x["because"] for x in self.staying.values() if x["where"] == where), None)
+
+    def happened(self, where, text):
+        for x in self.staying.values():
+            if x["where"] == where:
+                x["saw"].append(text)
+
+    def _evening(self, seat):
+        where, plan = self.evenings[self.now // DAY, seat]
+        c = self.fact("desk", f"The desk spends the evening at {where}.", plan)
+        self.nights.append(c)
+        self.contacts.append((self.now, "visited", where, ""))
+        self.touched.append((self.now, seat, "evening", where, ""))
+        self.acting = seat
+        first, stays = getattr(self.week, "evening", lambda *x: (None, True))(self, where, c)
+        saw = [first or self._look(where, c)]
+        self.acting = None
+        if not stays:
+            return self._home(seat, where, saw)
+        self.staying[seat] = {"where": where, "because": c, "saw": saw}
+        self.busy[seat] = (self.now // DAY + 1) * DAY + LATE_START
+        self.at(self.now // DAY * DAY + SMALL_HOURS, self._home, seat, where, saw)
+
+    def _home(self, seat, where, saw):
+        self.staying.pop(seat, None)
+        self.outcomes.append({"t": self.now, "seat": seat, "verb": "evening", "args": {"where": where}, "text": " ".join(saw)})
+
     def _do_visit(self, run):
-        self.fact("desk", f"The desk goes to look at {run['where']}.", kind="choice")
+        c = self.fact("desk", f"The desk goes to look at {run['where']}.", kind="choice")
         self.contacts.append((self.now, "visited", run["where"], ""))
-        seen = [k for k in self.week.CLUES if k.source == "place:" + run["where"] and (not k.when or k.when(self))]
+        return self._look(run["where"], c)
+
+    def _look(self, where, c):
+        seen = [k for k in self.week.CLUES if k.source == "place:" + where and (not k.when or k.when(self))]
         self._learn([k.id for k in seen])
-        told = self.week.seen(self, run["where"], self.facts[-1].id)
-        return " ".join(([told] if told else []) + [k.text for k in seen if not told or k.situation != "ordinary"]) or self.week.nothing_seen(self, run["where"])
+        told = self.week.seen(self, where, c)
+        return " ".join(([told] if told else []) + [k.text for k in seen if not told or k.situation != "ordinary"]) or self.week.nothing_seen(self, where)
 
     def _do_lookup(self, run):
         words = [w for w in re.findall(r"[\w@.'-]+", run["text"].lower()) if len(w) > 1]

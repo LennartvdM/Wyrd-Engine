@@ -214,12 +214,13 @@ def _send(w, k, e, root):
 
 
 def _due(w, k, e):
+    from . import tallow_evening
     why = [w.why["small.sent." + k], w.why["small." + k]]
     if state(w, k) == "held":
         points, text = e["stop_harm"]
         if points:
             w.harm("small." + k, e["pid"], points, text, why)
-    elif state(w, k) == "bad":
+    elif state(w, k) == "bad" and not tallow_evening.caught(w, k, why):
         f = w.harm("small." + k, e["pid"], e["points"], e["harm"], why)
         w.set("small." + k, "late", f)
         t = w.now + 50 if 480 <= w.now % DAY < 960 else (w.now // DAY + (w.now % DAY >= 480)) * DAY + 515

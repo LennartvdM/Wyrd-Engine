@@ -90,6 +90,8 @@ def job(w, who, where, text, c):
     if has(text, "umbrella", "tram", "hedge"):
         return None
     lone = {"okafor": "3B", "samira": "1C", "pauline": "3A", "zhou": "4C"}
+    if where == NIGHT:                               # "to the office" is where they should end up, not who should come
+        where = next((flat for p, flat in lone.items() if has(text, p, flat.lower())), where)
     pid = next((p for p, flat in lone.items() if flat == where), None) or next((k for k, p in w.week.PEOPLE.items() if p.get("flat") == where and k in COMES), None)
     if not pid and not has(text, "knock", "every door", "everybody", "everyone", "all the residents", "all residents"):
         return None
