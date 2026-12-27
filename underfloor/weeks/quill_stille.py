@@ -869,6 +869,8 @@ def ines_draft(w, house):
 
 
 def hear_kieran(w, stance, text, c):
+    if T("Fri 09:15") <= w.now < T("Fri 10:20") and w.s.get("room:hedge") in ("open", "missed") and has(text, "hedge", "come in", "outside", "inside", "crematorium"):
+        return "I can hear it from here. ...If somebody stood next to me and didn't say anything, I might. Not my aunt."
     if w.now >= T("Fri 10:20"):
         bad = any(h["who"] == "kieran" for h in w.harms)
         return "You were there. Or you weren't. Can we leave it?" if bad else "I stood there till the end. I didn't think I would."
@@ -927,7 +929,8 @@ NO_HORSES = ("cancel", "call off", "called off", "no horses", "no longer", "don'
 
 
 def hear_carriage(w, stance, text, c):
-    says = _sentences(text)
+    says = [x for x in _sentences(text) if not has(x, "ribbon", "ribbons", "dove", "doves", "flowers", "wreath", "plume", "plumes", "music") or has(x, "horses", "greys", "cancel")]
+    text = " ".join(says)                                # a ribbon that is not needed is not four horses that are not needed
     late = w.now >= T("Tue 16:00")
     hold = any(has(x, "hold", "not commit", "not treat", "don't treat", "not booked", "not a booking", "in pencil", "not yet") for x in says) and not _orders(text, "release", *NO_HORSES)
     yes = any(has(x, "confirm", "confirmed", "yes", "go ahead", "book", "firm") and "?" not in x and not _denies(x)
@@ -937,6 +940,10 @@ def hear_carriage(w, stance, text, c):
         return "Back to pencil, then. Till Tuesday, four o'clock. Pencil doesn't eat, but I do."
     if hold and w.s["horses"] == "pencil":
         return "It's in pencil. It stays in pencil till Tuesday, four o'clock. 2,400, if it turns into ink."
+    if w.s["horses"] == "off" and stance != "refuse" and not _orders(text, *NO_HORSES) and ("?" in text or stance == "ask") and w.now < T("Thu 14:00") and has(text, "horses", "greys", "coach", "carriage", "castellan", "book", "yes or no", "price", "available", "availability", "ready"):
+        if late:
+            return "No, my dear. You had them struck out, and nobody put them back by Tuesday, four o'clock. There's a wedding in them now."
+        return "They're out of the book, my dear. It was your desk that struck them out. I could put them back till Tuesday, four o'clock: four greys, the glass coach, 2,400. Say: book them."
     if w.s["horses"] == "off" and yes and stance != "refuse":
         if late:
             return "They're out of the book, my dear, and Thursday's gone. There's a wedding in it now. I can't put four greys behind two doors."
@@ -986,6 +993,8 @@ def hear_pilar(w, stance, text, c):
 
 
 def hear_moira(w, stance, text, c):
+    if has(text, "kieran", "nephew") and has(text, "harbour", "bollard", "crane", "alone", "sit with", "go to", "with you", "low", "danger", "safe", "check on", "how he is", "worried") and w.now < T("Fri 10:00") and not has(text, "read", "speak at"):
+        return "Kieran? He won't have me near him. He says I tell it wrong. It would have to be somebody who isn't family." if w.now < T("Tue 15:00") or w.now >= T("Fri 09:00") else "He's at home, his light is on. I don't ring the bell. He says I tell it wrong."
     if has(text, "sing", "song", "class of", "98", "pupils", "choir"):
         return "The class of 98? They sang when he retired. Badly. Yes. Let them." if true(w, dunne="afraid") else "Let them sing. They had the best of him."
 

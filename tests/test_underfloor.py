@@ -2154,3 +2154,22 @@ def test_urgent_words_get_an_answer_too():
     s.world.advance(T("Fri 10:10"))
     said = week.hear(s.world, "femi", "warn", "Numb toes after hours at minus eight can be frostbite. Please see a doctor now.", s.world.fact("desk", "x", kind="choice"))
     assert "walk-in" in said[0].true
+
+
+def test_a_ribbon_that_is_not_needed_leaves_the_horses_alone():
+    """Playtest 24: one repair had taught Ferdinand that 'not needed' cancels, whatever it is that is not needed. And then he would not say so."""
+    x = "Glass coach with four horses for Dolores Castellan, Thu 14:00. Can you confirm availability of the glass coach and four horses, and the price? Also ribbon on the coach is not needed."
+    w, _, said = told(quill, "Mon 11:35", "carriage", x)
+    assert w.s["horses"] == "pencil" and "2,400" in said
+    assert told(quill, "Mon 11:35", "carriage", "The horses are not needed after all.")[0].s["horses"] == "off"
+    w, _, _ = told(quill, "Mon 11:35", "carriage", "Please cancel the horses.")
+    c = w.fact("desk", "x", kind="choice")
+    said = quill.hear(w, "carriage", "ask", "Plainly: can you do a glass coach with four horses for Dolores Castellan, Thursday 14:00? And what is the price?", c)
+    assert "out of the book" in said[0].true and w.s["horses"] == "off"
+    quill.hear(w, "carriage", "inform", "Book them, please.", c)
+    assert w.s["horses"] == "on"
+
+
+def test_kieran_and_his_aunt_answer_about_kieran():
+    assert "won't have me" in told(quill, "Tue 14:30", "moira", "Kieran is sitting alone at the harbour. Please go to him now if you can.", "ask")[2]
+    assert "Not my aunt" in told(quill, "Fri 09:40", "kieran", "You are by the hedge at the crematorium. Would you like to come in, or stay outside?", "ask")[2]
