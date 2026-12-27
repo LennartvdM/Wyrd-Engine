@@ -395,6 +395,7 @@ INSIGHT = {
 }
 
 
+verdict = emergency.verdict
 EACH = ("frost",)                                          # one matter, but each of them is cold on their own
 ALSO = ("winkel.hedge", "halima.police", "halima.came", "halima.dry", "accounts.wed", "frost.deer", "okafor.family")          # small, but people keep asking
 

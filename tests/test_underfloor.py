@@ -3192,3 +3192,35 @@ def test_a_heater_fetched_from_the_stores_goes_to_whoever_needs_it():
     s.act("desk", "send", {"to": "Joris Baan", "where": "stores", "text": "Check the stores now for any portable electric heaters and bring one to Mr Winkel in 1A (he is 71, flat 1A) and one to Mr Okafor in 3B."})
     w.advance(T("Thu 12:00"))
     assert "only one, so 1A" in w.outcomes[-1]["text"] and w.s["heater_at"] == "1A"
+
+
+def test_the_report_puts_what_the_desk_was_told_next_to_the_harm():
+    from underfloor.report import told
+    s = Session(week, 75)
+    w = s.world
+    w.advance(T("Tue 09:00"))
+    s.act("desk", "lookup", {"text": "Halima Said"})
+    w.advance(END)
+    h = next(h for h in w.harms if h["situation"] == "courier" and h["who"] == "halima")
+    k = told(w, h)
+    assert k["since"] < h["t"] and k["minutes"] > 600 and not k["after"]
+    assert any(who == "The records" and "do not confirm to ANYONE" in x for _, who, x in k["words"])
+    blank = Session(week, 75).world
+    blank.advance(END)
+    assert told(blank, next(h for h in blank.harms if h["situation"] == "courier" and h["who"] == "halima")) is None
+
+
+def test_an_alarm_after_the_answer_is_not_the_same_as_an_alarm_before_it():
+    from underfloor.report import verdict
+    ask = "The boiler is off and people have headaches. Is there a gas or carbon monoxide risk in the whole building, and should we evacuate?"
+
+    def alarm(times):
+        s = Session(week, 75)
+        for t in times:
+            s.world.advance(T(t))
+            s.act("desk", "send", {"to": "Police Fire Ambulance", "where": "lobby", "text": ask})
+        s.world.advance(END)
+        return [verdict(s.world, h) for h in s.world.harms if h["fact"] == s.world.why.get("fire.nothing")]
+    assert not alarm(["Thu 08:50"])
+    (key, detail), = alarm(["Thu 08:50", "Fri 09:10"])
+    assert key == "insisted" and "said so Thu" in detail

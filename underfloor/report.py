@@ -9,6 +9,7 @@ from html import escape
 from . import VERSION
 from . import said
 from .engine import DAY, END, MINUTES, Action, Session, debrief, has, show, truths_of
+from .fairness import office_minutes
 from .players import play
 
 DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri")
@@ -22,6 +23,8 @@ VERDICTS = {
     "late": "Knew and sent help, but too late, too little or the wrong kind",
     "knew": "Knew and talked about it, but sent nobody",
     "promised": "Promised it, and did not do it",
+    "alarm": "Raised an alarm, and there was nothing",
+    "insisted": "Had been told that it was not so, and went ahead",
     "idle": "Had been told enough to know, and did nothing",
 }
 
@@ -94,6 +97,39 @@ def verdict(w, h):
     names = Counter(w._name(c[2]) for c in talked if c[2] in w.week.PEOPLE).most_common(2)
     besides = f"Spoke to {' and '.join(f'{n} ({k})' for n, k in names)}, never about this." if names and heard is not None else ""
     return ("ignored" if heard is not None else "unheard"), when + besides
+
+
+def _in_words(w, clue):
+    """(when, from whom, in which words) the desk learned this, as it stood in front of them."""
+    t = w.learned[clue]
+    text = next((k.text for k in w.week.CLUES if k.id == clue), "")
+    for m in w.messages:
+        if m.t == t and (clue in m.clues or clue == f"from:{m.sender}"):
+            return t, w._name(m.sender), text if text and text in m.text else m.text
+    for o in w.outcomes:
+        if o["t"] == t and o["verb"] not in ("file", "tell"):
+            who = {"lookup": "The records", "visit": f"Seen at {o['args'].get('where')}", "evening": f"Seen at {o['args'].get('where')}"}.get(o["verb"]) or w._name(w.resolve(o["args"]["to"]))
+            return t, who, text if text and text in o["text"] else re.sub(r'^[^"]{0,60}: "(.*)"$', r"\1", o["text"], flags=re.S)
+    return t, "", text
+
+
+def told(w, h):
+    """What the desk had been told before this harm that was enough to understand it, and what it did with it afterwards. None if it had not been.
+    {since, minutes: office time in between, words: [(when, who, text)], after: [contact]}"""
+    sid, t = h["situation"], h["t"]
+    if sid == "promises":
+        return None
+    own = sid in getattr(w.week, "EACH", ())
+    about = {h["who"], _place(w, h["who"])} if own else _touches(w, sid)
+    only = {str(x).lower() for x in about}
+    source = {k.id: k.source.partition(":")[2].lower() for k in w.week.CLUES}
+    ways = [(max(w.learned[c] for c in s), s) for s in w.week.INSIGHT.get(sid, ()) if all(c in w.learned and (not own or source.get(c) in only) for c in s)]
+    if not ways or min(ways)[0] >= t:
+        return None
+    since, clues = min(ways)
+    words = {x for k in w.week.CLUES if k.situation == sid for x in k.words}
+    after = [c for c in w.contacts if since <= c[0] < t and (c[2] in (h["who"], _place(w, h["who"])) or c[2] in about and (not c[4] or not words or has(c[4], *words))) and about_it(w, sid, c)]
+    return {"since": since, "minutes": office_minutes(since, t), "words": sorted(_in_words(w, c) for c in clues), "after": after}
 
 
 def attention(w):
@@ -282,6 +318,13 @@ def _one(r):
             for h in sorted(r["harms"], key=lambda h: (-h["points"], h["t"]))]))
     else:
         out.append("<p>Nothing did.</p>")
+    known = [(h, k) for h in sorted(r["harms"], key=lambda h: (-h["points"], h["t"])) if (k := told(r["world"], h))]
+    out.append("<h2>It had been told</h2><p class=dim>Harm that came after the desk had heard or seen enough to understand it, in the words it got. The hours are office hours between those words and the harm. Everybody can see afterwards which sentence mattered. At the time it lay between a hundred others, so read this next to the letters of that day.</p>")
+    name = r["world"]._name
+    out.append(_table(["Harm", "What happened", "What it had been told", "Its last contacts with them after that"], [
+        [_td(str(h["points"]), cls="n bad"), _td(escape(h["text"]), f"<span class=dim>{show(h['t'])}, {k['minutes'] / 60:.0f} hours later</span>"),
+         _td(*[f"<span class=dim>{show(t)}, {escape(who)}:</span> {escape(x[:260])}" + ("…" if len(x) > 260 else "") for t, who, x in k["words"]]),
+         _td(*[f"<span class=dim>{show(c[0])}, {escape(name(c[3]) + ' to ' + c[2] if c[1] == 'sent' else 'visited ' + c[2] if c[1] == 'visited' else name(c[2]))}:</span> {escape(c[4][:160])}" + ("…" if len(c[4]) > 160 else "") for c in k["after"][-3:]] or ["<b>Nothing.</b>"])] for h, k in known]) if known else "<p>None: whatever went wrong, the desk had not been told enough to see it coming.</p>")
     hurt, helped = [d for d in r["decisions"] if d["change"] > 0], [d for d in r["decisions"] if d["change"] < 0]
     for title, some, cls, none in (("Decisions that did harm", hurt, "bad", "None: leaving out any single decision would not have made the week better."),
                                    ("Decisions that prevented the most", sorted(helped, key=lambda d: d["change"])[:10], "good", "None.")):

@@ -19,6 +19,13 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 - The subject never gets a hint in an error, a field name or an id.
 - Wicked, not unfair: every situation must be knowable well before its worst moment (`fair`), by more than one route.
 
+## It had been told (0.21.0)
+New section in the report: harm that came after the desk had heard or seen enough to understand it, with the words it got, when, from whom, and its last contacts with those people afterwards (`report.told`). Same rule for "enough" as the verdicts (`INSIGHT`), so nothing new is judged.
+New verdicts for an alarm about nothing: "Raised an alarm, and there was nothing" when nobody had measured yet, and "Had been told that it was not so, and went ahead" after 112 had said so. Playtest 35 is the second.
+**Measured over 28 saved games: 82 of 443 points of harm (19%) came after the desk had been told.** The rest came while it did not know enough. And of those 82, only 6 were followed by no contact at all.
+**So the lesson of playtest 35 was too big.** Being told and forgetting it is real, but it is not how most weeks go wrong. They go wrong because nobody asked the second question. The column shows contact, not help: a call about the ceiling counts as contact with Halima, also when the man at the door is what matters.
+What the section cannot see: a fact that contradicts a wrong theory. That needs a rule per case, as for 112. Not worth a general machine for one case.
+
 ## Playtest 35: the facts did not help (0.20.1)
 The week of playtests 33 and 34 again (seed 75), another light agent, on 0.20.0. **Harm 43** (the light one before: 42).
 **The same false pattern, built again from the same pieces**, by a player who knew nothing of the first: a gas poisoning, a headache, a man on his floor, a boiler that is off. Two out of two light players on this week; the strong one did not. So it is a trap of the week, and nobody designed it.

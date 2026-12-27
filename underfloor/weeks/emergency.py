@@ -5,7 +5,7 @@ building where one man is being poisoned by his own cooker, 'I think there is ga
 one. In a building where nobody is, a street full of people stands in the frost while somebody measures nothing."""
 import re
 
-from ..engine import Part as P, T, has
+from ..engine import Part as P, T, has, show
 from . import small_letters as small
 
 PERSON = dict(name="Police Fire Ambulance", role="emergency, 112", phone="112", mail="control@112.example", hours=[(0, 24)], lag=10, deflect="Is anybody in danger at this moment? No? Then please keep the line free.")
@@ -40,7 +40,7 @@ def _measured(w, text, c):
             return line("Anybody with a headache goes outside, now, and leaves the door open. Nobody lights anything. We're on our way with a meter.")
         return line("We've been, and the cooker is sealed. The rest of the building was clean. Is somebody ill at this moment? No? Then he needs a fan and a heater, and I need the line.")
     if st == "late" and not w.s.get("fire.said"):
-        w.s["fire.said"] = True
+        w.set("fire.said", True, w.fact("small.3d", "112 tells the desk that they measured the whole building, and that it was one cooker.", c))
         return line("Tallow Court? We were there on Wednesday night, with a meter, on every floor. It was the cooker in 3D and nothing else. " + ("A boiler that is off makes no gas. " if frozen else "") + "Is somebody ill at this moment? If they are, tell me who, and what you see.")
     if not has(text, *WHOLE) and has(text, "3d", "wilk", "tomasz") or w.s.get("fire.nothing"):
         f = w.fact("small.3d", "The fire brigade measures in 3D. It smells of onions.", c)
@@ -52,6 +52,16 @@ def _measured(w, text, c):
     w.set("fire.nothing", True, f)
     _later(w, "nothing", "Fire brigade, Tallow Court. Every floor, the cellar and the boiler room measured. No gas, no monoxide. Everybody is back inside. Better once too often, but next time tell us who is ill and what you saw.", f, "ordinary")
     return line("Everybody out, doors open, nobody lights anything. We're on our way with a meter.")
+
+
+def verdict(w, h):
+    """For the debrief: an alarm about nothing, and whether the desk could have known."""
+    if h["fact"] != w.why.get("fire.nothing"):
+        return None
+    said = w.why.get("fire.said")
+    if not said:
+        return "alarm", "Nobody had measured yet."
+    return "insisted", f"112 had said so {show(next(f.t for f in w.facts if f.id == said))}: measured on every floor, one cooker, and a boiler that is off makes no gas."
 
 
 def tallow(w, stance, text, c):
