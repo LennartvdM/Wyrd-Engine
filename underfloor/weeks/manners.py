@@ -35,13 +35,13 @@ WARM_HERE = {"lotte": "It's warm, yes. We've our own boilers on the Row.", "denn
 
 def bed_asked(text):
     """One sentence has to ask for a place and name a guest. Two separate questions in one letter are not a request for a bed."""
-    return any(_BED.search(s) and has(s, *GUEST) for s in re.split(r"(?<=[.?!:;])\s+", text.lower()))
+    return any(_BED.search(s) and has(s, *GUEST) and not re.search(r"\b(don't|do not|never)( \w+)? (take|let|put|host|have)\b", s) for s in re.split(r"(?<=[.?!:;])\s+", text.lower()))
 
 
 def _dennis(w, text, c):
     """The one door nobody planned for. Three out of three blind players rang it, so now it opens."""
     if has(text, "okafor", "emeka"):
-        return "He's welcome. But I rang him, to say so, and he won't cross that ice with his knees. He said to give it to somebody who needs it."
+        return "He's welcome. But I rang him, to say so, and he won't cross that ice with his knees. If I still had the car I'd fetch him."
     if has(text, "winkel", "gert") and not has(text, "guest", "somebody", "someone"):
         return "Winkel, with the hedge? He's got a stove. He told me about it in 1994, and most winters since. He'd not leave it."
     if not has(text, "teun", "akkerman", "technician", "repairman"):

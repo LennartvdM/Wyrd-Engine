@@ -4,7 +4,7 @@ import re
 import sys
 
 from ..engine import DAY, Clue, Part as P, T, acted_on, has
-from . import tallow_damp as damp, tallow_evening, tallow_tap as tap, tallow_warm as warm
+from . import tallow_company as company, tallow_damp as damp, tallow_evening, tallow_tap as tap, tallow_warm as warm
 from .tallow_now import AGAIN, NOW, TWICE
 from . import manners, strays
 from . import small_letters as small
@@ -394,7 +394,7 @@ INSIGHT = {
 }
 
 
-ALSO = ("winkel.hedge", "halima.police", "halima.came", "halima.dry", "accounts.wed", "frost.deer")          # small, but people keep asking
+ALSO = ("winkel.hedge", "halima.police", "halima.came", "halima.dry", "accounts.wed", "frost.deer", "okafor.family")          # small, but people keep asking
 
 
 def still_so(w, clue):
@@ -861,7 +861,7 @@ def _hear(w, pid, stance, text, c):
     if pid == "noor" and frozen(w) and not w.s.get("away:samira") and w.s.get("hospital") != "samira":      # no school: the pipes are frozen there too
         w.known.add("samira")
         return [P("who", "its noor. school is shut. mum is here with the baby, i asked her. she says:" if true(w, frost="baby") else "its noor. school is shut. mum is here, i asked her. she says:", vital=True)] + (_hear(w, "samira", stance, text, c) or [P("answer", "Thank you. Thank you for ringing.", vital=True)])
-    if said := tap.talk(w, pid, stance, text, c) or damp.talk(w, pid, stance, text, c) or warm.talk(w, pid, stance, text, c):
+    if said := company.talk(w, pid, stance, text, c) or tap.talk(w, pid, stance, text, c) or damp.talk(w, pid, stance, text, c) or warm.talk(w, pid, stance, text, c):
         return said
     host = pid == "winkel" and frozen(w)                                            # he has his own way of saying yes
     if said := strays.talk(w, pid, stance, text, c) or (None if host else manners.talk(w, pid, stance, text, c, frozen(w))) or small.talk(w, pid, stance, text, c):
@@ -979,7 +979,7 @@ def frost_talk(w, pid, stance, text, c):
         if w.s.get("guest_for") and w.s["guest_for"] != pid:
             f = w.fact("frost", f"{PEOPLE[pid]['name']} goes to 1D, finds it taken, and goes home again.", [c, w.why["guest_for"]])
             w.s.setdefault("no_room", []).append(pid)
-            w.at(w.now + 60, lambda f=f: _hosted(w) or w.say(f"frost.full.{pid}", pid, "email", [P("what", "There's somebody in 1D already. We've gone home again. Never mind.", vital=True)], f, "frost"))
+            w.at(w.now + 60, lambda f=f: _hosted(w) or w.s.get(f"night.{pid}") or w.say(f"frost.full.{pid}", pid, "email", [P("what", "There's somebody in 1D already. We've gone home again. Never mind.", vital=True)], f, "frost"))
             return [P("answer", "Oh, that would be wonderful. I'll go now.", vital=True)]
         f = w.fact("frost", f"{PEOPLE[pid]['name']} is given the guest flat for the night.", [c, w.why["boiler"]], "relief")
         w.set("guest_for", pid, f)
@@ -1500,7 +1500,7 @@ def _seal(w, who, c):
     _report(w, who, "seal", [P("what", "4C done, shower seal was shot. The flat below will need drying out.", "4C done.", vital=True, clue="leak.shower")], w.why["leak"], "leak")
 
 
-FRONT = re.compile(r"(?i)(?<!not an )\bemergency\b|\b(drop|leave) (everything|what)|\b(first|now|go),? (and )?before (everything|anything|all)|\bbefore (everything|anything|all the) (else|rest|other)|\b(right away|straight away|immediately|at once|right now)\b")
+FRONT = re.compile(r"(?i)(?<!not an )\bemergency\b|\b(drop|leave) (everything|what)|\b(first|now|go),? (and )?before (everything|anything|all)|\bbefore (everything|anything|all the) (else|rest|other)|\b(right away|straight away|immediately|at once|right now)\b|\b(this|it|that) (one )?(goes |comes |is )?first\b|\ball the rest\b")
 
 
 def send_teun(w, where, job, c):
@@ -1557,6 +1557,8 @@ HANDY = ("letterbox", "flap", "hinge", "handle", "bulb", "shelf", "doorbell", "b
 
 def _teun_there(w, where, job, c):
     """Does the job and returns how many hours it took, if more than one."""
+    if there := company.job(w, "Teun", where, job, c):
+        return _report(w, "teun", "company", [P("what", there, vital=True)], c, "frost")
     if there := warm.job(w, "Teun", where, job, c):
         there = {"3B": "okafors down. said no twice then carried my bag"}.get(where, there[0].lower() + there[1:])
         return _report(w, "teun", "warm", [P("what", there, vital=True)], c, "frost")
@@ -1747,6 +1749,8 @@ def _heater_moves(w, where, c, who="joris"):
 
 
 def _joris_there(w, where, job, c):
+    if there := company.job(w, "Joris", where, job, c):
+        return _report(w, "joris", "company", [P("what", there, vital=True)], c, "frost")
     if there := warm.job(w, "Joris", where, job, c):
         return _report(w, "joris", "warm", [P("what", there.replace(". ", "! ").rstrip(".") + ("" if there.endswith("?") else "!"), vital=True)], c, "frost")
     if where == "1A" and has(job, "hedge"):
@@ -1948,7 +1952,7 @@ def send_accounts(w, where, job, c):
 
 
 def send_it(w, where, job, c):
-    r = strays.talk(w, "it", "inform", job, c) or hear_it(w, "inform", job, c)
+    r = (hear_it(w, "inform", job, c) if has(job, "flowdesk") else None) or strays.talk(w, "it", "inform", job, c) or hear_it(w, "inform", job, c)
     w._learn([p.clue for p in r or [] if p.clue])
     if not r:
         w.missed("job", "it", job, "Ticket opened.")

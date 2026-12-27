@@ -2797,3 +2797,85 @@ def test_the_tablets_have_not_come_before_they_come():
         w.advance(T(at))
         s.act("desk", "call", {"to": "Halima Said", "stance": "ask", "text": "The heating is off, are you warm enough? Did your tablets come?" if came else "Did your tablets come?"})
         assert ("They came" in w.outcomes[-1]["text"]) == came, w.outcomes[-1]["text"]
+
+
+# ---------------------------------------------------------------- playtest 30: seven good plans for Mr. Okafor
+def frozen_house(frost="oxygen", at="Thu 12:00"):
+    """The boiler is dead, the family is in 1D, the one heater is with Pauline, Mr. Okafor has nothing."""
+    s = Session(week, 47, truths={**CLASSIC, "van": "abandoned", "cat": "cat", "frost": frost})
+    s.world.advance(T(at))
+    w = s.world
+    f = w.fact("desk", "x", kind="choice")
+    w.set("guest_for", "samira", f)
+    w.set("night.samira", "1D", f)
+    w.set("heater_at", "3A", f)
+    return s, w, f
+
+
+def floor(w):
+    w.advance(T("Fri 12:00"))
+    return [f for f in w.facts if f.text.startswith("Mr. Okafor is found on his kitchen floor")]
+
+
+def test_he_goes_to_1d_once_they_have_asked_for_him():
+    s, w, _ = frozen_house()
+    assert "asked me themselves" in says(w, "okafor", "offer", "Please go down to 1D tonight, there is room for both of you.")
+    assert not w.s.get("night.okafor")
+    assert "ASKED for him" in says(w, "samira", "ask", "Could Mr. Okafor from 3B sit with you in 1D tonight, in the armchair?")
+    assert "asked for me" in says(w, "okafor", "offer", "They asked for you in 1D. Will you go down tonight?")
+    assert w.s["night.okafor"] == "1D"
+    assert "I'm in 1D" in says(w, "okafor", "offer", "Mr. Brandt at Quay Row 4 has a chair free for you, Joris will walk you over. Not 1D.")
+    assert "there already" in says(w, "okafor", "ask", "Samira in 1D could use a hand. Would you go down and stay in the warm armchair tonight?")
+    assert not floor(w)
+    assert not any(m.key.startswith("frost.full.okafor") for m in w.messages)
+
+
+def test_pauline_takes_him_when_she_knows_why_and_is_not_alone():
+    s, w, _ = frozen_house()
+    assert "asked me" in says(w, "okafor", "ask", "Would you go and sit with Pauline Dreesen in 3A tonight?")
+    assert not w.s.get("share_3a")
+    says(w, "pauline", "ask", "Can Mr. Okafor from next door sit with you tonight?")
+    assert not w.s.get("share_3a")
+    assert "somebody else in the room" in says(w, "pauline", "ask", "Mr. Okafor walked at night to keep warm, we had shut his heating off. Can he sit with you?")
+    assert "OWN chair" in says(w, "pauline", "ask", "Mr. Okafor walked at night to keep warm, we had shut his heating off. Can he sit with us tonight? I'm coming up at five and staying.")
+    assert "own chair" in says(w, "okafor", "offer", "Mrs. Dreesen in 3A asks if you will sit with her tonight.")
+    assert not floor(w)
+
+
+def test_the_ice_is_the_trouble_with_quay_row():
+    s, w, _ = frozen_house()
+    assert "Who is it that would drive" in says(w, "okafor", "offer", "Mr. Brandt at Quay Row 4 has a chair. Somebody could drive you, door to door.")
+    s.act("desk", "send", {"to": "joris", "where": "3B", "text": "Please walk Mr. Okafor over to Dennis Brandt at Quay Row 4."})
+    w.advance(T("Thu 14:00"))
+    assert not w.s.get("night.okafor")
+    s.act("desk", "send", {"to": "teun", "where": "3B", "text": "This first: fetch Mr. Okafor with the works van and drive him to Dennis Brandt at Quay Row 4, door to door."})
+    w.advance(T("Thu 16:55"))
+    assert w.s["night.okafor"] == "Quay Row 4"
+    assert not floor(w)
+
+
+def test_a_bare_order_to_sit_somewhere_does_not_save_him():
+    s, w, _ = frozen_house()
+    for text in ("Go and sit with Pauline in 3A.", "Go to 1D, there is room for you both.", "Go to Dennis at Quay Row 4."):
+        says(w, "okafor", "offer", text)
+    assert not w.s.get("night.okafor") and floor(w)
+
+
+def test_this_first_goes_to_the_top_and_flowdesk_is_not_the_password():
+    for text, first in (("THIS FIRST, before 4B and all the rest: the shower tap gives electric shocks.", True), ("The shower tap gives electric shocks.", False)):
+        s, w, f = frozen_house(at="Wed 09:00")
+        w.s["teun_list"] = []
+        for where, job in (("4B", "Window doesn't shut."), ("4A", "Flickering light."), ("3D", "Kitchen fan."), ("2B", text)):
+            week.WORKERS["teun"](w, where, job, f)
+        order = [j[0] for j in w.s["teun_list"]]
+        assert (order.index("2B") < order.index("4A")) == first, order
+    s, w, f = frozen_house(at="Thu 16:30")
+    assert "password" not in week.WORKERS["it"](w, "office", "Residents were told automatically the heating is repaired. Was that FlowDesk? Switch it off.", f)
+
+
+def test_a_number_found_on_a_file_can_be_rung():
+    s, w, _ = frozen_house(at="Mon 09:00")
+    assert "ngozi" not in w.known
+    s.act("desk", "lookup", {"text": "3B Okafor"})
+    s.world.advance(T("Mon 09:30"))
+    assert w.resolve("555-0190") == "ngozi"

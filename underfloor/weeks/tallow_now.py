@@ -54,6 +54,8 @@ AGAIN = {
 
 # Said once, and then in other words. The second line may point to a third.
 TWICE = {
+    "But I'm in 1D. They asked for me. I'm to finish the story about the goat.": "I'm still in 1D. The goat has reached the harbour. I can't leave it there.",
+    "Two of them, and a door? A DOOR. ...Actually that is rather good. Yes.": "I have put the door at the front of the tour. You may tell the door.",
     "Getting there. Slowly.": "Today was better than yesterday. I'm not saying more than that, it might hear me.",
     "He drew the man on the ladder. He's drawn him very big. We're all right. I think we're all right.": "It was the window cleaner. I went down to thank him and I couldn't get a word out. He said, that's all right, sir, he knew all their names. The dinosaurs.",
     "I'll ring the daughter myself. And buy heaters. I don't care what it does to the Christmas party.": "I have rung her. She was civil, which was worse. The heaters are my affair now, leave them to me.",

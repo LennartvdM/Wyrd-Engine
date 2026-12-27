@@ -681,6 +681,7 @@ class World:
         out = [f"[{k.source[7:]}] {k.text}" for k in hits]
         for k in hits:
             self.week.found(self, k.id)
+        self.known |= {pid for pid, p in self.week.PEOPLE.items() if p["phone"] and any(p["phone"] in x for x in out)}       # a number on a file can be rung
         for pid in sorted(self.known):
             p = self.week.PEOPLE[pid]
             if any(w in (p["mail"].lower(), p["phone"]) for w in words):

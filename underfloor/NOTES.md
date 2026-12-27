@@ -30,6 +30,15 @@ Their own: the window left overnight, the tap, the stair light, and believing Mr
 New: a ceiling can be taken down before it falls (1 point instead of 4), a firm can be rung off, Mr. Okafor sits with the van Rooijs if asked to be useful, and Pauline heard something at four.
 **Lesson.** Strong players put three questions in one letter. Whatever a person answers first hides the rest, and the rest is usually the question that mattered. The tape is now answered whatever else is in the letter; the other matters still answer one thing at a time.
 
+## Playtest 30: seven good plans for Mr. Okafor (0.18.0)
+One strong agent, seed 47, both hidden causes at once (`heat=list`, `leak=washing`), played on 0.17.2. Harm 10 (careful 3, prompt 19, nobody 65). 192 actions.
+**Both causes were found, neither at once.** The list on Monday at 12:35, after Teun reported a shut tap. The taped fan was asked about on Monday at 15:55, by an agent who had just told Halima that it was not her washing. On Wednesday Teun found the floor of 4C dry, and the agent rang her to take it back. The dry floor is what turns the search, so it stays.
+**Mr. Okafor was found on his floor (4 points), and most of that was ours.** On Thursday the agent tried 1D, 3A and Quay Row 4 for him, seven calls in all, and could not tell a no from a misheard yes. "That's kind. If nobody needs it more" was his answer to being asked to help Pauline. A van to the door was answered with the ice. Teun, sent to drive him, reported on the boiler.
+`tallow_company.py` now gives each of the three a real condition, and says it aloud: 1D once the family has asked for him; 3A once Pauline knows what the walking was for and somebody from the desk is there; Quay Row 4 if Teun drives. A bare "go and sit there" still fails. The same actions replayed give 6: the call to Noor at 12:20 was already the right one. Later calls in that replay answer a situation that no longer exists, so 6 is a guess at what it would have scored, not a score.
+Also: "THIS FIRST" in a job puts it on top of Teun's list; a telephone number read on a file can be rung (his daughter's could not); IT answers about FlowDesk when asked about FlowDesk; the caretaker listens to a warning about the courier.
+The other six points were the agent's own, three of them FlowDesk, thrown away as spam.
+Lesson: somebody who refuses help needs a condition under which they accept it, and has to say what it is. Otherwise a kind player and a careless one get the same answer.
+
 ## Three questions in one letter (0.17.2, 0.17.3)
 Counted over all 2207 calls and letters in the saved runs: 125 questions got no answer although the person knew something about it, nearly all in the housing week. About half of those answers would have made sense. The rest would have been nonsense, because the same word was about something else, or because it was no longer so.
 So people now add one thing at most, to a sentence that is a question, if it helps to see what is going on (`INSIGHT`, plus `ALSO` for small matters people kept asking about) and is still true (`still_so`). In the saved runs that is about 30 answers. Whatever else they knew and did not say is listed in the owner's report as "talked past", so that the desk is not blamed for it.
@@ -41,6 +50,7 @@ The careful and the prompt player ask one thing at a time, so their scores do no
 `weeks/quill_stille.py` the funeral week, in one file, with its own reference players at the bottom. `weeks/quill_rooms.py` its ten rooms: moments when somebody
 has to be there, who asks, until when, and what each of the five people makes of it, per truth. Going yourself is always good enough; one person can reach two of three. `weeks/__init__.py` lists the organisations.
 `weeks/tallow_warm.py`: the office as a warm room on the coldest night, and what it takes to get each of them there.
+`weeks/tallow_company.py`: who can sit with whom on the coldest night, and on what condition.
 `weeks/tallow_tap.py`: the second reason why it is cold in 3B. `weeks/tallow_damp.py`: the second reason why the ceiling of 3C is wet.
 `weeks/quill_now.py`, `weeks/tallow_now.py`: what is on people's minds, hour by hour (`NOW`), how they say it a second time (`TWICE`), and the short "I told you" (`AGAIN`).
 
