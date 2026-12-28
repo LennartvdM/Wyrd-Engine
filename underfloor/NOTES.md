@@ -7,7 +7,34 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
-## An exam with 100 people, and the first agent that beats the script (0.38.0)
+## Advice from what the owner sees, and a better script to measure against (0.39.0)
+**Correction first.** An hour ago I wrote that the exam with 100 people tells an agent from a script. It told an agent from *my* script, which gave the lightest thing first, minded nobody's room and did nothing about Friday. `exam.sensible` sees no more than a subject and does the plain thing: heaviest first, to whoever fits and has room, otherwise go and see somebody new, everything off the desk on Friday. It is the yardstick now, and the verdict names it.
+| visits | 0 | 5 or 6 | 10 | 20 | 35 or 30 |
+|---|---|---|---|---|---|
+| 40 people: beats of 100 blind weeks (20 weeks) | 51 | 83 | 95 | 97 | 98 |
+| 100 people (100 weeks) | 63 | 71 | 80 | 84 | 82 |
+| 100 people: aim | .50 | .79 | .81 | .84 | .88 |
+
+**How much looking is enough:** ten to twenty people, also among 100. After that aim still rises and breaks no longer fall. (A first, smaller run said that looking more does harm at 100. With three times the weeks it was gone.) With no visits at all, only good order and an empty desk on Friday, 24 in 100 pass at 100 people: passing does not prove that somebody knows who is good with what. Aim does. Read both.
+**Can an agent learn from it?** One agent got the owner's reports of the five weeks of 0.38 (what the players never saw) and wrote 292 words of general advice (`advice.txt`, with no names or places). Five fresh ones then sat the same five desks with it.
+| desk | 1 | 2 | 3 | 4 | 5 | beats |
+|---|---|---|---|---|---|---|
+| without advice: broke | 61 | 35 | 43 | 94 | 4 | 78 |
+| with | 36 | 27 | 12 | 79 | 13 | **88** |
+| without: aim | .84 | .81 | .78 | .86 | .87 | |
+| with | .90 | .88 | .89 | .89 | .91 | |
+| without: share that fitted less than 80 of 100 | .33 | .39 | .39 | .29 | .16 | |
+| with | .10 | .14 | .16 | .11 | .11 | |
+
+Aim went up at all five, and the poor hand-overs down at all five; error of one week about .02. Breaks fell at four of five (on average 14 ± 7), which could still be luck.
+**The hole in it:** the advice was written from weeks at the *same five desks* where it was then tried. It has no names, places or numbers of people in it, but it could still lean to what goes on there, and the players were told it came from elsewhere. So: advice makes agents aim better at the desks it came from. Whether it does so elsewhere is not shown. And 88 is hardly above the 84 of the orderly script. Not quite even: between the two rounds the help was made truer (0.38), so a little of it may be that.
+What the advice found by itself in 517 hand-overs: fits 80 or better, 1% broke with the receiver; less, 18%; less and heavier than 9, 70%. What the players said of it: "one visit, then hand over, then the next" is too slow when the desk is full on the first morning; missing was that things of your own explode and pieces of a break fade.
+**Desk 4 again** (79): own thing given away asleep on Friday, passed on, broke elsewhere, came back to the empty desk, 22 more. The same as the player before them there. The larger trial of 0.38 says the law is better off this way.
+**Said by five of ten players:** "what they are good with changed between visits". Counted over the ten weeks: of 123 second visits 16 gave another answer, 15 with more trust and then nearer the truth, one with less trust and further off. Nobody's skill itself moved. The help now says to believe what was said at the warmest greeting.
+
+**Next, first of all:** the same advice at five desks it was not written from, with and without, side by side. Only that says whether agents learn or remember. What stands between .89 and what a script that sees everything does is not aim any more. It is what goes on between others. What could a desk do about that, that is not visiting? Perhaps nothing, and then that is the honest limit of a desk.
+
+## An exam with 100 people (0.38.0)
 `./run exam --people 100`. Desks 3028, 3080, 3085, 3092, 3113: five of 140 places, chosen for the difference between just anybody and a script that sees everything, before any agent had sat there. Sixty blind weeks each.
 | desk | 1 | 2 | 3 | 4 | 5 | beats of 100 blind weeks |
 |---|---|---|---|---|---|---|
@@ -18,13 +45,12 @@ So: no more situations, letters, people or answers written by hand. The two week
 | knows 20 | 20 | 13 | 26 | 33 | 6 | 97 |
 | sees everything | 14 | 6 | 6 | 13 | 7 | 100 |
 
-The agent passes (blind does this well 1.3 times in 100), the script passes 18 times in 100. At 40 people the script passed 99 times and agents were no better than it. **So this is the first test here that tells an agent from a script**, and there is far to go above it.
+The agent passes (blind does this well 1.3 times in 100), the script passes 18 times in 100. ~~So this is the first test here that tells an agent from a script.~~ **Wrong, see 0.39.0: it was a bad script.** One that sees no more than a subject and is orderly beats 84 of 100, and passes 9 times in 10.
 Look at the row with five people. Its aim is .83, just that of the agent, and it does better. It knows the five, and what things are, for nothing; it spends no time on visits, never keeps anything, and finds a home for its own things on Friday. The agents visited 35 to 40 people, 30 minutes each: half their week. Whether that was too much is the question.
 Desk 5 (4 broke): this player found out by themselves that a thing should be given on Friday so that it is finished *after* 17:00, and held two back for it.
 **Desk 4 (94, worse than nobody) and desk 1: a promise I did not keep.** Both gave their own things away on Friday. On Saturday the thing broke with whoever had it by then, fell back on the empty desk, and burst there at 87 and 100. The help said that nothing reaches anybody who is away. That is true of what is finished, not of what breaks. Should what breaks wait as well? Tried again, larger (80 places of 40, 30 of 100): no. More breaks (40 people: nobody +8.7 ± 2.9, plays well +2.6 ± 1.4; 100: no difference that can be measured), for it then stays with the very person who has too much. So the law stays, the help now says how it is, and the news tells when something of your own broke elsewhere and is back. It was not only bad luck: `--what-if` says of desk 4 that the thing should have gone to somebody else than Bo on Friday at 14:00 (56 to 77 broke instead of 94, changes that mean nothing 91 to 105). They could not know that Bo would soon pass it on.
 Judging now also reports aim over all desks, and refuses to mix the two exams.
 
-**Next:** how much looking is enough? The players visit until they feel they know the place. A script that visits 0, 5, 10, 20, 40 people and then acts as the agents do would tell where the best of it lies, at 40 and at 100. If it is at 10, then agents look too long, and that is something to say about agents. And give one the page of their own week to read before the next desk.
 
 ## The decision that made the difference, and three ideas that failed (0.37.0, `again.py`)
 **What if.** The law hides nothing and rolls no dice, so a saved week can be run again with one thing done differently. `--report seat.json --what-if` takes the things that did most harm, the last chances the desk had with each, and gives each to five others who fit it best. The trap is that any change shakes the whole week. So around each moment there are also five changes that mean nothing (some idleness), and only if all five others do better than all of those *and* than the real week is it called a difference. My first two versions were wrong: one set of idle changes for all moments (an early one shakes much more: 55 to 117), then without the real week in the comparison (after a delay the plan runs behind, so doing nothing came to 32 where the real week had 12).

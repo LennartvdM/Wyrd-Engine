@@ -30,7 +30,7 @@ POST /api/act    one thing at a time, as JSON. Time passes while you do it, and 
   {{"do": "take", "id": "v2"}}                  take over something you saw on a visit (10 minutes). It is then on your desk
   {{"do": "wait", "minutes": 60}}               without minutes: until somebody comes
   {{"do": "note", "text": "..."}}               for whoever sits here after you. Takes no time, and can also be done when it is over. A new note replaces the old one
-point: 0 to 11.5, like the hand of a clock. Who trusts you tells you exactly, others are a little off, and who greets you coolly is further off. What you have worked on yourself, however short, you know exactly from then on. loud: 1 to 5, how it sounds.
+point: 0 to 11.5, like the hand of a clock. Who trusts you tells you exactly, others are a little off, and who greets you coolly is further off. So the same can sound different on another day: believe what was said when they greeted you most warmly. What you have worked on yourself, however short, you know exactly from then on. loud: 1 to 5, how it sounds.
 weight: the same measure everywhere. You can hold 100 altogether; above that the heaviest thing slips from your hands. Others can hold less or more, so on a visit you also see how full they are, in percent, and how much room that leaves, in your measure. Give somebody more than that and something breaks.
 weighed_last_evening: what it weighed when you went home..
 tells: what they say about it. All of it is true. How much somebody tells you depends on how much they trust you, and so does how they greet you.
@@ -224,7 +224,7 @@ class Seat:
                 w = finish(copy.deepcopy(self))
                 first, story = tale(w, self.start)
                 if first is not None:           # so that it can be given a name
-                    self.of["x1"], self.where["x1"] = first, {"id": "x1", "point": round(w.all[first].first % math.tau / math.tau * 12) % 12}
+                    self.of["x1"], self.where["x1"] = first, {"id": "x1", "point": round(w.all[first].first % math.tau / math.tau * 24) % 24 / 2}
                     broke = next(e[0] for e in w.events if e[1] == "break" and e[2] == first and e[0] >= self.start + OPEN)
                     if knew := [n for n, i in self.of.items() if i == first and self.named.get(n, math.inf) <= broke]:
                         self.where["x1"]["point"] = self.where[knew[-1]]["point"]       # as the desk knew it then

@@ -6,12 +6,14 @@ somebody looks who it is for: there the desk matters most.
 BLIND says how much broke in sixty such blind weeks at each. A subject's week is worth the share of those it beats. Blind weeks
 are worth a half on average, so five of them say how likely it is that somebody who understands nothing does as well."""
 import math
+import random
 
-from .beat import LAW, Beat
-from .seat import WEEKS, Seat, breaks, finish
+from .beat import DAY, LAW, Beat
+from .seat import SHUT, WEEKS, Refused, Seat, breaks, finish
 
 DESKS = {40: (673, 490, 446, 661, 613), 100: (3028, 3080, 3085, 3092, 3113)}         # by the number of people
 DAY_ONE, TIMES = 2, 60
+SENSIBLE = {40: 97, 100: 84}          # of 100 blind weeks, what `sensible` beats on average with twenty visits (20 and 100 weeks)
 BLIND = {
     673: (56, 47, 54, 53, 43, 47, 50, 51, 55, 45, 66, 47, 49, 52, 61, 61, 64, 47, 66, 62, 39, 63, 34, 62, 39, 61, 42, 53, 46, 61, 64, 59, 54, 39, 55, 62, 49, 41, 45, 26, 33, 57, 61, 44, 59, 42, 61, 66, 58, 46, 44, 44, 57, 51, 50, 74, 52, 54, 51, 57),
     490: (70, 50, 59, 54, 71, 67, 66, 63, 52, 59, 58, 66, 66, 65, 44, 72, 56, 64, 63, 49, 66, 62, 52, 57, 45, 56, 61, 55, 69, 41, 37, 52, 64, 53, 52, 66, 39, 57, 53, 61, 57, 43, 42, 58, 72, 54, 83, 57, 56, 56, 41, 47, 44, 66, 67, 57, 60, 60, 44, 45),
@@ -24,6 +26,39 @@ BLIND = {
     3092: (32, 40, 80, 100, 88, 71, 121, 57, 76, 79, 72, 94, 86, 75, 85, 81, 80, 91, 77, 79, 84, 46, 99, 84, 93, 22, 69, 68, 54, 71, 80, 109, 187, 60, 77, 92, 94, 96, 57, 80, 26, 75, 43, 84, 47, 103, 50, 108, 79, 78, 27, 77, 89, 95, 47, 37, 78, 63, 72, 61),
     3113: (78, 54, 36, 41, 79, 61, 76, 42, 73, 64, 86, 46, 60, 104, 116, 17, 79, 81, 44, 59, 37, 54, 71, 84, 70, 94, 51, 63, 83, 49, 96, 78, 88, 58, 61, 83, 13, 49, 60, 32, 61, 12, 61, 49, 75, 111, 55, 60, 46, 41, 93, 8, 84, 89, 70, 92, 74, 86, 68, 10),
 }
+
+
+def sensible(desk, people, k, visits=20):
+    """A script that sees no more than a subject, and does the plain thing. The heaviest first, to whoever fits it best and has
+    room; when nobody does, it goes to see somebody new, up to so many. On Friday afternoon everything leaves the desk, the quiet
+    things too. A subject that does no better than this has not shown more than good order. Returns the seat, at the end."""
+    s = Seat(desk, people, (), Beat(desk, people).run(WEEKS * 7 + DAY_ONE), DAY_ONE)
+    order, given, w = random.Random(k).sample(range(1, people), people - 1), {}, s.w
+    while w.now < s.end:
+        d, act = s.desk(), None
+        friday, clock = w.now // DAY % 7 == 4, w.now % DAY
+        late = friday and clock >= SHUT - 70
+        for b in sorted(d["on_your_desk"], key=lambda b: -b["weight"]) + (d["asleep"] if late else []):
+            fits = []
+            for p in d["visited"]:
+                off = abs(p["good_at_point"] - b["point"])
+                full = p["room"] - given.get(p["number"], 0) < b["weight"]
+                if p["number"] != b.get("from"):
+                    fits.append((min(off, 12 - off) + 3 * full, p["number"]))
+            if fits and (min(fits)[0] <= 1 or len(d["visited"]) >= visits or late or clock >= SHUT - 20):
+                act = {"do": "hand", "id": b["id"], "to": min(fits)[1]}
+                break
+        if not act and len(d["visited"]) < visits and not late:
+            act = {"do": "visit", "to": order[len(d["visited"])]}
+        try:
+            s.act(act or ({"do": "wait", "minutes": 10} if friday else {"do": "wait"}), look=False)
+            if act and act["do"] == "hand":
+                given[act["to"]] = given.get(act["to"], 0) + b["weight"]
+            elif act:
+                given.pop(act["to"], None)
+        except Refused:
+            s.act({"do": "wait", "minutes": 10}, look=False)
+    return s
 
 
 def share(desk, broke):
@@ -70,5 +105,6 @@ def judge(runs):
     if len(shares) < len(desks):
         lines.append(f"Not an answer yet: {len(desks) - len(shares)} of the {len(desks)} desks still to be sat.")
     else:
-        lines.append("So this was not luck." if p < .05 else f"So this may well have been luck. That is not proof of the opposite: of the simple scripts that do look who it is for, {'about one in a hundred' if people == 40 else 'four in five'} also end up here.")
+        lines.append("So this was not luck." if p < .05 else "So this may well have been luck. That is not proof of the opposite.")
+        lines.append(f"A script that sees no more than they did, visits twenty people and is orderly beats {SENSIBLE[people]} of 100 blind weeks.")
     return "\n".join(lines)

@@ -83,4 +83,4 @@ class Clothes:
         text = f"{text[:a]}This is: {self.title[0].lower() + self.title[1:]}. People come to you with something that weighs on them.\n{text[z:]}"
         a = text.index("point: 0 to 11")
         z = text.index("weight: the same")
-        return text[:a] + "about: what it is, as told by whoever told you. with_something_of: there is as much of that in it. Who trusts you tells you exactly, others are a little off, and who greets you coolly is further off. What you have worked on yourself, however short, you know exactly from then on. People are not always good at what they have.\n" + text[z:]
+        return text[:a] + "about: what it is, as told by whoever told you. with_something_of: there is as much of that in it. Who trusts you tells you exactly, others are a little off, and who greets you coolly is further off. So what a thing is, or what somebody is good with, can sound different on another day: believe what was said when they greeted you most warmly. What you have worked on yourself, however short, you know exactly from then on. People are not always good at what they have.\n" + text[z:]

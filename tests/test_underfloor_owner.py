@@ -88,3 +88,15 @@ def test_one_thing_done_differently():
     d = debrief(saved, Clothes("housing"), found)
     assert "made the difference" in text(d) and "made the difference" not in text(debrief(saved))
     assert "/*DATA*/" not in page(d)
+
+
+def test_what_the_subject_never_saw_has_the_same_name_for_owner_and_subject():
+    """What they did see is called as they knew it."""
+    s = Seat(3, 40)
+    s.act({"do": "wait"})
+    s._until(s.end)
+    c, saved = Clothes("housing"), {"law": LAW, "seed": 3, "people": 40, "day": 2, "actions": [{"do": "wait"}]}
+    said = c.wear(s.desk(), s)["verdict"]["what_did_most_harm"][0].split(".")[0]
+    knew = [n for n, i in s.names.items() if i == s.of["x1"]]
+    assert knew or said == debrief(saved, Clothes("housing"))["story"][0].split(".")[0]
+    assert s.where["x1"]["point"] % .5 == 0

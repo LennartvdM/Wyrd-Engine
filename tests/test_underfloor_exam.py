@@ -110,3 +110,17 @@ def test_two_exams_are_not_judged_as_one():
         judge([a, b])
     with pytest.raises(ValueError, match="not a desk"):
         judge([{**a, "people": 100}])
+
+
+def test_the_orderly_script_does_what_the_verdict_says_of_it():
+    from underfloor.exam import SENSIBLE, sensible
+    from underfloor.seat import breaks, finish
+    for people, desks in ALL.items():
+        runs, got = [], []
+        for d in desks:
+            s = sensible(d, people, 1)
+            runs.append({"law": LAW, "seed": d, "people": people, "day": DAY_ONE, "actions": s.actions})
+            got.append(share(d, len(breaks(finish(s), s.start))))
+        assert abs(100 * sum(got) / 5 - SENSIBLE[people]) < 20
+        assert len(s.known) <= 20
+        assert f"beats {SENSIBLE[people]} of 100" in judge(runs)
