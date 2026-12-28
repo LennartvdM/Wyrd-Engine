@@ -6,8 +6,8 @@ direction in which it is any use, a limit to what it can hold, and ties. Four th
   grow    a burden nobody is working on changes by its own pace. Nothing is ever quite finished, so what was put down
           starts again from almost nothing. That alone makes routines, each with a period of its own.
   carry   a carrier works on whatever presses most. Only the part that faces them comes off. What is left has turned and
-          wants somebody else, unless it is too light to mention: then it is put down, and back the sooner. On what faces
-          away, work makes it a little worse. The fuller the hands, the slower it goes.
+          wants somebody else, unless it is too light to mention: then it is put down, and back with whose it is the sooner.
+          If they are asleep it waits where it is, for nothing reaches anybody in their sleep. On what faces away, work makes it a little worse. The fuller the hands, the slower it goes.
   pass    when somebody gets nowhere with it any more, it goes to whoever helped before. People can take one thing at a time,
           and nothing in their sleep; others wait for the one they trust, and try again. Ties strengthen when it ends well
           and weaken when it does not, so people stop asking where asking did not help. Time heals: slowly they are again
@@ -23,6 +23,7 @@ import random
 from dataclasses import dataclass, field
 
 DAY, STEP = 1440, 10
+LAW = 2                             # goes up when the law changes, so that a saved week is always run by the law it was sat under
 SHARE = .1                          # how much of a break reaches somebody who leans on it with their whole weight
 DUST = .02                          # what is left of a finished thing
 NOTICE = .1                         # lighter than this and nobody looks at it
@@ -140,9 +141,10 @@ class Beat:
             b.weight += did * .1 * -math.cos(turn)
             b.tried += STEP
         if b.weight <= DUST or b.tried and b.weight <= NOTICE:      # done, or done enough. Then it is back the sooner
-            self.log("done", b, c.id, b.home)
+            to = b.home if self.awake(self.c[b.home]) or "rest" in self.off else c.id
+            self.log("done", b, c.id, to)
             self.learn(b, 1.25)
-            b.weight, b.way, b.at, b.path, b.tried = max(DUST, b.weight), b.first, b.home, [b.home], 0
+            b.weight, b.way, b.at, b.path, b.tried = max(DUST, b.weight), b.first, to, [b.home] if to == b.home else [b.home, to], 0
             if b.cause is not None:         # a piece can be over. What it broke off cannot
                 b.weight = 0
 

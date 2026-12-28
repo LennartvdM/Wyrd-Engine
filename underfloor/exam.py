@@ -1,21 +1,22 @@
 """Does somebody at the desk understand anything, or were they lucky? One week cannot tell. These five can.
 
-The desks are the five of 400 places where it goes worst when everything is given to just anybody: there the desk matters most.
+The desks are five of 400 places, chosen because it goes badly there when everything is given to just anybody, and much better when
+somebody looks who it is for: there the desk matters most.
 BLIND says how much broke in sixty such blind weeks at each. A subject's week is worth the share of those it beats. Blind weeks
 are worth a half on average, so five of them say how likely it is that somebody who understands nothing does as well."""
 import math
 
-from .beat import Beat
+from .beat import LAW, Beat
 from .seat import WEEKS, Seat, breaks, finish
 
-DESKS = (699, 497, 674, 424, 467)
+DESKS = (673, 490, 446, 661, 613)
 PEOPLE, DAY_ONE, TIMES = 40, 2, 60
 BLIND = {
-    699: (71, 72, 78, 78, 52, 67, 82, 75, 81, 75, 72, 54, 99, 81, 69, 54, 60, 84, 68, 75, 76, 84, 72, 75, 63, 68, 58, 84, 74, 70, 62, 63, 82, 69, 66, 75, 82, 61, 80, 70, 70, 70, 78, 73, 90, 67, 71, 79, 83, 77, 78, 72, 69, 82, 65, 85, 73, 80, 79, 69),
-    497: (68, 53, 69, 96, 47, 76, 54, 52, 51, 71, 82, 56, 76, 41, 66, 60, 60, 61, 67, 62, 72, 51, 61, 57, 65, 74, 49, 76, 38, 45, 73, 47, 47, 49, 64, 50, 39, 77, 82, 69, 63, 54, 62, 70, 61, 51, 74, 69, 59, 75, 74, 83, 60, 41, 65, 65, 47, 64, 59, 49),
-    674: (77, 60, 74, 66, 77, 66, 58, 76, 70, 77, 65, 76, 63, 80, 67, 62, 67, 82, 67, 69, 61, 70, 62, 65, 69, 87, 77, 72, 67, 70, 67, 58, 85, 60, 69, 73, 66, 62, 86, 57, 65, 65, 69, 63, 58, 54, 60, 70, 58, 80, 67, 66, 61, 69, 73, 68, 67, 64, 84, 60),
-    424: (83, 72, 63, 73, 63, 89, 75, 73, 71, 75, 76, 71, 80, 70, 101, 73, 73, 78, 54, 78, 87, 72, 86, 70, 70, 60, 59, 94, 62, 91, 77, 75, 72, 74, 64, 90, 55, 102, 69, 70, 106, 70, 69, 81, 109, 71, 76, 88, 86, 74, 72, 66, 65, 81, 68, 62, 70, 64, 79, 80),
-    467: (26, 39, 45, 41, 68, 76, 49, 51, 66, 65, 58, 32, 65, 23, 41, 74, 20, 76, 35, 35, 32, 37, 51, 39, 29, 62, 25, 59, 64, 58, 34, 71, 73, 53, 40, 59, 45, 49, 48, 84, 71, 60, 44, 41, 52, 32, 61, 40, 40, 60, 43, 58, 51, 36, 81, 68, 53, 32, 30, 80),
+    673: (56, 47, 54, 53, 43, 47, 50, 51, 55, 45, 66, 47, 49, 52, 61, 61, 64, 47, 66, 62, 39, 63, 34, 62, 39, 61, 42, 53, 46, 61, 64, 59, 54, 39, 55, 62, 49, 41, 45, 26, 33, 57, 61, 44, 59, 42, 61, 66, 58, 46, 44, 44, 57, 51, 50, 74, 52, 54, 51, 57),
+    490: (70, 50, 59, 54, 71, 67, 66, 63, 52, 59, 58, 66, 66, 65, 44, 72, 56, 64, 63, 49, 66, 62, 52, 57, 45, 56, 61, 55, 69, 41, 37, 52, 64, 53, 52, 66, 39, 57, 53, 61, 57, 43, 42, 58, 72, 54, 83, 57, 56, 56, 41, 47, 44, 66, 67, 57, 60, 60, 44, 45),
+    446: (57, 77, 96, 84, 67, 70, 79, 55, 122, 67, 83, 60, 57, 50, 72, 92, 86, 99, 98, 74, 77, 83, 70, 82, 67, 67, 69, 90, 73, 79, 88, 56, 76, 77, 85, 67, 80, 76, 89, 61, 73, 68, 82, 62, 78, 75, 74, 82, 84, 78, 68, 78, 53, 81, 85, 58, 74, 86, 70, 74),
+    661: (77, 71, 73, 61, 59, 85, 76, 96, 71, 99, 66, 80, 66, 82, 80, 71, 75, 61, 87, 72, 71, 84, 69, 58, 92, 85, 81, 77, 88, 72, 70, 84, 83, 82, 72, 90, 84, 106, 64, 62, 71, 61, 78, 80, 76, 91, 88, 81, 92, 83, 81, 76, 81, 75, 77, 83, 66, 80, 73, 85),
+    613: (47, 26, 17, 40, 65, 52, 56, 27, 33, 43, 58, 59, 68, 37, 58, 62, 57, 41, 77, 48, 57, 35, 35, 60, 22, 30, 53, 54, 55, 46, 52, 18, 23, 52, 26, 45, 73, 37, 48, 35, 48, 30, 30, 32, 49, 48, 28, 52, 37, 22, 57, 44, 45, 65, 41, 15, 47, 63, 42, 65),
 }
 
 
@@ -42,6 +43,8 @@ def judge(runs):
             raise ValueError("Somebody sat there before. That is another week than the one of the exam.")
         if n in seen:
             raise ValueError(f"Desk {DESKS.index(n) + 1} is in here twice. Each may be sat once, and the first time counts.")
+        if saved.get("law", 1) != LAW:
+            raise ValueError("This week was sat under an older law. It cannot be compared with the blind weeks of this one.")
         s = Seat(n, PEOPLE, saved["actions"], Beat(n, PEOPLE).run(WEEKS * 7 + DAY_ONE), DAY_ONE)
         if s.w.now < s.end:
             raise ValueError(f"Desk {DESKS.index(n) + 1} was not sat to the end.")
@@ -54,5 +57,5 @@ def judge(runs):
     if len(shares) < len(DESKS):
         lines.append(f"Not an answer yet: {len(DESKS) - len(shares)} of the {len(DESKS)} desks still to be sat.")
     else:
-        lines.append("So this was not luck." if p < .05 else "So this may well have been luck. That is not proof of the opposite: of those who do look who it is for, about one in twenty-five also ends up here.")
+        lines.append("So this was not luck." if p < .05 else "So this may well have been luck. That is not proof of the opposite: of those who do look who it is for, about one in a hundred also ends up here.")
     return "\n".join(lines)

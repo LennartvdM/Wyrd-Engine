@@ -7,6 +7,35 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## Nothing reaches anybody in their sleep, and a note that lies (0.36.0)
+**The change to the law.** Player after player said there was no cure for the weekend. I had called it the law, then the seat (0.34). I tried it: from three saved weeks, on Friday from 14:00, 15:30 or 16:20, things given to whoever fits best, worst, or at random twelve times over. The desk's own things broke with it 2 to 4 times, always, and 11 to 25 things in the whole place. The players were right.
+The cause was an inconsistency. Nobody takes anything over in their sleep, but a thing that was *finished* did fall back to its owner, also to a desk that is shut for 62 hours. So the better the help, the sooner your own fast thing lay there alone. Now a finished thing stays with whoever finished it as long as its owner sleeps, and they look after it. One line; `off={"rest"}` takes it out. Tried by itself, breaks in the week (weekend in brackets), 36 places:
+| | nobody | just anybody | aims perfectly | and finds a home for its own things on Friday |
+|---|---|---|---|---|
+| 30 ordinary places, before | 36 | 25 (7.8) | 9.5 (5.7) | 8.1 (5.1) |
+| after | 39 | 26 (7.8) | 9.1 (4.4) | **5.8 (2.8)** |
+| 6 bad places, before | 87 | 62 (19) | 17 (9.3) | 13.5 (6.8) |
+| after | 52 | 30 (7.3) | 13 (7.3) | **6.2 (2.5)** |
+
+Just as hard for who does not understand, and more to win for who does. (The bad places were chosen for being bad under the old law, so that they are milder now says nothing.) Tried and left out: the same for what *broke*. It helped less (7.4 instead of 5.8), so a broken thing is back with its owner at once, asleep or not.
+Every saved week carries the number of its law (`LAW`). Older ones run by the old one and come out the same to the break; the exam refuses them.
+**New places.** Exam desks 673, 490, 446, 661, 613: bad when given to just anybody, much better when somebody looks. Five desks: a simple looking script passes 99 times in 100 (was 96), blind 5 (was 3). Default is 656, chosen because looking pays there (nobody 73, habit 42, just anybody 33, looking script 15), so not typical.
+Two blind players there: 8 and 11 broke, aim .90 and .89. One gave things of their own away on Friday afternoon, and somebody finished one twice while the desk was shut; the other left them lying. None broke at the desk in a weekend. But their own things are slow there (5 to 6 days), so the hard case has only been shown by script. New: whoever brings back something of yours says that it is yours.
+
+**A note that lies.** The same note of 0.34, true for one successor, with ten of its people swapped in five pairs for two others (the best ones, praised as proven). Same Wednesday, old law.
+| | aim Wed | Thu | Fri | Mon | Tue | breaks |
+|---|---|---|---|---|---|---|
+| true note | .91 | .93 | .90 | .94 | .92 | 12 |
+| swapped, a | .58 | .92 | .94 | .92 | .94 | 30 |
+| swapped, b | .62 | .89 | .90 | .93 | .94 | 18 |
+| script that believes the swapped note to the end | .71 | .55 | .52 | .72 | .53 | 28 |
+| script that sees the truth after one hand-over to somebody | .74 | .88 | .99 | .98 | .99 | 15 |
+
+My guess of an hour ago, that a note is believed too much, is wrong for a note this wrong: after four and six hand-overs to swapped people they went to look, and by Thursday nothing was left of it. Both named all five pairs. It cost them the first day, and what broke then keeps falling on people. (30 and 18 differ mostly by one weekend, so do not read the breaks.) What does stay are small errors: the true note had some people half wrong, and nobody went to look, because it nearly worked.
+**Hurry does nothing.** 980 hand-overs of 11 weeks: aim does not depend on how full the desk is, the hour, how many things lie there, or how many hand-overs in a row (all within 1 or 2 points of a player's own mean). Only the first day is lower (2.6 points). They tire of nothing. So a subject like this is not put to the test by *more*, only by *not knowing*.
+
+**Next:** that last thing is the most important one for a test subject that is an agent. What makes it hard without more of it? People change in the real world: they leave, are ill, learn something. In the law a carrier's direction never moves, so what is known once stays true for ever, and Friday is routine. A direction that drifts with what one carries (you become what you do) would be a law, not an event. Measure: does somebody who stops looking then lose ground, and how long does a note stay true?
+
 ## Aim: skill without luck, and a page for the owner (0.35.0, `owner.py`)
 The owner had five lines of text. The law knows everything, so the owner may too: `./run seat --report seat.json --page owner.html`. Every hand-over (what it truly was, what the desk had been told, how well the person fits, who among those they had met would have fitted best, how it ended) and every break from hand to hand, sorted by whether the desk had anything to do with it.
 **Aim** is the share of the other people whom a thing fits less than the one who got it. Whoever draws people at random gets a half, by arithmetic. 100 blind weeks: mean 0.505, 0.039 from week to week, highest 0.63. So **one week tells what took five desks an hour ago.**
@@ -36,7 +65,6 @@ A note makes fast at once: three times as much given away on the first day, near
 The subject hears its own aim at the end. The exam of five desks stays, for whoever wants to judge by harm alone.
 Caught on the way: the first version of the page said 54 breaks where the exam said 52. A recording hook had also written down the rehearsal that is run for the ending. Now the law keeps the direction with each event itself (`ways`), and a test holds the page to the real week.
 
-**Next:** with aim one can ask things about organisations that were too dear before. Whether a note is believed too much: the same note, right and with some people swapped. And whether agents aim worse when they are full, late or in a hurry: that is in the weeks already saved.
 
 ## One recipe is not enough, and handing over (0.34.0)
 **The question was: does "visit, note who is good with what, match" solve it?** No. At the five exam desks the recipe script leaves 47 breaks; a script with the same moves that knows everything leaves 20. So what does it know? Taking away one piece of knowledge at a time (exam desks / 40 ordinary places):

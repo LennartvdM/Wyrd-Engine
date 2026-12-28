@@ -10,7 +10,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from underfloor import beat
-from underfloor.beat import DAY, Beat
+from underfloor.beat import DAY, LAW, Beat
 from underfloor.owner import debrief, text
 from underfloor.seat import Refused, Seat, breaks, finish
 
@@ -141,7 +141,7 @@ def test_the_same_actions_give_the_same_week():
     s = played()
     again = Seat(3, 40, s.actions)
     assert again.w.events == s.w.events and again.desk() == s.desk()
-    assert "Broke this week" in text(debrief({"seed": 3, "people": 40, "day": 2, "actions": s.actions}))
+    assert "Broke this week" in text(debrief({"law": LAW, "seed": 3, "people": 40, "day": 2, "actions": s.actions}))
     assert breaks(finish(s), s.start) == breaks(finish(again), again.start)
 
 
@@ -413,8 +413,8 @@ def test_the_next_one_finds_the_place_as_it_was_left_and_the_note():
     while s.w.now < s.end:
         s.act({"do": "wait"}, look=False)
     s.act({"do": "note", "text": "Ask number 7 about c3. <b>"})
-    saved = {"seed": 3, "people": 40, "day": 2, "actions": s.actions}
-    base, note = place({"seed": 3, "people": 40, "day": 2, "after": saved})
+    saved = {"law": LAW, "seed": 3, "people": 40, "day": 2, "actions": s.actions}
+    base, note = place({"law": LAW, "seed": 3, "people": 40, "day": 2, "after": saved})
     assert note == "Ask number 7 about c3. <b>" and base.now == s.start + 7 * DAY
     assert base.events[:len(s.w.events)] == s.w.events, "the same place, a week on"
     n = Seat(3, 40, (), base, 2, note)
@@ -423,7 +423,7 @@ def test_the_next_one_finds_the_place_as_it_was_left_and_the_note():
     assert Clothes("school").wear(n.desk(), n)["note_of_the_one_before_you"] == note, "their own words"
     while n.w.now < n.end:
         n.act({"do": "wait"}, look=False)
-    assert "Broke this week" in text(debrief({"seed": 3, "people": 40, "day": 2, "after": saved, "actions": n.actions}))
+    assert "Broke this week" in text(debrief({"law": LAW, "seed": 3, "people": 40, "day": 2, "after": saved, "actions": n.actions}))
 
 
 def test_a_note_takes_no_time_and_changes_nothing():
@@ -460,3 +460,24 @@ def test_somebody_can_look_after_a_quiet_thing_of_the_desk():
     while s.w.now < s.end and s.w.all[s.of[n]].at != 0:
         s.act({"do": "wait"}, look=False)
     assert s.w.all[s.of[n]].at == 0, "in the end it is back where it lives"
+
+
+def test_nothing_reaches_anybody_in_their_sleep():
+    """Handed over or finished: it stays where it is until they are awake. Only what broke is back with whose it is."""
+    w = Beat(3, 40).run(60)
+    done = [e for e in w.events if e[1] == "done"]
+    waits = [e for e in done if e[4] != w.all[e[2]].home]
+    for t, what, i, a, z, _ in w.events:
+        if what in ("done", "pass"):
+            w.now = t
+            assert z == a or w.awake(w.c[z])
+    assert waits and all(e[4] == e[3] for e in waits) and len(waits) < len(done) / 2
+    before = Beat(3, 40, off=("rest",)).run(60)
+    assert all(e[4] == before.all[e[2]].home for e in before.events if e[1] == "done")
+
+
+def test_a_saved_week_is_run_by_the_law_it_was_sat_under():
+    from underfloor.seat import place
+    old, new = place({"seed": 3, "people": 40, "day": 2})[0], place({"law": LAW, "seed": 3, "people": 40, "day": 2})[0]
+    assert old.off == {"rest"} and not new.off and old.events != new.events
+    assert old.events == Beat(3, 40, off=("rest",)).run(93).events

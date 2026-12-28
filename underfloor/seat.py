@@ -11,7 +11,7 @@ import re
 import statistics
 from collections import Counter, defaultdict
 
-from .beat import DAY, NOTICE, STEP, Beat
+from .beat import DAY, LAW, NOTICE, STEP, Beat
 
 STRANGER = .3                       # how somebody greets you who has not made up their mind
 WEEKS = 13                          # how old the place is on the first morning. Compare only places of the same age
@@ -36,7 +36,7 @@ weighed_last_evening: what it weighed when you went home..
 tells: what they say about it. All of it is true. How much somebody tells you depends on how much they trust you, and so does how they greet you.
 you_knew_it_as: it is the same thing you had or saw before, under that name. Things turn, and are then called something else.
 about_what_you_gave: on a visit, what they say became of things you gave them. Also true, and also a matter of trust.
-asleep: things of your own that weigh next to nothing now. They always come back, also at night and in the weekend, when you are not there. You can give one to somebody before it does.
+asleep: things of your own that weigh next to nothing now. They always come back, also at night and in the weekend, when you are not there. You can give one to somebody before it does. What somebody finishes comes back to whose it is, but nothing reaches anybody who is away or asleep: it stays with whoever finished it, who looks after it until it is finished once more.
 and_small_things: how many more there are, each too light to notice. They count towards how full somebody is.
 You go home at 17:00 and are back at 08:30 on the next working day. What you were doing then stops, and what lies on your desk goes on without you.
 Things break when it gets too much for somebody, here or elsewhere. Then others suffer too. You will be judged by how little breaks in the whole place in these seven days, weekend and nights included, whether you heard of it or not. When it is over you are told."""
@@ -108,6 +108,8 @@ class Seat:
         one = lambda n: "you" if n == 0 else "I" if n == who else f"number {n}"
         path = b.path[:-1] if b.at == 0 and len(b.path) > 1 else b.path         # until it was with them
         before = [e[0] for e in past if e[1] == "pass" and (e[3], e[4]) == (who, 0) and (e[0], b.id) not in self.taken and STEP < now - e[0] < 14 * DAY]
+        if not b.home and who:
+            say.append("This one is your own.")
         if before:
             times = ("", "", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth")
             say.append(f"I was here with this {day(before[-1])} too." if len(before) == 1 else f"This is the {(times + ('umpteenth',))[min(len(before) + 1, 10)]} time in two weeks that I come to you with this.")
@@ -176,7 +178,7 @@ class Seat:
             elif what == "break" and self.given_to.get(i) == z:
                 self.news.append(f"{when(t + STEP)}  Number {z} comes by, and is not pleased: {self.given.pop(i)}, which you gave them, broke.")
             elif what == "done" and a and i in self.given and w.c[a].ties.get(0, 0) > .6:
-                self.news.append(f"{when(t + STEP)}  Number {a} lets you know: {self.given.pop(i)} is done.")
+                self.news.append(f"{when(t + STEP)}  Number {a} lets you know: {self.given.pop(i)} is done." + (" It stays with them for now, because you were away." if b.at == a and not b.home else ""))
             if what in ("break", "done") or what == "pass" and a:      # it is no longer with the one who got it from the desk
                 self.given_to.pop(i, None)
             if what in ("break", "done") and not b.home:        # your own things come round again, and then they are new
@@ -443,14 +445,15 @@ def tale(w, start):
 
 def place(saved):
     """The first morning of a saved week: a place of a quarter of a year old, or as the one before left it, with their note."""
+    off = () if saved.get("law", 1) == LAW else ("rest",)       # up to 0.35.0 a finished thing fell back to somebody who slept
     if not saved.get("after"):
-        return Beat(saved["seed"], saved["people"]).run(WEEKS * 7 + saved.get("day", 0)), None
+        return Beat(saved["seed"], saved["people"], off=off).run(WEEKS * 7 + saved.get("day", 0)), None
     was = saved["after"]
     s = Seat(was["seed"], was["people"], was["actions"], place(was)[0], was.get("day", 0))
     if s.w.now < s.end:
         raise ValueError("Whoever sat there before has not finished the week.")
     w = finish(s)
-    w.choose = None
+    w.choose, w.off = None, set(off)
     return w, s.note
 
 
@@ -460,7 +463,7 @@ def serve(seed, people, port, save, host="127.0.0.1", day=2, clothes=None, after
     from pathlib import Path
     from .clothes import NAMES
     from .server import _handler
-    first = {"seed": seed, "people": people, "day": day, **({"clothes": [clothes.name, clothes.shift]} if clothes else {}), **({"after": after} if after else {})}
+    first = {"law": LAW, "seed": seed, "people": people, "day": day, **({"clothes": [clothes.name, clothes.shift]} if clothes else {}), **({"after": after} if after else {})}
     base, notes = place(first)
     seat, lock = Seat(seed, people, (), base, day, notes), threading.Lock()
     wear = clothes.wear if clothes else lambda x, seat, dial=False: x

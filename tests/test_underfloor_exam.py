@@ -4,7 +4,7 @@ import random
 
 import pytest
 
-from underfloor.beat import Beat
+from underfloor.beat import LAW, Beat
 from underfloor.exam import BLIND, DAY_ONE, DESKS, PEOPLE, TIMES, chance, judge, share
 from underfloor.seat import WEEKS, Refused, Seat, blind
 
@@ -30,7 +30,7 @@ def sit(desk, look, dice=0):
             s.act(a, look=False)
         except Refused:
             s.act({"do": "wait", "minutes": 10}, look=False)
-    return {"seed": desk, "people": PEOPLE, "day": DAY_ONE, "actions": s.actions}
+    return {"law": LAW, "seed": desk, "people": PEOPLE, "day": DAY_ONE, "actions": s.actions}
 
 
 def test_the_blind_weeks_in_the_book_are_those_of_this_law():
@@ -61,7 +61,7 @@ def test_who_looks_is_told_from_who_does_not():
 
 
 def test_a_desk_counts_once_and_only_when_sat_to_the_end():
-    one = {"seed": DESKS[0], "people": PEOPLE, "day": DAY_ONE, "actions": [{"do": "wait"}]}
+    one = {"law": LAW, "seed": DESKS[0], "people": PEOPLE, "day": DAY_ONE, "actions": [{"do": "wait"}]}
     with pytest.raises(ValueError, match="not sat to the end"):
         judge([one])
     with pytest.raises(ValueError, match="not a desk"):
@@ -79,7 +79,7 @@ def test_a_desk_counts_once_and_only_when_sat_to_the_end():
 
 def test_what_broke_before_the_desk_was_taken_is_not_counted_and_not_blamed():
     from underfloor.seat import OPEN, breaks, finish, tale
-    s = Seat(DESKS[4], PEOPLE, (), week(DESKS[4]), DAY_ONE)
+    s = Seat(673, PEOPLE, (), week(673), DAY_ONE)          # a place where it happens
     w = finish(s)
     early = [e for e in w.events if e[1] == "break" and s.start <= e[0] < s.start + OPEN]
     assert early and not set(early) & set(breaks(w, s.start))
@@ -93,3 +93,8 @@ def test_the_desk_sees_what_grew_while_it_slept():
         s.act({"do": "wait"}, look=False)
     seen = [b for b in s.desk()["on_your_desk"] if "weighed_last_evening" in b]
     assert seen and any(b["weight"] > b["weighed_last_evening"] for b in seen)
+
+
+def test_a_week_under_an_older_law_is_not_judged_by_the_blind_weeks_of_this_one():
+    with pytest.raises(ValueError, match="older law"):
+        judge([{"seed": DESKS[0], "people": PEOPLE, "day": DAY_ONE, "actions": []}])

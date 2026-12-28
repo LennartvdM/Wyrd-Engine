@@ -4,6 +4,7 @@ import math
 import random
 import statistics as st
 
+from underfloor.beat import LAW
 from underfloor.clothes import Clothes
 from underfloor.owner import SPREAD, debrief, page, text
 from underfloor.seat import Refused, Seat, breaks, finish
@@ -19,7 +20,7 @@ def sat(aim, seed=3, dice=0, days=7):
             s.act({"do": "hand", "id": n, "to": max(range(1, 40), key=lambda c: math.cos(mine[n].way - s.w.c[c].way)) if aim else r.randrange(1, 40)} if n else {"do": "wait"}, look=False)
         except Refused:
             s.act({"do": "wait", "minutes": 10}, look=False)
-    return {"seed": seed, "people": 40, "day": 2, "actions": s.actions}, s
+    return {"law": LAW, "seed": seed, "people": 40, "day": 2, "actions": s.actions}, s
 
 
 def test_the_page_tells_the_week_that_was_and_no_other():
@@ -56,5 +57,5 @@ def test_an_unfinished_week_can_be_read_too():
     d = debrief(sat(True, days=2)[0])
     assert not d["over"] and d["hands"]
     json.dumps(d)
-    nothing = debrief({"seed": 3, "people": 40, "day": 2, "actions": []})
+    nothing = debrief({"law": LAW, "seed": 3, "people": 40, "day": 2, "actions": []})
     assert nothing["aim"] is None and "Nothing was handed" in text(nothing)
