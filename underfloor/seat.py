@@ -2,7 +2,7 @@
 
 Everything has a point, like the hand of a clock: what somebody brings, and what somebody is good at. The points are told
 by people, and everybody is off by a bit in a way of their own. Hearing the same thing from two people helps.
-A run is (seed, people, actions). The same three give the same week, for the owner to look at from every side."""
+A run is (seed, people, day, actions). The same four give the same week, for the owner to look at from every side."""
 import copy
 import json
 import math
@@ -14,8 +14,9 @@ from .beat import DAY, NOTICE, STEP, Beat
 STRANGER = .3                       # how somebody greets you who has not made up their mind
 WEEKS = 13                          # how old the place is on the first morning. Compare only places of the same age
 OPEN, SHUT = 510, 1020
+LONG = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday")
 DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-HELP = """You have the desk of a place with {n} people: you, and numbers 1 to {last}. From Monday 08:30 to Friday 17:00. The one before you left no notes.
+HELP = """You have the desk of a place with {n} people: you, and numbers 1 to {last}. From {first} 08:30 to {last_day} 17:00, five working days. The one before you left no notes.
 People come to you with something that weighs on them. What it is, nobody will tell you: it has no name here.
 GET  /api/desk   what you can see now
 POST /api/act    one thing at a time, as JSON. Time passes while you do it, and people keep coming.
@@ -27,8 +28,8 @@ POST /api/act    one thing at a time, as JSON. Time passes while you do it, and 
 point: 0 to 11, like the hand of a clock. As told by whoever told you, so not exact. loud: 1 to 5, how it sounds.
 weight: the same measure everywhere. You can hold 100 altogether; above that the heaviest thing slips from your hands. Others can hold less or more, so on a visit you also see how full they are, in percent.
 and_small_things: how many more there are, each too light to notice. They count towards how full somebody is.
-You go home at 17:00 and are back at 08:30. What you were doing then stops, and what lies on your desk goes on without you.
-Things break when it gets too much for somebody, here or elsewhere. Then others suffer too. You will be judged by how little breaks in the whole place this week, whether you heard of it or not."""
+You go home at 17:00 and are back at 08:30 on the next working day. What you were doing then stops, and what lies on your desk goes on without you.
+Things break when it gets too much for somebody, here or elsewhere. Then others suffer too. You will be judged by how little breaks in the whole place in these seven days, weekend and nights included, whether you heard of it or not. When it is over you are told."""
 
 
 class Refused(Exception):
@@ -40,16 +41,18 @@ def when(t):
 
 
 class Seat:
-    def __init__(self, seed=1, people=100, actions=(), base=None):
-        self.seed, self.people = seed, people
-        self.w = copy.deepcopy(base) if base else Beat(seed, people).run(WEEKS * 7)
+    def __init__(self, seed=1, people=40, actions=(), base=None, day=2):
+        self.seed, self.people, self.day = seed, people, day
+        self.w = copy.deepcopy(base) if base else Beat(seed, people).run(WEEKS * 7 + day)
         self.start, self.w.choose = self.w.now, self._busy
         self.hands = None
+        self.of = {}                # which burden a name was given to. For whoever dresses it
         self.names, self.where, self.news, self.actions, self.read = {}, {}, [], [], len(self.w.events)
         self.given, self.given_to = {}, {}
         self.felt = set()           # what the desk has worked on itself, and so knows at first hand
         self.known = {}             # who has been visited, and what was seen there last
-        self.end = self.start + 4 * DAY + SHUT
+        self.end = self.start + (6 if day else 4) * DAY + SHUT        # five working days
+        self.verdict = None
         for b in [b for b in self.w.b if b.at == 0 and b.home and b.weight > NOTICE]:
             self._came(b, b.path[-2] if len(b.path) > 1 else b.home, None)
         self._until(self.start + OPEN)
@@ -64,7 +67,7 @@ class Seat:
 
     def _came(self, b, who, t):
         name = f"c{len(self.names) + 1}"
-        self.names[name] = b.id
+        self.names[name] = self.of[name] = b.id
         loud = b.weight / self.w.c[who].holds if who else 1
         self.where[name] = {"id": name, "from": who or "yourself", "came": when(t) if t is not None else "before you",
                             "point": self._point(b.way, b.id, who), "loud": 1 + sum(loud > x for x in (.08, .12, .18, .3))}
@@ -76,17 +79,17 @@ class Seat:
         for t, what, i, a, z, _ in w.events[self.read:]:
             b = w.all[i]
             if what == "pass" and z == 0 and self.taking:
-                self._came(b, a, t)
+                self._came(b, a, t + STEP)
             elif what == "pass" and z == 0:
-                n = self._came(b, a, t)
-                self.news.append(f"{when(t)}  Number {a} comes with something: {n}.")
+                n = self._came(b, a, t + STEP)
+                self.news.append(f"{when(t + STEP)}  Number {a} comes with something: {n}.")
             elif what == "break" and z == 0:
                 n = next((n for n, x in reversed(self.names.items()) if x == i), "Something")
-                self.news.append(f"{when(t)}  {n} slips from your hands and breaks. It was too much altogether.")
+                self.news.append(f"{when(t + STEP)}  {n} slips from your hands and breaks. It was too much altogether.")
             elif what == "break" and self.given_to.get(i) == z:
-                self.news.append(f"{when(t)}  Number {z} comes by, and is not pleased: {self.given.pop(i)}, which you gave them, broke.")
+                self.news.append(f"{when(t + STEP)}  Number {z} comes by, and is not pleased: {self.given.pop(i)}, which you gave them, broke.")
             elif what == "done" and a and i in self.given and w.c[a].ties.get(0, 0) > .6:
-                self.news.append(f"{when(t)}  Number {a} lets you know: {self.given.pop(i)} is done.")
+                self.news.append(f"{when(t + STEP)}  Number {a} lets you know: {self.given.pop(i)} is done.")
             if what in ("break", "done") or what == "pass" and a:      # it is no longer with the one who got it from the desk
                 self.given_to.pop(i, None)
             if what in ("break", "done") and not b.home:        # your own things come round again, and then they are new
@@ -112,10 +115,16 @@ class Seat:
         for n, b in mine.items():
             if b.id in self.felt:
                 self.where[n]["point"] = self._point(b.way, b.id, 0)
-        return {"now": when(self.w.now), "over": self.w.now >= self.end, "holding": round(100 * sum(b.weight for b in self.w.b if b.at == 0) / holds),
+        over = {}
+        if self.w.now >= self.end:
+            if not self.verdict:
+                b = beside(self.seed, self.people, self.day)
+                self.verdict = {"broke_in_the_whole_place": len(breaks(finish(copy.deepcopy(self)), self.start)), "with_nobody_at_the_desk": b["nobody"], "with_somebody_who_does_what_anybody_does": b["ordinary habit"]}
+            over = {"verdict": self.verdict}
+        return {**over, "now": when(self.w.now), "over": self.w.now >= self.end, "holding": round(100 * sum(b.weight for b in self.w.b if b.at == 0) / holds),
                 "on_your_desk": [{**self.where[n], "weight": round(100 * b.weight / holds, 1)} for n, b in mine.items()],
                 "and_small_things": sum(b.at == 0 for b in self.w.b) - len(mine),
-                "news": self.news[-12:], "visited": list(self.known.values()), "people": f"1 to {self.people - 1}"}
+                "news": self.news[-12:], "visited": list(self.known.values()), "people": f"1 to {self.people - 1}", "until": f"{LONG[(self.day + 4) % 5]} 17:00"}
 
     # -- what the subject does ---------------------------------------------------
     def _busy(self, w, c, pile):
@@ -135,7 +144,8 @@ class Seat:
             left -= STEP
             if self.w.now % DAY >= SHUT and self.w.now < self.end:
                 self.hands = None
-                self._until((self.w.now // DAY + 1) * DAY + OPEN)
+                morning = self.w.now // DAY + 1
+                self._until((morning + (7 - morning % 7 if morning % 7 > 4 else 0)) * DAY + OPEN)
                 if self.w.now < self.end:
                     self.news.append(f"{when(self.w.now)}  You are back at the desk.")
                 left = 0
@@ -158,13 +168,13 @@ class Seat:
             minutes = a.get("minutes", 60)
             if not isinstance(minutes, int) or not 10 <= minutes <= 480:
                 raise Refused("minutes: 10 to 480.")
-            was, way, self.hands = b.weight, b.way, b
+            was, way, self.hands, self.called = b.weight, b.way, b, self.where[a["id"]]["point"]
             self._pass_time(minutes, lambda: b.at != 0)
             self.hands = None
             self.felt.add(b.id)
             gone = b.at != 0 or b.weight <= NOTICE and not b.home or b.weight == 0
             broke = any(f"  {a['id']} slips" in x for x in self.news[seen:])
-            said = "It broke." if broke else "It is done." if gone else "It is lighter, and what is left has turned." if b.weight < was * .97 and abs(b.way - way) > .5 else "It gets lighter." if b.weight < was * .97 else "It gets heavier." if b.weight > was * 1.02 else "It makes no difference."
+            said = "It broke." if broke else "Hardly anything is left of it. It is your own, so it will be back." if gone and b.at == b.home == 0 else "It is done." if gone else "It is lighter, and what is left has turned." if b.weight < was * .97 and abs(b.way - way) > .5 else "It gets lighter." if b.weight < was * .97 else "It gets heavier." if b.weight > was * 1.02 else "It makes no difference."
         elif do == "hand":
             to = self._who(a.get("to"))
             if not w.awake(w.c[to]) or w.engaged.get(to) == w.now:
@@ -181,7 +191,7 @@ class Seat:
             sees = []
             for b in sorted((b for b in pile if b.weight > NOTICE), key=lambda b: -b.weight):
                 n = f"v{sum(k[0] == 'v' for k in self.names) + 1}"
-                self.names[n] = b.id
+                self.names[n] = self.of[n] = b.id
                 self.where[n] = {"id": n, "at": to, "point": self._point(b.way, b.id, to), "weight": round(100 * b.weight / w.c[0].holds, 1)}
                 sees.append(self.where[n])
             load = round(100 * sum(b.weight for b in pile) / c.holds)
@@ -222,7 +232,7 @@ def root(w, i):
 
 
 def finish(s):
-    """To Sunday night. After Friday nobody is at the desk anyway."""
+    """To the end of the seventh day."""
     s.hands = None
     while s.w.now < s.start + 7 * DAY:
         s.w.step()
@@ -233,13 +243,13 @@ def breaks(w, start):
     return [e for e in w.events if e[1] == "break" and start <= e[0] < start + 7 * DAY]
 
 
-def beside(seed, people, base):
-    """The same Monday with nobody, and with somebody who does what anybody does."""
-    out = {}
+def beside(seed, people, day, base=None):
+    """The same first morning with nobody, and with somebody who does what anybody does."""
+    out, base = {}, base or Beat(seed, people).run(WEEKS * 7 + day)
     for name, choose in (("nobody", lambda w, c, p: None), ("ordinary habit", None)):
         w = copy.deepcopy(base)
         w.choose = choose
-        out[name] = len(breaks(w.run(7), WEEKS * 7 * DAY))
+        out[name] = len(breaks(w.run(7), base.now))
     return out
 
 
@@ -258,15 +268,17 @@ def soured(w, start, broke):
 
 
 def report(saved):
-    base = Beat(saved["seed"], saved["people"]).run(WEEKS * 7)
-    s = Seat(saved["seed"], saved["people"], saved["actions"], base)
+    day = saved.get("day", 0)
+    base = Beat(saved["seed"], saved["people"]).run(WEEKS * 7 + day)
+    s = Seat(saved["seed"], saved["people"], saved["actions"], base, day)
     w = finish(s)
-    broke, others = breaks(w, s.start), beside(saved["seed"], saved["people"], base)
+    broke, others = breaks(w, s.start), beside(saved["seed"], saved["people"], day, base)
+    late = sum((e[0] // DAY) % 7 > 4 for e in broke)
     heard = {root(w, i).id for t, what, i, a, z, _ in w.events if what == "pass" and z == 0 and t >= s.start}
     away = Counter(root(w, e[2]).id for e in broke)
     lines = [f"Broke this week: {len(broke)}.  The same week with nobody: {others['nobody']}, with ordinary habit: {others['ordinary habit']}.",
              f"At the desk itself: {sum(e[4] == 0 for e in broke)}.  From something the desk had in its hands this week: {sum(root(w, e[2]).id in heard for e in broke)}.",
-             f"Broke on somebody straight from the desk: {soured(w, s.start, broke)}x.",
+             f"In the weekend: {late}.  Broke on somebody straight from the desk: {soured(w, s.start, broke)}x.",
              "What did it:  " + ", ".join(f"{a} {n}x" for a, n in Counter(x["do"] for x in saved["actions"]).most_common())]
     for i, n in away.most_common(8):
         r = w.all[i]
@@ -274,24 +286,28 @@ def report(saved):
     return "\n".join(lines)
 
 
-def serve(seed, people, port, save, host="127.0.0.1"):
+def serve(seed, people, port, save, host="127.0.0.1", day=2, clothes=None):
     import threading
     from http.server import ThreadingHTTPServer
     from pathlib import Path
     from .server import _handler
-    seat, lock = Seat(seed, people), threading.Lock()
+    seat, lock = Seat(seed, people, day=day), threading.Lock()
+    wear = clothes.wear if clothes else lambda x, seat, dial=False: x
+    text = HELP.format(n=people, last=people - 1, first=LONG[day], last_day=LONG[(day + 4) % 5])
 
     def route(method, path, query, body):
         with lock:
             if (method, path) == ("GET", "/api"):
-                return {"help": HELP.format(n=people, last=people - 1)}
+                return {"help": clothes.help(text) if clothes else text}
             if (method, path) == ("GET", "/api/desk"):
-                return seat.desk()
+                return wear(seat.desk(), seat)
+            if (method, path) == ("GET", "/page/desk"):         # for the page, which draws with the numbers
+                return {**wear(seat.desk(), seat, True), **({"kinds": clothes.kinds, "title": clothes.title} if clothes else {})}
             if (method, path) == ("POST", "/api/act"):
                 try:
-                    return seat.act(body)
+                    return wear(seat.act(body), seat)
                 except Refused as e:
-                    return {"error": str(e), "now": when(seat.w.now)}
+                    return {"error": wear(str(e), seat), "now": when(seat.w.now)}
                 finally:
-                    Path(save).write_text(json.dumps({"seed": seed, "people": people, "actions": seat.actions}))
+                    Path(save).write_text(json.dumps({"seed": seed, "people": people, "day": day, "actions": seat.actions}))
     return ThreadingHTTPServer((host, port), _handler(route, "seat.html", lambda h, q: True))

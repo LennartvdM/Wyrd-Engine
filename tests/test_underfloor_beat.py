@@ -116,6 +116,15 @@ def test_the_page_stands_on_its_own():
 
 
 # -- the seat ------------------------------------------------------------------------
+def test_nobody_is_at_the_desk_in_the_weekend():
+    s = Seat(3, 40)
+    seen = set()
+    while not s.desk()["over"]:
+        seen.add(s.desk()["now"][:3])
+        s.act({"do": "visit", "to": 5})
+    assert seen == {"Wed", "Thu", "Fri", "Mon", "Tue"}
+
+
 def played(seed=3):
     s = Seat(seed, 40)
     s.act({"do": "visit", "to": 5})
@@ -130,7 +139,7 @@ def test_the_same_actions_give_the_same_week():
     s = played()
     again = Seat(3, 40, s.actions)
     assert again.w.events == s.w.events and again.desk() == s.desk()
-    assert "Broke this week" in report({"seed": 3, "people": 40, "actions": s.actions})
+    assert "Broke this week" in report({"seed": 3, "people": 40, "day": 2, "actions": s.actions})
     assert breaks(finish(s), s.start) == breaks(finish(again), again.start)
 
 
@@ -159,8 +168,13 @@ def test_a_visit_shows_only_what_is_there_now_and_it_can_be_taken():
     raise AssertionError("nobody carried anything")
 
 
-def test_after_friday_there_is_nothing_more_to_do():
+def test_after_the_last_day_there_is_nothing_more_to_do_and_the_subject_is_told():
     s = played()
+    d = s.desk()
+    assert d["now"] == "Tue 17:00" and d["verdict"]["broke_in_the_whole_place"] == len(breaks(finish(copy.deepcopy(s)), s.start))
+    assert "verdict" not in Seat(3, 40).desk()
+    t = Seat(3, 40, day=0)
+    assert t.desk()["now"] == "Mon 08:30" and t.end - t.start == 4 * DAY + 1020
     for bad in ({"do": "wait"}, {}, {"do": "hand", "id": "c1", "to": 5}):
         try:
             s.act(bad)
@@ -207,3 +221,61 @@ def test_sending_things_round_is_much_worse_than_looking_who_it_is_for():
             n += sum(e[1] == "break" and e[0] >= 126 * DAY for e in w.run(7).events)
         return n
     assert harm(lambda: sees) < .7 * harm(round_and_round)
+
+
+# -- the clothes ---------------------------------------------------------------------
+def test_the_clothes_never_touch_the_week():
+    from underfloor.clothes import Clothes, names
+    assert len(names()) >= 2
+    told = []
+    for name in names():
+        s, naked, c = Seat(3, 40), Seat(3, 40), Clothes(name)
+        first = next(iter(s.mine()))
+        for a in ({"do": "work", "id": first, "minutes": 60}, {"do": "visit", "to": 5}, {"do": "wait"}):
+            r = s.act(a)
+            before = json.dumps(r)
+            told.append(json.dumps(c.wear(r, s)))
+            assert json.dumps(r) == before, "the answer itself is left alone"
+            assert naked.act(a) == r
+        assert s.w.events == naked.w.events
+        for word in ("point", "loud"):
+            assert f'"{word}' not in told[-1], "in words, or not at all"
+        assert "point" in json.dumps(c.wear(s.desk(), s, True)), "the page draws with it"
+    assert told[0] != told[3]
+
+
+def test_what_somebody_says_and_who_can_do_it_are_on_the_same_dial():
+    from underfloor.clothes import Clothes, names
+    for name in names():
+        c, s = Clothes(name), Seat(3, 40)
+        naked, d = s.desk(), c.wear(s.desk(), s)
+        for a, b in zip(naked["on_your_desk"], d["on_your_desk"]):
+            assert b["about"] in c.things[a["point"]] and a["weight"] == b["weight"] and b.get("from") == a["from"]
+        r = s.act({"do": "visit", "to": 7})["result"]
+        assert c.wear(r, s)["good_with"] == c.kinds[r["good_at_point"]]
+        assert "point: 0" not in c.help(__import__("underfloor.seat").seat.HELP) and "good at" in c.help(__import__("underfloor.seat").seat.HELP)
+
+
+def test_clothes_of_your_own_need_twelve_lines(tmp_path):
+    from underfloor.clothes import Clothes
+    f = tmp_path / "mine.txt"
+    f.write_text("A bakery\n" + "\n".join(f"thing {n} | the {n}th loaf" for n in range(12)))
+    assert Clothes(f).title == "A bakery"
+    f.write_text("A bakery\nbread | the loaf")
+    try:
+        Clothes(f)
+    except ValueError as e:
+        assert "twelve lines" in str(e)
+    else:
+        raise AssertionError
+
+
+def test_what_was_said_stays_said():
+    from underfloor.clothes import Clothes
+    s, c = Seat(3, 40), Clothes("school")
+    n = next(iter(s.mine()))
+    s.news.append(f"Wed 08:30  Number 5 comes with something: {n}.")
+    first = c.wear(s.desk(), s)["news"][-1]
+    s.where[n]["point"] = (s.where[n]["point"] + 1) % 12
+    assert c.wear(s.desk(), s)["news"][-1] == first and "Esther (5)" in first
+    assert c.wear(s.desk(), s)["on_your_desk"][0]["about"] not in first

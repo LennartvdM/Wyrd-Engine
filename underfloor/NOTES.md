@@ -7,6 +7,22 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## Another window, and clothes (0.30.0, `clothes.py`)
+The law was not touched.
+**Why Friday was too easy.** It was not. In the week of player 9, 11 of the 21 breaks fell on Saturday and Sunday, after the week was over for the player. The bill came when nobody was there to see it. So the five days now run **from Wednesday to Tuesday**: a quieter start to get to know people, a weekend in the middle, the Monday flood when you can know who is who. `--day 0` is the old one.
+- It pays to know people: visiting first against sending everything round, 40 people, 40 places: 16.4 against 22.0 (difference 5.6, standard error 1.7). Beginning on Monday, same places: 18.7 against 19.5 (0.8, 1.9).
+- What I expected and is not so: that Monday is of your own making. After Wednesday to Friday with somebody who sees everything there are 18 calls on Monday, after ordinary habit also 18. Breaks from Saturday to Tuesday: 15.4 against 19.4 (difference 4.0, standard error 1.7).
+- When it is over the subject is told the total, next to nobody and ordinary habit. Every player asked for an ending.
+**Clothes.** An organisation is a text file with a title and twelve lines, one per hour of the dial, neighbours akin. `Clothes.wear` takes an answer of the seat and gives it back in words. It cannot reach the law, and a test holds the week with and without next to each other. The blur in the telling becomes a wrong label, the turning becomes a change of subject: pills that were not delivered turn into a bill that is wrong. Nobody wrote that. Agents get words and no point and loudness; the page draws with the numbers (`/page/desk`, not mentioned in the help).
+**Players 11 and 12**: strong, blind, clean folders, the same week (seed 2) in different clothes.
+| clothes | player | nobody | habit |
+|---|---|---|---|
+| housing | 5 | 28 | 18 |
+| school | 9 | 28 | 18 |
+Both heard of one break only. Both found out who is good with what, and remembered people by name (Guus, Lars, Chioma, Aart: the same ones in both organisations). No comparison with a naked player on this seed, so nothing is known yet about whether words make it harder or easier.
+**What they said is missing.** "Matters have a title but no story, so the old man never became a person." "Labels without a story, nobody ever said anything particular." Somebody who brings the same thing twice does not say so. The verdict does not say what broke or where.
+Mended after they played: news was given new names afterwards, "It is done" was said of your own things that were only too light to notice, news was stamped ten minutes early, clumsy sentences.
+
 ## Six rules out (0.29.0)
 The law had grown: around the four verbs lay a heap of extra rules, three of them an hour old. That is tacking on again, only without nouns. So every rule was switched off, alone and together, and what the beat did not miss was removed from the code.
 **Out:**
@@ -133,7 +149,7 @@ Burstiness is Goh and Barabasi's (sd - mean) / (sd + mean) of the gaps in office
 - Everybody gets up at seven, so nights make everybody swell at once. Mondays are hardly heavier than other days (1.2 times), which is probably too little.
 - The number that says how much of a break reaches others (`SHARE`) sets how violent it gets: above .25 there are weeks with hundreds of breaks. Burstiness hardly depends on it.
 - Nobody can sit at this desk yet. `choose` is the place for it.
-**Next:** the end of the week is too easy for a good player (four rounds in a row said so). Look for it in what is there, not in a new rule: the desk hears of 40% of the breaks. Then the clothes: any organisation's nouns over the same week, chosen after the law has run and never seen by it.
+**Next:** the story is already in the law: where a thing has been (`path`), how often it came back, what it broke off from, who had it before. Let people say that, in words, instead of writing stories: "I had this from Joost", "this is the third time", "it is not what it was on Friday". Then the verdict as a story: the one thing that did the most harm, from hand to hand.
 
 ## Rules that hold it together
 - The engine is never random about why. Randomness only decides how a message is distorted.

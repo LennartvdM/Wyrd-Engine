@@ -16,7 +16,7 @@ def build(out):
     here, top = Path(__file__).parent, f"underfloor-{VERSION}"
     files = {f"{top}/run": RUN.encode(), f"{top}/README.md": (here / "README.md").read_bytes()}
     for p in sorted(here.rglob("*")):
-        if p.is_file() and p.suffix in (".py", ".html", ".md"):
+        if p.is_file() and p.suffix in (".py", ".html", ".md", ".txt"):
             files[f"{top}/underfloor/{p.relative_to(here).as_posix()}"] = p.read_bytes()
     raw = io.BytesIO()
     with tarfile.open(fileobj=raw, mode="w", format=tarfile.USTAR_FORMAT) as tar:

@@ -33,7 +33,16 @@ first; everything about the control room holds for both.
 
 ## One law instead of a list
 `./run beat` writes `beat.html`: a week made by `beat.py`, which knows no names, no situations and no words. Burdens grow, are carried, are passed on and break. Everything else follows. It can be seen and heard, next to the same calls at random moments. 
-`./run seat` lets a person (open the page) or an agent (`/api`) sit at that desk from Monday to Friday. Everything has a point, like the hand of a clock: what people bring, and what people are good at. Nothing has a name. The run is kept in `seat.json`, and `./run seat --report seat.json` tells you, not the subject, what it came to, next to the same Monday with nobody at the desk and with somebody who does what anybody does. There are 40 people in it. With `--people 25` you can get to know everybody in a week, with 100 you cannot. `--seed 10` is another place, `--host 0.0.0.0` lets others in.
+`./run seat` lets a person (open the page) or an agent (`/api`) sit at that desk for five working days, from Wednesday to Tuesday, so that there is time to get to know people before the Monday flood (`--day 0` begins on Monday). Everything has a point, like the hand of a clock: what people bring, and what people are good at. Nothing has a name. The run is kept in `seat.json`, and `./run seat --report seat.json` tells you in detail what it came to; the subject only hears the total, when it is over. Both see it next to the same days with nobody at the desk and with somebody who does what anybody does. There are 40 people in it. With `--people 25` you can get to know everybody in a week, with 100 you cannot. `--seed 10` is another place, `--host 0.0.0.0` lets others in.
+
+`./run seat --clothes housing` (or `school`) puts words on it: "The child nobody picked up, and it cannot wait." The law never sees them. Take them off, or put on others, and it is the same week to the minute. Your own organisation is a text file with a title and twelve lines: `--clothes mine.txt`. Each line says what somebody can be good with, and then a few things that can be the matter:
+```
+A bakery
+the oven | the oven that will not light | the burnt batch
+the dough | the dough that did not rise | the flour that is late
+```
+Put next to each other what is akin, and let the last line go with the first. What is left of a problem often turns up as its neighbour, and people are often one line off.
+
 The two weeks above are still written by hand and are kept to compare with.
 
 ## The control room
