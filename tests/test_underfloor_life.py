@@ -23,10 +23,10 @@ def test_chance_has_no_beat():
 
 
 def test_shuffling_leaves_who_and_whom_and_takes_the_beat():
-    log = passes(11, 25)
+    log = passes(11, 60)
     a, b = measure(log), measure(shuffled(log))
     assert a["favourite"] == b["favourite"] and a["both"] == b["both"] and a["top"] == b["top"]
-    assert a["gets"] > .1 > abs(b["gets"])
+    assert a["gets"] > .1 > .05 > abs(b["gets"])
 
 
 def test_a_burst_and_a_clock_are_told_apart():
@@ -49,6 +49,9 @@ def test_a_record_is_read_and_a_poor_one_is_refused(tmp_path):
     assert log == sorted(log, key=lambda e: e[0]) and all(a != b for _, a, b in log)
     said = against(log, seeds=(11,))
     assert all(what in said for what in MEASURES.values())
+    one = "".join(f"{i // 10},a{i // 10 % 9},b{i % 10}\n" for i in range(6000))
+    f.write_text("when,from,to\n" + one)
+    assert len(read(f)) == 600, "one mail to ten people is one mail"
     for bad, why in (("a,b,c\n1,2,3\n", "when,from,to"), ("when,from,to\nsoon,a,b\n", "Line 2"), ("when,from,to\n1,a,b\n", "Below 500")):
         f.write_text(bad)
         with pytest.raises(ValueError, match=why):

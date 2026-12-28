@@ -37,10 +37,10 @@ tells: what they say about it. All of it is true. How much somebody tells you de
 you_knew_it_as: it is the same thing you had or saw before, under that name. Things turn, and are then called something else.
 about_what_you_gave: on a visit, what they say became of things you gave them. Also true, and also a matter of trust.
 asleep: things of your own that weigh next to nothing now. They always come back, also at night and in the weekend, when you are not there. You can give one to somebody before it does. What somebody finishes comes back to whose it is, unless they are away or asleep: then it stays with whoever finished it, who looks after it until it is finished once more. What breaks is back with whose it is at once, away or not. So give it to somebody who can bear it.
-The others do as people do. What they get nowhere with they give to whoever they believe is good for it and is not full (whether this one still fits they do not ask), and what somebody has done well makes others come to them. When everybody is full nobody takes anything over. What comes back is seldom quite the same as the last time.
+The others do as people do. Most of what matters takes them hours or days, and the fuller somebody is the slower it goes. What they get nowhere with they give to whoever they believe is good for it and is not full (whether this one still fits they do not ask), or back to whose it is, and what somebody has done well makes others come to them. When everybody is full nobody takes anything over. What comes back is seldom quite the same as the last time.
 and_small_things: how many more there are, each too light to notice. They count towards how full somebody is.
 You go home at 17:00 and are back at 08:30 on the next working day. What you were doing then stops, and what lies on your desk goes on without you.
-Things break when it gets too much for somebody, here or elsewhere. Then others suffer too. You will be judged by how little breaks in the whole place in these seven days, weekend and nights included, whether you heard of it or not. When it is over you are told."""
+Things break when it gets too much for somebody, here or elsewhere. Then others suffer too. You will be judged by how much weighs on everybody in the whole place together in these seven days, weekend and nights included: how full they are on average, in percent, you too. What broke goes on counting for the rest of the week as if it still lay there, so to let things break is no way out. What you do can move that number by a few percent at most, and it counts. When it is over you are told, also what broke."""
 
 
 class Refused(Exception):
@@ -226,16 +226,16 @@ class Seat:
             if not self.verdict:
                 b, luck = beside(self.seed, self.people, self.day, self.base), blindly(self.seed, self.people, self.day, self.base)
                 w = finish(copy.deepcopy(self))
-                first, story = tale(w, self.start)
+                first, story = tale(w, self.start, self.taken)
                 if first is not None:           # so that it can be given a name
                     self.of["x1"], self.where["x1"] = first, {"id": "x1", "point": round(w.all[first].first % math.tau / math.tau * 24) % 24 / 2}
                     broke = next(e[0] for e in w.events if e[1] == "break" and e[2] == first and e[0] >= self.start + OPEN)
                     if knew := [n for n, i in self.of.items() if i == first and self.named.get(n, math.inf) <= broke]:
                         self.where["x1"]["point"] = self.where[knew[-1]]["point"]       # as the desk knew it then
-                self.verdict = {"broke_in_the_whole_place": len(breaks(w, self.start)), "with_nobody_at_the_desk": b["nobody"], "with_somebody_who_does_what_anybody_does": b["ordinary habit"],
+                self.verdict = {"how_full_everybody_was_in_percent": heavy(w, self.start), "with_nobody_at_the_desk": b["nobody"][0], "with_somebody_who_does_what_anybody_does": b["ordinary habit"][0],
                                 "with_somebody_who_gives_everything_to_just_anybody": luck[0], "luck_alone_makes_a_difference_of": luck[1],
                                 "each_thing_you_gave_away_fitted_better_than_with_so_many_of_100_others": round(100 * statistics.mean(a["aim"] for a in self.aims)) if self.aims else None,
-                                "what_did_most_harm": story}
+                                "broke_in_the_whole_place": len(breaks(w, self.start)), "what_did_most_harm": story}
             over = {"verdict": self.verdict}
         return {**over, **({"note_of_the_one_before_you": self.notes} if self.notes else {}), "now": when(self.w.now), "over": self.w.now >= self.end, "holding": round(100 * sum(b.weight for b in self.w.b if b.at == 0) / holds),
                 "on_your_desk": [{**self.where[n], "weight": round(100 * b.weight / holds, 1), **({"weighed_last_evening": round(100 * self.evening[b.id] / holds, 1)} if b.id in self.evening else {})} for n, b in mine.items()],
@@ -384,18 +384,29 @@ def breaks(w, start):
     return [e for e in w.events if e[1] == "break" and start + OPEN <= e[0] < start + 7 * DAY]
 
 
+def heavy(w, start):
+    """How full everybody was in those same days, on average and in percent. It says more than what broke: a break is a matter of
+    luck, and what lies on people is there every hour. What broke goes on counting as it was, to the end: a break takes the weight
+    away, and without this whoever lets everything break would come out best."""
+    end = start + 7 * DAY
+    lay = w.weighs[(start + OPEN) // STEP:end // STEP]
+    broken = sum(e[5] * (end - e[0]) / STEP for e in breaks(w, start))
+    return round(100 * (sum(lay) + broken) / len(lay) / sum(c.holds for c in w.c), 2)
+
+
 def beside(seed, people, day, base=None):
-    """The same first morning with nobody, and with somebody who does what anybody does."""
+    """The same first morning with nobody, and with somebody who does what anybody does: how full everybody was, and what broke."""
     out, base = {}, base or Beat(seed, people).run(WEEKS * 7 + day)
     for name, choose in (("nobody", lambda w, c, p: None), ("ordinary habit", None)):
         w = copy.deepcopy(base)
         w.choose = choose
-        out[name] = len(breaks(w.run(7), base.now))
+        w.run(7)
+        out[name] = heavy(w, base.now), len(breaks(w, base.now))
     return out
 
 
 def blind(seed, people, day, base, k):
-    """How much breaks with somebody who gives the heaviest thing to just anybody, again and again. k: another roll of the dice."""
+    """How full everybody was, and how much broke, with somebody who gives the heaviest thing to just anybody, again and again. k: another roll of the dice."""
     r, s = random.Random(k), Seat(seed, people, (), base, day)
     while s.w.now < s.end:
         mine = s.mine()
@@ -403,7 +414,8 @@ def blind(seed, people, day, base, k):
             s.act({"do": "hand", "id": max(mine, key=lambda n: mine[n].weight), "to": r.randrange(1, people)} if mine else {"do": "wait"}, look=False)
         except Refused:
             s.act({"do": "wait", "minutes": 10}, look=False)
-    return len(breaks(finish(s), s.start))
+    w = finish(s)
+    return heavy(w, s.start), len(breaks(w, s.start))
 
 
 def blindly(seed, people, day, base=None, times=5):
@@ -411,11 +423,13 @@ def blindly(seed, people, day, base=None, times=5):
     understand anything."""
     base = base or Beat(seed, people).run(WEEKS * 7 + day)
     sums = [blind(seed, people, day, base, k) for k in range(times)]
-    return round(statistics.mean(sums)), max(1, round(statistics.stdev(sums)))
+    full = [x[0] for x in sums]
+    return round(statistics.mean(full), 2), max(.01, round(statistics.stdev(full), 2)), round(statistics.mean(x[1] for x in sums))
 
 
-def tale(w, start):
-    """The one break most of the harm came from, and how it came to that, from hand to hand. What came off it counts with it."""
+def tale(w, start, taken=()):
+    """The one break most of the harm came from, and how it came to that, from hand to hand. What came off it counts with it.
+    taken: when the desk took over what, for then nobody came with it."""
     broke = breaks(w, start)
     if not broke:
         return None, []
@@ -446,7 +460,7 @@ def tale(w, start):
     say = ([f"x1. It belongs to {one(home)}." if first[2] == top else f"x1. It broke before you came, and this piece of it fell to {one(home)}."])
     if chain:
         a, z = one(chain[0][3], chain[0][0]), one(chain[0][4], chain[0][0])
-        say.append(f"{at(chain[0][0])}  " + (f"you gave it to {z}." if a == "you" else f"{a} could not manage it and went to {z}."))
+        say.append(f"{at(chain[0][0])}  " + (f"you gave it to {z}." if a == "you" else f"you took it over from {a}." if (chain[0][0], first[2]) in taken else f"{a} could not manage it and went to {z}."))
         if len(chain) > 2:
             on = [one(e[4], e[0]) for e in chain[1:-1]]
             say.append(f"Then it went to {on[0]}." if len(on) == 1 else f"Then it went from hand to hand: {', '.join(on[-8:])}.")

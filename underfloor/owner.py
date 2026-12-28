@@ -2,7 +2,7 @@
 broke. Nothing here is a guess or an opinion: the week is run again from the saved actions, and the law is asked.
 
 Aim is the share of the other people whom a thing fits less than the one who got it. Whoever gives things to just anybody gets a
-half, whatever happens next, so there is hardly any luck in it. Less breaks the better the aim is, nearly in a straight line."""
+half, whatever happens next, so there is hardly any luck in it. How full everybody was says what it all came to."""
 import json
 import math
 import re
@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 
 from .beat import DAY, STEP
-from .seat import OPEN, SHUT, Seat, beside, blindly, breaks, finish, fit, place, root, tale, when
+from .seat import OPEN, SHUT, Seat, beside, blindly, breaks, finish, fit, heavy, place, root, tale, when
 
 SPREAD = .353                       # of one blind hand-over. A blind week lies within twice this, by the root of how many there were, from a half
 WELL = .8
@@ -65,7 +65,7 @@ def debrief(saved, clothes=None, again=None):
                       "away": not OPEN <= e[0] % DAY < SHUT or e[0] // DAY % 7 > 4, "days": round(math.log(50) / w.all[e[2]].pace, 1) if w.all[e[2]].pace > 0 else None,
                       "way": [{"when": at(f[0]), "from": who(f[3]), "to": who(f[4]), "aim": a} for f, a in chain]})
     side, luck = beside(saved["seed"], n, day, base), blindly(saved["seed"], n, day, base)
-    story = tale(w, start)
+    story = tale(w, start, s.taken)
     title = [x.replace("x1.", "").replace("X1.", "").strip() for x in story[1]]
     if clothes:
         title = [clothes.text(x, s) for x in title]
@@ -76,7 +76,7 @@ def debrief(saved, clothes=None, again=None):
     turns = again and [{"when": m["when"], "what": thing(m["thing"], m["way"]), "gave": m["gave"] and who(m["gave"]), "aim": m["fits"], "best": [who(c) for c in m["best"]],
                         "others": sorted(m["others"]), "nothing": sorted(m["nothing"])} for m in again["moments"]]
     return {"turns": turns, "looked_at": again and again["looked_at"], "title": clothes.title if clothes else "", "day": day, "hands": hands, "broke": broke, "aim": sum(aims) / len(aims) if aims else None, "blind": 2 * SPREAD / math.sqrt(len(aims)) if aims else None,
-            "nobody": side["nobody"], "habit": side["ordinary habit"], "random": luck[0], "luck": luck[1], "did": dict(Counter(a["do"] for a in saved["actions"])), "met": len(s.known), "people": n - 1,
+            "full": heavy(w, start), "nobody": side["nobody"], "habit": side["ordinary habit"], "random": (luck[0], luck[2]), "luck": luck[1], "did": dict(Counter(a["do"] for a in saved["actions"])), "met": len(s.known), "people": n - 1,
             "story": title, "note": s.note, "over": over, "roots": len({root(w, e[2]).id for e in breaks(w, start)})}
 
 
@@ -113,9 +113,9 @@ def turned(d):
 
 def text(d):
     why = Counter(b["why"] for b in d["broke"])
-    lines = [f"Broke this week: {len(d['broke'])}.  The same week with nobody: {d['nobody']}, with ordinary habit: {d['habit']}, giving everything to just anybody: {d['random']}.",
-             f"Luck alone makes one such week differ from the next by about {d['luck']}. Aim is a better measure:", verdict(d), "",
-             "What broke:"] + [f"  {why[k]:3} {v}" for k, v in WHY.items() if why[k]]
+    lines = [f"How full everybody was: {d['full']}%.  The same week with nobody: {d['nobody'][0]}%, with ordinary habit: {d['habit'][0]}%, giving everything to just anybody: {d['random'][0]}%.",
+             f"Luck alone makes one such week differ from the next by about {d['luck']}.", "How well it was aimed: " + verdict(d), "",
+             f"What broke: {len(d['broke'])}, and in those other weeks {d['nobody'][1]}, {d['habit'][1]} and {d['random'][1]}. That is mostly luck."] + [f"  {why[k]:3} {v}" for k, v in WHY.items() if why[k]]
     lines += [f"  {sum(b['away'] for b in d['broke'])} of them at night or in the weekend", "",
               "What they did:  " + ", ".join(f"{a} {n}x" for a, n in sorted(d["did"].items(), key=lambda x: -x[1])) + f". Met {d['met']} of {d['people']}.", "", "What did most harm:"]
     lines += ["  " + x for x in d["story"]]

@@ -36,7 +36,7 @@ def read(file):
         rows = csv.DictReader(f)
         if not {"when", "from", "to"} <= set(rows.fieldnames or ()):
             raise ValueError("The first line must name the columns: when,from,to")
-        out = []
+        out = {}
         for n, r in enumerate(rows, 2):
             try:
                 t = float(r["when"])
@@ -46,16 +46,19 @@ def read(file):
                 except ValueError:
                     raise ValueError(f"Line {n}: {r['when']!r} is not a time. Write 2026-01-31 14:05, or seconds.") from None
             if r["from"] and r["to"] and r["from"] != r["to"]:
-                out.append((t, r["from"], r["to"]))
+                out.setdefault((t, r["from"]), []).append(r["to"])
+    dice = random.Random(1)             # one mail to ten people is one mail. Which of the ten counts, chance decides
+    out = [(t, a, dice.choice(to)) for (t, a), to in out.items()]
     if len(out) < 500:
         raise ValueError(f"There are {len(out)} hand-overs in it. Below 500 this says nothing.")
     return sorted(out, key=lambda e: e[0])
 
 
 def passes(seed, people, weeks=26):
-    """The same record of a place under the law."""
+    """The same record of a place under the law: who gave something to whom. What somebody finished goes back to whose it is, and
+    that counts too: in mail it is the answer, in a hospital the patient who comes back to the ward."""
     w = Beat(seed, people).run((SETTLE + weeks) * 7)
-    return [(e[0], e[3], e[4]) for e in w.events if e[1] == "pass" and e[0] >= SETTLE * 7 * DAY and e[3] != e[4]]
+    return [(e[0], e[3], e[4]) for e in w.events if e[1] in ("pass", "done") and e[0] >= SETTLE * 7 * DAY and e[3] != e[4]]
 
 
 def shuffled(log, k=1):

@@ -8,12 +8,13 @@ direction in which it is any use, a limit to what it can hold, and ties. Four th
           That alone makes routines, each with a period of its own.
   carry   a carrier works on whatever presses most. Only the part that faces them comes off. What is left has turned and
           wants somebody else, unless it is too light to mention: then it is put down, and back with whose it is the sooner.
-          If they are asleep it waits where it is, for nothing reaches anybody in their sleep. On what faces away, work makes it a little worse. The fuller the hands, the slower it goes.
+          If they are asleep it waits where it is, for nothing reaches anybody in their sleep. On what faces away, work
+          makes it a little worse. The fuller the hands, the slower it goes, and most of what matters takes days.
   pass    when somebody gets nowhere with it any more, it goes to whoever was good for this sort of thing before and is
-          not full. How heavy it is they do not consider. A tie is an arrow: how much, and for what. People can take one thing at a time, and nothing in their
-          sleep; others wait for the one they want, and try again. When it ends well, everybody it went through hears who
-          did it, and their arrow to that one grows that way, also if they had never met. When it breaks, the arrow to the
-          one they gave it to shrinks. Time heals: slowly the arrows are again what they were.
+          not full, or back to whose it is, who is always somebody one would ask. How heavy it is they do not consider.
+          A tie is an arrow: how much, and for what. People can take one thing at a time, and nothing in their sleep; others wait for the one they want, and try again.
+          When it ends well, everybody it went through hears who did it, and their arrow to that one grows that way,
+          also if they had never met. When it breaks, the arrow to the one they gave it to shrinks. Time heals: slowly the arrows are again what they were.
   break   when it is all together too much, the heaviest thing breaks. That is harm. The pieces land on everybody who
           leans on the one it broke on, turned a little, so they do not look like what they came from. The thing itself
           is still there.
@@ -27,12 +28,15 @@ import random
 from dataclasses import dataclass, field
 
 DAY, STEP = 1440, 10
-LAW = 4                             # goes up when the law changes. A saved week can only be run by the law it was sat under
+LAW = 5                             # goes up when the law changes. A saved week can only be run by the law it was sat under
 SHARE = .1                          # how much of a break reaches somebody who leans on it with their whole weight
 DUST = .02                          # what is left of a finished thing
 NOTICE = .1                         # lighter than this and nobody looks at it
 MOVED = .15                         # how far what comes back has gone towards what was left of it
 HEARD = .25                         # how much somebody counts for more once they have done it
+PACE = .15                          # what somebody gets done in an hour at best. Most of what matters takes days
+SOONEST, LATEST = 7, 180            # days before a finished thing weighs 1 again when nobody looks after it
+HOME = .4                           # how far whose it is counts as somebody to go to, besides whom one trusts
 HEAL = 30                           # days it takes to trust somebody again, mostly
 
 
@@ -65,11 +69,11 @@ class Carrier:
 class Beat:
     """events: (minute, what, burden, from, to, weight). Everything there is to know is in them."""
 
-    def __init__(self, seed, carriers=40, each=4, choose=None, off=()):
+    def __init__(self, seed, carriers=40, each=6, choose=None, off=()):
         r = random.Random(seed)
         self.ways = []                      # the direction each thing had when its event happened, for the owner
         self.now, self.events, self.choose, self.off, self.engaged, self.load = 0, [], choose, set(off), {}, [0] * carriers
-        self.c = [Carrier(i, r.uniform(0, math.tau), r.lognormvariate(0, .4), r.lognormvariate(.5, .3)) for i in range(carriers)]
+        self.c = [Carrier(i, r.uniform(0, math.tau), PACE * r.lognormvariate(0, .4), r.lognormvariate(.5, .3)) for i in range(carriers)]
         known = [r.lognormvariate(0, 1) for _ in self.c]            # some are leaned on by many, most by hardly anybody
         for c in self.c:
             while len(c.ties) < 4:
@@ -81,11 +85,13 @@ class Beat:
         desk = self.c[0]
         desk.hours, desk.days, desk.holds = (510, 1020), 5, 5
         desk.ties = {j: r.random() for j in range(1, carriers)}
+        self.weighs = []                    # on everybody together, at every step
         self.b, self.all = [], []           # all: also what is over, to look causes up in
         for i in range(carriers):
             for _ in range(each):
-                period = math.exp(r.uniform(math.log(1), math.log(60)))      # what comes often you get good at; the rare thing may be anything
-                self._new(i, math.exp(r.uniform(math.log(DUST), math.log(.3))), math.log(1 / DUST) / period, self.c[i].way + math.pi * r.uniform(-1, 1) * math.log(period) / math.log(60))
+                rare = r.random()           # what comes often you get good at; the rare thing may be anything
+                period = SOONEST * (LATEST / SOONEST) ** rare
+                self._new(i, math.exp(r.uniform(math.log(DUST), math.log(.3))), math.log(1 / DUST) / period, self.c[i].way + math.pi * r.uniform(-1, 1) * rare)
         for c in self.c:                    # what they take each other to be good for on the first day may be anything
             for j in c.ties:
                 c.ties[j] *= cmath.rect(1, r.uniform(0, math.tau))
@@ -107,6 +113,7 @@ class Beat:
         for b in self.b:
             piles.setdefault(b.at, []).append(b)
         self.load = [sum(b.weight for b in piles.get(c.id, ())) for c in self.c]
+        self.weighs.append(sum(self.load))
         for c in self.c:
             pile = piles.get(c.id, [])
             busy = None
@@ -163,14 +170,16 @@ class Beat:
             if b.cause is not None:         # a piece can be over. What it broke off cannot
                 b.weight = 0
 
-    def _likes(self, c, j, way):
-        """How much somebody would like to give a thing that way to this one: what they were good for, as far as there is room."""
-        t = c.ties[j]
-        good = abs(t) if "arrow" in self.off else (abs(t) + (t * cmath.rect(1, -way)).real) / 2
+    def _likes(self, c, j, b):
+        """How much somebody would like to give this one that thing: what they were good for, as far as there is room."""
+        t = c.ties.get(j, 0)
+        good = abs(t) if "arrow" in self.off else (abs(t) + (t * cmath.rect(1, -b.way)).real) / 2
+        if j == b.home and "home" not in self.off:
+            good += HOME
         return good if "room" in self.off else good * max(0, 1 - self.load[j] / self.c[j].holds)
 
     def hand(self, b, c, to=None):
-        open_to = [(w, -j) for j in c.ties if (w := self._likes(c, j, b.way)) > .1] if to is None else []
+        open_to = [(w, -j) for j in {*c.ties, b.home} if j != c.id and (w := self._likes(c, j, b)) > .1] if to is None else []
         if to is None and not open_to:
             return None
         j = -max(open_to)[1] if to is None else to

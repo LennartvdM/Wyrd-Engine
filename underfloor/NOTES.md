@@ -7,6 +7,47 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## Law 5: most of what matters takes days (0.43.0)
+**First the yardstick, because two of the three complaints about law 4 were mine and not the law's.**
+- What somebody finishes goes back to whose it is. In mail that is the answer. I did not count it. Counted, law 4 suddenly had "back" .22 and "both ways" .65.
+- One mail to ten people is ten lines in the record. Half of all lines are such copies. One mail, one hand-over: bursts of sending fall from .35 to .25. `life.read` does that now.
+- What is left of the bursts is slow. Shuffle the record within slices of 200 and nothing changes, within 3000 nearly all is gone. So it is not people who do ten things in one go (tried, no use). It is weeks of much and weeks of little.
+
+**Then the law.** Those waves could not come, whatever rule I tried (six), because everything was done within the hour and back the next day: a steady stream. Not a rule was missing. The work was too fast.
+1. What somebody gets done in an hour is .15 instead of 1. Things come back after a week to half a year instead of a day to two months. Six for each person instead of four.
+2. One rule more: **whose it is, is always somebody one would ask** (.4 on top of the arrow). Without it "back" is .12, and with it the endless crises are gone (law 4: one in twenty small places). Always giving it back was too much (.63).
+
+| 100 people | mail, 4 departments, counted fairly | law 4, counted fairly | **law 5** |
+|---|---|---|---|
+| bursts of what one gets | .19 to .20 | -.03 | **.16** |
+| bursts of what one passes on | .22 to .27 | -.02 | **.15** |
+| a long silence after a long silence | .10 to .12 | -.01 | .20 |
+| bursts between two | .21 to .27 | .28 | **.46, too much** |
+| the busiest tenth get | .34 to .50 | .37 | .27 |
+| favourite | .33 to .44 | .36 | .37 |
+| the same as the last time | .28 to .40 | .20 | .40 |
+| back to whoever came last | .33 to .42 | .23 | .27 |
+| both ways | .70 to .82 | .67 | .65 |
+
+**Is each needed?** Breaks a week (60 people, of 6): without room 209, without learning 125, without home 76. Without hearing who did it things go round twice as much, without moving less than half as much. Healing, the pieces and the rule for the weekend hardly show in these numbers. They are the next to go, unless something shows they matter.
+**Lost:** Monday. Under law 3 it was 2.7 times another day. Now only its first hour is (1.6 times, with 40 people).
+
+**A slow place cannot be judged by what breaks.** One person at one desk for one week does not show in it: giving to just anybody, knowing everything and an empty desk all come to the same (differences of .1 of the noise). That made me look for another measure instead of another law: **how full everybody was.** There, knowing everything is 1.2 times the noise in one week. It also works better under law 4.
+Then I tried to cheat: whoever gives everything to who is fullest, so that it breaks, did *better* than blind, since a break takes the weight away. So what broke goes on counting until the end of the week. Now the cheat comes out worst, and knowing at 1.8 times the noise. No number had to be chosen for it. `seat.heavy`; there is a test for the cheat.
+
+**The exam is drawn again** (five of 100 places, and of 50 with 100 people). Of 100 blind weeks beaten:
+| | 40 | 100 |
+|---|---|---|
+| knows everything | 99 | 100 |
+| the quick script | 58 | 57 |
+| nobody | 9 | 0 |
+| five strong agents, one desk each | **56**, failed: 100, 3, 50, 46, 81 | not sat |
+
+Order alone no longer helps, understanding does. The agents understood (their aim was 88 of 100, the script's 69) and still came to nothing, because they gave away 28 things in a week where a blind one gives away about 120. They went to see everybody first, one kept things to be sure, and meanwhile it grew. Player 2, who came out worst: "my slow, careful visiting cost more than it gave". Player 1 did everything right and beat all sixty.
+Player 4 found a mistake: the story said somebody "came to you" with a thing they had taken over themselves. Mended.
+
+**Next:** bursts between two (.46 for .24) and the busiest tenth (.27 for .44) are off in the same way: too many people are each other's only address. And see whether an agent that is told nothing but its own result does better at five other desks: does it learn to let go?
+
 ## Law 4: people know whom to ask for what, and the world does not hold still (0.42.0)
 Three things changed in `beat.py`, one rule went.
 1. **A tie is an arrow** (a complex number): how much, and for what. A thing goes to whoever was good for that sort of thing and is not full. Before, to the one most trusted, whatever it was.
@@ -45,7 +86,6 @@ The careful script passed the old exam always and now hardly beats dice. What ma
 Five weeks of one kind of agent. It says that they fail this one, not that they always will.
 **Said by nearly all:** most of what broke they never heard of before the verdict. That is as meant (it is the owner who sees), but nothing tells them on Wednesday that keeping is the expensive thing.
 
-**Next:** a fair subject could learn that within the week, if the place showed it. What does the desk hear of what it caused? Perhaps let people come back angry about what broke *because* it lay on the desk too long: that is no new rule, it is said already in `tale`, only at the end. And hold law 4 against the two rows that are still wrong: things go back in life because the answer goes back. A thing that is done here goes home without a word.
 
 ## The beat held against real life, for the first time (0.41.0, `life.py`)
 The owner asked for *the thing that has that same beat*. In fifteen versions of the law its beat was only ever compared with chance and with weeks I had written myself. Now with records of real places. In all of them somebody hands something to somebody, and that is what the law makes too.

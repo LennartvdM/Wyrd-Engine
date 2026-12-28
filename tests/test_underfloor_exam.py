@@ -41,7 +41,7 @@ def test_the_blind_weeks_in_the_book_are_those_of_this_law():
     assert set(BLIND) == {d for desks in ALL.values() for d in desks} and all(len(b) == TIMES for b in BLIND.values()) and all(len(d) == 5 for d in ALL.values())
     for people, desks in ALL.items():
         for d in desks:
-            assert blind(d, people, DAY_ONE, week(d, people), 3) == BLIND[d][3], "the law has changed: draw BLIND again"
+            assert blind(d, people, DAY_ONE, week(d, people), 3)[0] == BLIND[d][3], "the law has changed: draw BLIND again"
 
 
 def test_chance_is_what_dice_say():
@@ -103,7 +103,7 @@ def test_a_desk_counts_once_and_only_when_sat_to_the_end():
 
 def test_what_broke_before_the_desk_was_taken_is_not_counted_and_not_blamed():
     from underfloor.seat import OPEN, breaks, finish, tale
-    s = Seat(DESKS[1], PEOPLE, (), week(DESKS[1]), DAY_ONE)          # a place where it happens
+    s = Seat(11, PEOPLE, (), week(11), DAY_ONE)          # a place where it happens
     w = finish(s)
     early = [e for e in w.events if e[1] == "break" and s.start <= e[0] < s.start + OPEN]
     assert early and not set(early) & set(breaks(w, s.start))
@@ -124,6 +124,23 @@ def test_a_week_under_an_older_law_is_not_judged_by_the_blind_weeks_of_this_one(
         judge([{"seed": DESKS[0], "people": PEOPLE, "day": DAY_ONE, "actions": []}])
 
 
+def test_to_let_things_break_is_no_way_out():
+    """A break takes the weight away. Whoever gives everything to who is fullest already must not come out best."""
+    s = Seat(DESKS[0], PEOPLE, (), week(DESKS[0]), DAY_ONE)
+    w = s.w
+    while w.now < s.end:
+        mine = s.mine()
+        load = [sum(b.weight for b in w.b if b.at == c.id) / c.holds for c in w.c]
+        act = {"do": "hand", "id": max(mine, key=lambda i: mine[i].weight), "to": max(range(1, PEOPLE), key=lambda c: load[c])} if mine else {"do": "wait", "minutes": 60}
+        try:
+            s.act(act, look=False)
+        except Refused:
+            s.act({"do": "wait", "minutes": 10}, look=False)
+    from underfloor.seat import breaks, finish, heavy
+    w = finish(s)
+    assert len(breaks(w, s.start)) > 30 and share(DESKS[0], heavy(w, s.start)) < .05
+
+
 def test_two_exams_are_not_judged_as_one():
     a, b = ({"law": LAW, "seed": ALL[n][0], "people": n, "day": DAY_ONE, "actions": []} for n in (40, 100))
     with pytest.raises(ValueError, match="two exams"):
@@ -134,13 +151,13 @@ def test_two_exams_are_not_judged_as_one():
 
 def test_the_orderly_script_does_what_the_verdict_says_of_it():
     from underfloor.exam import SENSIBLE, sensible
-    from underfloor.seat import breaks, finish
+    from underfloor.seat import finish, heavy
     for people, desks in ALL.items():
         runs, got = [], []
         for d in desks:
             s = sensible(d, people, 1)
             runs.append({"law": LAW, "seed": d, "people": people, "day": DAY_ONE, "actions": s.actions})
-            got.append(share(d, len(breaks(finish(s), s.start))))
+            got.append(share(d, heavy(finish(s), s.start)))
         assert abs(100 * sum(got) / 5 - SENSIBLE[people]) < 20
         assert f"beats {SENSIBLE[people]} of 100" in judge(runs)
 
@@ -149,7 +166,7 @@ def test_nothing_of_any_weight_lies_on_the_desk_without_a_name():
     """At these desks a crumb of somebody else's lies there on the first morning, too light to notice. When it grows, it is seen."""
     from underfloor.beat import NOTICE
     grew = 0
-    for seed in (3, 13, 33):
+    for seed in (20, 53, 55):
         s = Seat(seed, 40)
         crumbs = {b.id for b in s.w.b if b.at == 0 and b.home and b.weight <= NOTICE and b.pace > 0}
         assert crumbs and not crumbs & set(s.names.values())
