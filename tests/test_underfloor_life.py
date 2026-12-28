@@ -1,0 +1,55 @@
+"""The law held against a record of who handed something to whom."""
+import random
+
+import pytest
+
+from underfloor.life import MEASURES, against, measure, passes, read, shuffled
+
+
+def by_chance(n=6000, people=20, seed=1):
+    r = random.Random(seed)
+    t, out = 0, []
+    while len(out) < n:
+        t += r.expovariate(1 / 600)
+        a, b = r.sample(range(people), 2)
+        out.append((t, a, b))
+    return out
+
+
+def test_chance_has_no_beat():
+    m = measure(by_chance())
+    assert all(abs(m[k]) < .05 for k in ("gets", "sends", "pair", "memory"))
+    assert .02 < m["same"] < .09 and m["both"] > .99
+
+
+def test_shuffling_leaves_who_and_whom_and_takes_the_beat():
+    log = passes(11, 25)
+    a, b = measure(log), measure(shuffled(log))
+    assert a["favourite"] == b["favourite"] and a["both"] == b["both"] and a["top"] == b["top"]
+    assert a["gets"] > .1 > abs(b["gets"])
+
+
+def test_a_burst_and_a_clock_are_told_apart():
+    r = random.Random(2)
+    clock = [(i, i % 5, (i + 1) % 5) for i in range(1000)]
+    assert measure(clock)["gets"] < -.8
+    bursts, t = [], 0
+    for _ in range(200):
+        a, b = r.sample(range(12), 2)
+        for _ in range(r.randint(5, 40)):
+            t += 1
+            bursts.append((t, a, b))
+    assert measure(bursts)["gets"] > .4
+
+
+def test_a_record_is_read_and_a_poor_one_is_refused(tmp_path):
+    f = tmp_path / "log.csv"
+    f.write_text("when,from,to\n" + "\n".join(f"2026-01-{1 + i // 40:02} 10:{i % 60:02},p{i % 7},p{(i * 3 + 1) % 7}" for i in range(900)))
+    log = read(f)
+    assert log == sorted(log, key=lambda e: e[0]) and all(a != b for _, a, b in log)
+    said = against(log, seeds=(11,))
+    assert all(what in said for what in MEASURES.values())
+    for bad, why in (("a,b,c\n1,2,3\n", "when,from,to"), ("when,from,to\nsoon,a,b\n", "Line 2"), ("when,from,to\n1,a,b\n", "Below 500")):
+        f.write_text(bad)
+        with pytest.raises(ValueError, match=why):
+            read(f)

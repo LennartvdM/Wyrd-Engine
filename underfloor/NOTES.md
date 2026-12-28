@@ -7,6 +7,41 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## The beat held against real life, for the first time (0.41.0, `life.py`)
+The owner asked for *the thing that has that same beat*. In fifteen versions of the law its beat was only ever compared with chance and with weeks I had written myself. Now with records of real places. In all of them somebody hands something to somebody, and that is what the law makes too.
+- **Mail** inside a European research institute, four departments of 88 to 299 people, 420 days (SNAP, email-Eu-core-temporal). It has answers in it, so "both ways" is flattered.
+- **True hand-overs**: between the departments of a Dutch university hospital (29,569) and between the groups on a sepsis ward (7,041) (R package eventdataR; from 4TU). The hospital has days and no hours, so it says nothing about bursts.
+
+Time is counted in events of the whole place (no nights, no holidays), and everything is set beside the same hand-overs with their moments shuffled.
+| | mail | hospital, sepsis | the law (4 places of 100) |
+|---|---|---|---|
+| what one person gets comes in bursts | .20 | | .27 |
+| between two people | .24 | | .30 |
+| a long silence follows a long silence | .09 | | .09 |
+| one person's day, variance over mean | 2.3 | | 2.9 |
+| the busiest tenth of the people get | 37% | | 46% |
+| **what one person passes on goes in bursts** | .35 | | **.03** |
+| **their favourite gets** | 35% | 60, 70% | **82%** |
+| **to the same one as the last time** | 22% | 42, 34% | **98%** |
+| **pairs in which it goes both ways** | 74% | 71, 50% | **6%** |
+| **to whoever last came to them** | 27% | 35, 32% | **0%** |
+
+**On the side where things arrive the beat is right.** It was chosen for bursts at the desk, never for these numbers. **On the side where they leave it is a conveyor belt**: everybody has one address for everything, for ever. That is why it is right to call the place stiff, and no exam of the last ten versions could have shown it. It is in the law in plain sight: `hand` goes to the strongest tie whatever the thing is, forbids giving back, and what comes back is every time exactly what it was.
+**Tried, none of it in the law yet** (4 to 6 places of 100, half a year; breaks a week, same one as last time, bursts of what one gets):
+| | breaks | same | bursts |
+|---|---|---|---|
+| law 3 | 36 to 41 | .97 | .3 |
+| a tie has a direction: what they were good for | 31 | .73 | **0** |
+| you hear who solved it, and go straight there | 15 | .65 | **-.14** |
+| what comes back goes on where it was left | **1763** | .68 | .29 |
+| who solved it, and what comes back has moved a little (.15) | **443** | **.52** | **.20** |
+
+The second and third teach something by themselves: **a place that learns well falls silent.** Few breaks, no bursts, everything by the clock. What keeps the beat alive is that the world moves on while people learn it. The last line has both and comes nearest to life on nearly every row (favourite 42%, both ways 25%, calls at the desk still in bursts, .27, Monday 2.3 times another day), but ten times as much breaks.
+**For the owner:** `./run beat --against log.csv` (when,from,to) holds the law against a record of their own. It is read on the spot and goes nowhere, and it says plainly what is far off.
+**From the hour before:** where do weeks go wrong? Not on the first evening, as I wrote there. Of 35 breaks in a week with 100 people (20 weeks of agents) 22 come in the weekend, and 6 on the first day and in the first night together. Nearly half of those after a break at the own empty desk come from one chain: given away, broke with somebody else on Saturday, fell back on the empty desk, burst.
+
+**Next:** law 4? The last line with less on everybody's plate, until as much breaks as now. Then see if it is still a place where it matters what the desk does (just anybody against a script that sees everything), and take each half out again to see if it is needed. If it passes it goes in, and the exam desks and the blind weeks are drawn anew. Do not add a third thing for what goes back to the sender: see first what is left of that.
+
 ## The advice elsewhere: not shown to help. And something nobody could see (0.40.0)
 **The fair test of 0.39.** Five desks nobody had looked at (4001 to 4005, named before anything was known of them), two fresh players at each, one with the advice and one without, the rest of what they were told word for word the same. Aim was named beforehand as what counts.
 | desk | 4001 | 4002 | 4003 | 4004 | 4005 | mean |
@@ -25,7 +60,6 @@ What went wrong at 4005 with advice: own radiator kept on Wednesday night "becau
 How far back does it go? All 15 saved exam weeks, and the pairs of the notes for the next one: none had it. (Eleven of the very first weeks are saved in an older form and were not looked at.) Three of the ten exam desks have such crumbs, only at desk 613 do they ever grow; its blind weeks are drawn again (mean 44.8, now 44.9). `LAW = 3` for this, so older weeks still replay as they were sat. Desk 4002 counts for neither side above; without it aim is +.030, breaks +6.
 Also: work that runs past 17:00 said "it gets heavier" though the work had made it lighter: the night was in it. It says now that the day was over first.
 
-**Next:** stop asking whether agents beat scripts at *aim*; they are level, and it is not where the breaks come from. Both lose their weeks in the same two places: the first evening, when nobody is known, and the weekend, when what was given away comes back. A script can say what the best is one can do on the first evening not knowing anybody (keep, give to just anybody, work on it late), and whether players do that.
 
 ## Advice from what the owner sees, and a better script to measure against (0.39.0)
 **Correction first.** An hour ago I wrote that the exam with 100 people tells an agent from a script. It told an agent from *my* script, which gave the lightest thing first, minded nobody's room and did nothing about Friday. `exam.sensible` sees no more than a subject and does the plain thing: heaviest first, to whoever fits and has room, otherwise go and see somebody new, everything off the desk on Friday. It is the yardstick now, and the verdict names it.

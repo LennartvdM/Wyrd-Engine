@@ -1,0 +1,119 @@
+"""The beat held against real life. Any record of who handed something to whom, and when, will do: mail, tickets, a register.
+
+Nothing here has a unit, so that a busy place and a quiet one can be compared. Time is counted in events of the whole place: that
+takes out nights, holidays and seasons. And everything is also measured with the moments shuffled over the same hand-overs. What
+is left after shuffling says who works with whom, what is gone was the beat.
+
+The log is read here and goes nowhere."""
+import csv
+import math
+import random
+import statistics
+from collections import Counter, defaultdict
+from datetime import datetime
+
+from .beat import DAY, Beat
+
+SETTLE = 13                         # weeks before anybody looks
+MEASURES = {                        # how each is told to the owner
+    "gets": "what one person gets comes in bursts",
+    "sends": "what one person passes on goes in bursts",
+    "pair": "between two people it goes in bursts",
+    "memory": "a long silence follows a long silence",
+    "top": "the busiest tenth of the people get",
+    "favourite": "of what somebody passes on, their favourite gets",
+    "same": "it goes to the same one as the last time",
+    "back": "it goes to whoever last came to them",
+    "both": "pairs in which it goes both ways",
+    "new": "in the second half, between two who never had to do with each other",
+}
+SHARES = ("top", "favourite", "same", "back", "both", "new")
+
+
+def read(file):
+    """A csv with the columns when, from and to. when: a date and time, or a number of seconds."""
+    with open(file, newline="", encoding="utf-8-sig") as f:
+        rows = csv.DictReader(f)
+        if not {"when", "from", "to"} <= set(rows.fieldnames or ()):
+            raise ValueError("The first line must name the columns: when,from,to")
+        out = []
+        for n, r in enumerate(rows, 2):
+            try:
+                t = float(r["when"])
+            except ValueError:
+                try:
+                    t = datetime.fromisoformat(r["when"].strip()).timestamp()
+                except ValueError:
+                    raise ValueError(f"Line {n}: {r['when']!r} is not a time. Write 2026-01-31 14:05, or seconds.") from None
+            if r["from"] and r["to"] and r["from"] != r["to"]:
+                out.append((t, r["from"], r["to"]))
+    if len(out) < 500:
+        raise ValueError(f"There are {len(out)} hand-overs in it. Below 500 this says nothing.")
+    return sorted(out, key=lambda e: e[0])
+
+
+def passes(seed, people, weeks=26):
+    """The same record of a place under the law."""
+    w = Beat(seed, people).run((SETTLE + weeks) * 7)
+    return [(e[0], e[3], e[4]) for e in w.events if e[1] == "pass" and e[0] >= SETTLE * 7 * DAY and e[3] != e[4]]
+
+
+def shuffled(log, k=1):
+    order = [e[1:] for e in log]
+    random.Random(k).shuffle(order)
+    return [(e[0], *o) for e, o in zip(log, order)]
+
+
+def _burst(at):
+    """Goh and Barabasi's, corrected for short rows (Kim and Jo, 2016). 0: as chance would. 1: all at once. Below 0: like a clock."""
+    gaps = [b - a for a, b in zip(at, at[1:])]
+    n, r = len(gaps), statistics.pstdev(gaps) / statistics.mean(gaps)
+    return (math.sqrt(n + 1) * r - math.sqrt(n - 1)) / ((math.sqrt(n + 1) - 2) * r + math.sqrt(n - 1))
+
+
+def _memory(at):
+    g = [b - a for a, b in zip(at, at[1:])]
+    return statistics.correlation(g[:-1], g[1:]) if len(set(g[:-1])) > 1 < len(set(g[1:])) else 0
+
+
+def measure(log):
+    sent, got, pair = defaultdict(list), defaultdict(list), defaultdict(list)
+    last_from, last_to, seen = {}, {}, set()
+    same, back, new = [], [], []
+    for i, (_, a, b) in enumerate(log):
+        sent[a].append(i), got[b].append(i), pair[a, b].append(i)
+        if a in last_to:
+            same.append(last_to[a] == b)
+        if a in last_from:
+            back.append(last_from[a] == b)
+        if i >= len(log) / 2:
+            new.append((a, b) not in seen)
+        last_to[a], last_from[b] = b, a
+        seen.add((a, b))
+    mean = lambda x: statistics.mean(x) if (x := list(x)) else None
+    most = Counter()
+    for (a, _), at in pair.items():
+        most[a] = max(most[a], len(at))
+    crowd = sorted((len(x) for x in got.values()), reverse=True)
+    return {"gets": mean(_burst(x) for x in got.values() if len(x) >= 30), "sends": mean(_burst(x) for x in sent.values() if len(x) >= 30),
+            "pair": mean(_burst(x) for x in pair.values() if len(x) >= 15), "memory": mean(_memory(x) for x in got.values() if len(x) >= 60),
+            "top": sum(crowd[:max(1, len(set(sent) | set(got)) // 10)]) / len(log), "favourite": mean(most[a] / len(x) for a, x in sent.items() if len(x) >= 20),
+            "same": mean(same), "back": mean(back), "both": mean((b, a) in pair for a, b in pair), "new": mean(new)}
+
+
+def against(log, seeds=(11, 12, 13)):
+    """What a real record and places of the same size under the law have in common, as text for the owner."""
+    n = len({x for e in log for x in e[1:]})
+    size = min(150, max(12, n))
+    real, chance = measure(log), measure(shuffled(log))
+    runs = [passes(s, size) for s in seeds]
+    law = [measure(r) for r in runs]
+    say = lambda k, x: "-" if x is None else f"{100 * x:.0f}%" if k in SHARES else f"{x:.2f}"
+    out = [f"The record: {len(log)} hand-overs between {n} people. The law: {len(seeds)} places of {size} people, half a year each.", "",
+           f"{'':68}{'record':>8}{'shuffled':>10}{'the law':>16}"]
+    for k, what in MEASURES.items():
+        have = [m[k] for m in law if m[k] is not None]
+        span = f"{say(k, min(have))} to {say(k, max(have))}" if have else "-"
+        near = have and real[k] is not None and min(have) - .1 <= real[k] <= max(have) + .1
+        out.append(f"{what:68}{say(k, real[k]):>8}{say(k, chance[k]):>10}{span:>16}" + ("" if near or real[k] is None or not have else "   far off"))
+    return "\n".join(out + ["", "Bursts: 0 is as chance would have it, 1 is all at once. Shuffled: the same hand-overs at each other's moments.", "Far off: more than .1, or 10 of 100, outside what the places under the law come to."])

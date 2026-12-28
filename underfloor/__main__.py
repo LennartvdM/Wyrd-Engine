@@ -46,6 +46,7 @@ def main():
     b.add_argument("--seed", type=int, default=11)
     b.add_argument("--people", type=int, default=100)
     b.add_argument("--out", type=Path, default=Path("beat.html"))
+    b.add_argument("--against", type=Path, metavar="log.csv", help="hold the law against a real record of who handed something to whom: columns when,from,to. It is read here and goes nowhere")
     n = sub.add_parser("seat", help="sit at the desk of that week, person or agent")
     n.add_argument("--seed", type=int, default=656)
     n.add_argument("--people", type=int, default=40, help="in 25 you can get to know everybody in a week, in 100 you cannot")
@@ -86,7 +87,15 @@ def main():
         p.error(f"this week has: {', '.join(week.PLAYERS)}")
     dials = {d: a.wickedness for d in DISTORTIONS} if a.cmd in ("serve", "play", "fair") else None
 
-    if a.cmd == "beat":
+    if a.cmd == "beat" and a.against:
+        from .life import against, read
+        try:
+            log = read(a.against)
+        except (OSError, ValueError) as e:
+            sys.exit(f"Could not read the record: {e}")
+        print("Running places of the same size. This takes about a minute.", file=sys.stderr)
+        print(against(log))
+    elif a.cmd == "beat":
         from .beat import page
         a.out.write_text(page(a.seed, a.people), encoding="utf-8")
         print(a.out)
