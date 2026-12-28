@@ -36,7 +36,7 @@ weighed_last_evening: what it weighed when you went home..
 tells: what they say about it. All of it is true. How much somebody tells you depends on how much they trust you, and so does how they greet you.
 you_knew_it_as: it is the same thing you had or saw before, under that name. Things turn, and are then called something else.
 about_what_you_gave: on a visit, what they say became of things you gave them. Also true, and also a matter of trust.
-asleep: things of your own that weigh next to nothing now. They always come back, also at night and in the weekend, when you are not there. You can give one to somebody before it does. What somebody finishes comes back to whose it is, but nothing reaches anybody who is away or asleep: it stays with whoever finished it, who looks after it until it is finished once more.
+asleep: things of your own that weigh next to nothing now. They always come back, also at night and in the weekend, when you are not there. You can give one to somebody before it does. What somebody finishes comes back to whose it is, unless they are away or asleep: then it stays with whoever finished it, who looks after it until it is finished once more. What breaks is back with whose it is at once, away or not. So give it to somebody who can bear it.
 and_small_things: how many more there are, each too light to notice. They count towards how full somebody is.
 You go home at 17:00 and are back at 08:30 on the next working day. What you were doing then stops, and what lies on your desk goes on without you.
 Things break when it gets too much for somebody, here or elsewhere. Then others suffer too. You will be judged by how little breaks in the whole place in these seven days, weekend and nights included, whether you heard of it or not. When it is over you are told."""
@@ -176,7 +176,9 @@ class Seat:
                 n = next((n for n, x in reversed(self.names.items()) if x == i), "Something")
                 self.news.append(f"{when(t + STEP)}  {n} slips from your hands and breaks. It was too much altogether.")
             elif what == "break" and self.given_to.get(i) == z:
-                self.news.append(f"{when(t + STEP)}  Number {z} comes by, and is not pleased: {self.given.pop(i)}, which you gave them, broke.")
+                self.news.append(f"{when(t + STEP)}  Number {z} comes by, and is not pleased: {self.given.pop(i)}, which you gave them, broke." + (" It is your own, so it is back with you." if not b.home else ""))
+            elif what == "break" and not b.home and b.cause is None:
+                self.news.append(f"{when(t + STEP)}  {next(n for n, x in self.own.items() if x == i)}, which is your own, broke with number {z}, and is back with you.")
             elif what == "done" and a and i in self.given and w.c[a].ties.get(0, 0) > .6:
                 self.news.append(f"{when(t + STEP)}  Number {a} lets you know: {self.given.pop(i)} is done." + (" It stays with them for now, because you were away." if b.at == a and not b.home else ""))
             if what in ("break", "done") or what == "pass" and a:      # it is no longer with the one who got it from the desk

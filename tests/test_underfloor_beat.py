@@ -481,3 +481,19 @@ def test_a_saved_week_is_run_by_the_law_it_was_sat_under():
     old, new = place({"seed": 3, "people": 40, "day": 2})[0], place({"law": LAW, "seed": 3, "people": 40, "day": 2})[0]
     assert old.off == {"rest"} and not new.off and old.events != new.events
     assert old.events == Beat(3, 40, off=("rest",)).run(93).events
+
+
+def test_you_are_told_when_something_of_your_own_broke_elsewhere():
+    """It is back on the desk at once, also in the weekend. Whoever sits there should not have to guess why."""
+    s, told = Seat(3090, 40), 0
+    dice = random.Random(1)
+    while s.w.now < s.end:
+        mine = {**s.mine(), **s.asleep()}
+        seen = len(s.news)
+        try:
+            s.act({"do": "hand", "id": max(mine, key=lambda n: mine[n].weight), "to": dice.randrange(1, 40)} if mine else {"do": "wait"}, look=False)
+        except Refused:
+            s.act({"do": "wait", "minutes": 10}, look=False)
+        told += sum("is back with you" in x for x in s.news[seen:])
+    own = [e for e in s.w.events if e[1] == "break" and e[0] >= s.start + 510 and e[4] and s.w.all[e[2]].home == 0 and s.w.all[e[2]].cause is None]
+    assert own and told == len(own)

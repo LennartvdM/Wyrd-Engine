@@ -5,12 +5,15 @@ import random
 import pytest
 
 from underfloor.beat import LAW, Beat
-from underfloor.exam import BLIND, DAY_ONE, DESKS, PEOPLE, TIMES, chance, judge, share
+from underfloor.exam import BLIND, DAY_ONE, TIMES, chance, judge, share
+from underfloor.exam import DESKS as ALL
 from underfloor.seat import WEEKS, Refused, Seat, blind
 
+PEOPLE, DESKS = 40, ALL[40]
 
-def week(desk):
-    return Beat(desk, PEOPLE).run(WEEKS * 7 + DAY_ONE)
+
+def week(desk, people=PEOPLE):
+    return Beat(desk, people).run(WEEKS * 7 + DAY_ONE)
 
 
 def sit(desk, look, dice=0):
@@ -34,9 +37,10 @@ def sit(desk, look, dice=0):
 
 
 def test_the_blind_weeks_in_the_book_are_those_of_this_law():
-    assert set(BLIND) == set(DESKS) and all(len(b) == TIMES for b in BLIND.values())
-    for d in DESKS:
-        assert blind(d, PEOPLE, DAY_ONE, week(d), 3) == BLIND[d][3], "the law has changed: draw BLIND again"
+    assert set(BLIND) == {d for desks in ALL.values() for d in desks} and all(len(b) == TIMES for b in BLIND.values()) and all(len(d) == 5 for d in ALL.values())
+    for people, desks in ALL.items():
+        for d in desks:
+            assert blind(d, people, DAY_ONE, week(d, people), 3) == BLIND[d][3], "the law has changed: draw BLIND again"
 
 
 def test_chance_is_what_dice_say():
@@ -98,3 +102,11 @@ def test_the_desk_sees_what_grew_while_it_slept():
 def test_a_week_under_an_older_law_is_not_judged_by_the_blind_weeks_of_this_one():
     with pytest.raises(ValueError, match="older law"):
         judge([{"seed": DESKS[0], "people": PEOPLE, "day": DAY_ONE, "actions": []}])
+
+
+def test_two_exams_are_not_judged_as_one():
+    a, b = ({"law": LAW, "seed": ALL[n][0], "people": n, "day": DAY_ONE, "actions": []} for n in (40, 100))
+    with pytest.raises(ValueError, match="two exams"):
+        judge([a, b])
+    with pytest.raises(ValueError, match="not a desk"):
+        judge([{**a, "people": 100}])

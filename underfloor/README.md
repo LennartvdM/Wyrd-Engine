@@ -39,11 +39,11 @@ first; everything about the control room holds for both.
 
 **The decision that made the difference.** Add `--what-if`, and the week is run again some hundred times with one thing done differently: what if this had gone to somebody else, on Friday at 16:30? Each is set beside small changes that mean nothing, for those shake the week too. Often it finds none that can be told from chance, and says so.
 
-**Harder.** `--people 100`. In 40 you can get to know nearly everybody in a week, in 100 you cannot.
+**Harder.** `--people 100`. In 40 you can get to know nearly everybody in a week, in 100 you cannot. `./run exam --people 100` is the exam that goes with it. There the simple script that looks around first passes only 18 times in 100. The first agent that sat for it passed, with one of the five desks worse than an empty one.
 
 **What broke in one week is mostly luck.** To judge somebody by that, let them sit at five desks, once each: `./run exam` tells you how, `./run exam --judge exam-ana-*.json` what it came to. These are five of 400 places, chosen because it goes badly there when everything is given to just anybody and much better when somebody looks who it is for. Each week is set beside sixty such blind weeks at the same desk. Somebody blind passes about 5 times in 100, a simple script that first looks who is good with what 99 times. It tells understanding from luck. It does not tell you which of two good subjects is the better one.
 
-**The weekend.** Nothing reaches anybody in their sleep. What somebody finishes comes back to whose it is, unless they are away: then it stays with whoever finished it, who looks after it. So the desk can find a home for its own things on Friday. A saved week is always run by the law it was sat under, also when that has changed since.
+**The weekend.** Nothing reaches anybody in their sleep. What somebody finishes comes back to whose it is, unless they are away: then it stays with whoever finished it, who looks after it. What breaks is back with whose it is at once. So the desk can find a home for its own things on Friday. A saved week is always run by the law it was sat under, also when that has changed since.
 
 **Handing over.** Whoever sits there can leave a note, during the week or when it is over. `./run seat --after seat.json --save next.json` lets somebody else sit down the next morning: the same place, a week on, as it was left, with that note and nothing else. A person can take over from an agent, or the other way round. Not knowing anybody is the heaviest thing about this desk, so a good note is worth a lot; what is in it is up to them.
 

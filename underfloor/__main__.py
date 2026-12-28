@@ -60,6 +60,7 @@ def main():
     n.add_argument("--page", type=Path, metavar="owner.html", help="with --report: also as a page on which every hand-over and every break can be looked at")
     x = sub.add_parser("exam", help="five desks that together tell whether somebody understands anything or was lucky")
     x.add_argument("--desk", type=int, choices=range(1, 6), help="sit at this one of the five")
+    x.add_argument("--people", type=int, choices=(40, 100), default=40, help="100 is the hard one: too many to get to know")
     x.add_argument("--who", default="somebody", help="a name for the subject, for the file")
     x.add_argument("--host", default="127.0.0.1")
     x.add_argument("--port", type=int, default=8700)
@@ -96,13 +97,15 @@ def main():
         except (OSError, ValueError, KeyError) as e:
             sys.exit(str(e))
     elif a.cmd == "exam" and not a.desk:
+        big = " --people 100" * (a.people == 100)
         print("Five desks, five working days each. The subject sits at all five, each once:\n"
-              + "\n".join(f"  ./run exam --desk {n} --who ana" for n in range(1, 6)) + "\nThen:\n  ./run exam --judge exam-ana-*.json")
+              + "\n".join(f"  ./run exam{big} --desk {n} --who ana" for n in range(1, 6)) + f"\nThen:\n  ./run exam --judge exam{'100' * bool(big)}-ana-*.json"
+              + ("" if big else "\nThat is with 40 people. Harder, with 100:\n  ./run exam --people 100"))
     elif a.cmd in ("seat", "exam"):
         from . import seat
         if a.cmd == "exam":
-            from .exam import DAY_ONE, DESKS, PEOPLE
-            a.seed, a.people, a.day, a.report, a.save = DESKS[a.desk - 1], PEOPLE, DAY_ONE, None, f"exam-{a.who}-{a.desk}.json"
+            from .exam import DAY_ONE, DESKS
+            a.seed, a.people, a.day, a.report, a.save = DESKS[a.people][a.desk - 1], a.people, DAY_ONE, None, f"exam{'100' * (a.people == 100)}-{a.who}-{a.desk}.json"
             a.clothes = ("housing", "school")[a.desk % 2]
             if Path(a.save).exists():
                 sys.exit(f"{a.save} is there already. Each desk is sat once.")
