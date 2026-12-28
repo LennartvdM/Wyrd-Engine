@@ -7,6 +7,46 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## Law 4: people know whom to ask for what, and the world does not hold still (0.42.0)
+Three things changed in `beat.py`, one rule went.
+1. **A tie is an arrow** (a complex number): how much, and for what. A thing goes to whoever was good for that sort of thing and is not full. Before, to the one most trusted, whatever it was.
+2. **You hear who did it.** When something ends well, everybody it went through grows an arrow to the one who finished it, also if they had never met.
+3. **What comes back has moved a little** (.15) towards what was left of it. Before, it was every time exactly the same.
+4. Gone: "never back to the last two who had it". It makes no difference any more.
+
+| 100 people, half a year, 4 places | mail | hospital, sepsis | law 3 | **law 4** |
+|---|---|---|---|---|
+| to the same one as the last time | .22 | .42, .34 | .98 | **.34** |
+| their favourite gets | .35 | .60, .70 | .82 | **.41** |
+| pairs in which it goes both ways | .74 | .71, .50 | .06 | **.32** |
+| the busiest tenth get | .37 | | .46 | .50 |
+| bursts between two | .24 | | .30 | .31 |
+| bursts of what one gets | .20 | | .27 | .09 |
+| a long silence after a long silence | .09 | | .09 | .08 |
+| back to whoever came last | .27 | .35, .32 | 0 | .04 |
+| bursts of what one passes on | .35 | | .03 | -.03 |
+
+Closer on the three rows that were far off, a little too even on one that was right, and two rows still wrong.
+**Is each needed?** Breaks a week without it, of 17: without looking who is full 520, without hearing who did it 175, without direction 345, without learning 1160, without moving **3** (a place that learns and where nothing changes falls silent). There is a test for that now.
+**What is less nice.** The middle place breaks as much as before with 40 people and half as much with 100, but one in twenty small places is in a crisis that lasts for months: all are full, so nobody takes anything, so all stay full. It was not put in and it is not taken out. Such places exist. Monday is only 1.35 times another day (was 2.7).
+**Whether the thing still fits** is not asked: people see that somebody is not full and bring something that is too much. A player noticed (Elif to Ravi). With the question asked it breaks a little less and beats the same, so the law stays and the words were made true.
+**Weeks of older laws are refused**, not run: keep the tarball. That took two exceptions out of the law. `advice.txt` is gone, it was about the old law.
+
+**The exam is drawn again**, both sizes (five of 140, before anybody sat there). Shares of 100 blind weeks beaten:
+| | 40 people | 100 people |
+|---|---|---|
+| careful script: look first, twenty visits, then give | 55 | 60 |
+| **quick script: give at once, look only with an empty desk** | **69** | **68** |
+| five strong agents, one desk each | **56**, failed | not sat |
+| knows everything (breaks 7, 34, 15, 22, 18; blind 38, 81, 68, 53, 50) | 98 or more | |
+
+The careful script passed the old exam always and now hardly beats dice. What made it good was one address for everything: once you know where to go you are done. Now who is full matters as much as who is good, and what you saw on a visit is soon stale. (Measured apart on 32 places, against just anybody: only good -4 ± 4, only room -2 ± 2, both **-10 ± 3**.)
+**The five agents:** 10, 208, 34, 58 and 36 breaks. Their aim was 79 (it was 87 without advice under law 3). Desk 2 is a place where nearly all are full. That player made 36 visits and worked 14 hours on things themselves, and did far worse than somebody who gives everything away at once. They said so: "my mistake was visiting and working instead of giving away fast". Player 4 said the same, unasked. Desk 1 (10 of a blind 38) shows what is possible.
+Five weeks of one kind of agent. It says that they fail this one, not that they always will.
+**Said by nearly all:** most of what broke they never heard of before the verdict. That is as meant (it is the owner who sees), but nothing tells them on Wednesday that keeping is the expensive thing.
+
+**Next:** a fair subject could learn that within the week, if the place showed it. What does the desk hear of what it caused? Perhaps let people come back angry about what broke *because* it lay on the desk too long: that is no new rule, it is said already in `tale`, only at the end. And hold law 4 against the two rows that are still wrong: things go back in life because the answer goes back. A thing that is done here goes home without a word.
+
 ## The beat held against real life, for the first time (0.41.0, `life.py`)
 The owner asked for *the thing that has that same beat*. In fifteen versions of the law its beat was only ever compared with chance and with weeks I had written myself. Now with records of real places. In all of them somebody hands something to somebody, and that is what the law makes too.
 - **Mail** inside a European research institute, four departments of 88 to 299 people, 420 days (SNAP, email-Eu-core-temporal). It has answers in it, so "both ways" is flattered.
@@ -40,7 +80,6 @@ The second and third teach something by themselves: **a place that learns well f
 **For the owner:** `./run beat --against log.csv` (when,from,to) holds the law against a record of their own. It is read on the spot and goes nowhere, and it says plainly what is far off.
 **From the hour before:** where do weeks go wrong? Not on the first evening, as I wrote there. Of 35 breaks in a week with 100 people (20 weeks of agents) 22 come in the weekend, and 6 on the first day and in the first night together. Nearly half of those after a break at the own empty desk come from one chain: given away, broke with somebody else on Saturday, fell back on the empty desk, burst.
 
-**Next:** law 4? The last line with less on everybody's plate, until as much breaks as now. Then see if it is still a place where it matters what the desk does (just anybody against a script that sees everything), and take each half out again to see if it is needed. If it passes it goes in, and the exam desks and the blind weeks are drawn anew. Do not add a third thing for what goes back to the sender: see first what is left of that.
 
 ## The advice elsewhere: not shown to help. And something nobody could see (0.40.0)
 **The fair test of 0.39.** Five desks nobody had looked at (4001 to 4005, named before anything was known of them), two fresh players at each, one with the advice and one without, the rest of what they were told word for word the same. Aim was named beforehand as what counts.

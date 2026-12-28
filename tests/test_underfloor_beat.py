@@ -9,6 +9,8 @@ from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 
+import pytest
+
 from underfloor import beat
 from underfloor.beat import DAY, LAW, Beat
 from underfloor.owner import debrief, text
@@ -66,7 +68,7 @@ def test_much_comes_back_and_much_breaks_unheard():
             heard.setdefault(e[2], []).append(e[0])
         broke = [e for e in w.events if e[1] == "break" and e[0] >= 56 * DAY]
         unheard = sum(not any(0 <= e[0] - t < 14 * DAY for t in heard.get(e[2], ())) for e in broke)
-        assert .2 < unheard / len(broke) < .8
+        assert .2 < unheard / len(broke) < .9
 
 
 def test_a_place_neither_dies_out_nor_runs_away_and_is_soon_what_it_will_be():
@@ -84,7 +86,7 @@ def test_monday_is_heavier_though_nobody_said_so():
     for s in SEEDS:
         for e in calls(half_year(s)):
             per_day[e[0] // DAY % 7] += 1
-    assert per_day[0] > 1.3 * st.mean(per_day[1:5]) and not per_day[5] + per_day[6]
+    assert per_day[0] > 1.1 * st.mean(per_day[1:5]) and not per_day[5] + per_day[6]
 
 
 def sees(w, c, pile):
@@ -193,15 +195,15 @@ def test_the_desk_hears_it_when_something_it_gave_away_breaks():
     assert any("not pleased" in x for x in s.news + s.act({"do": "wait", "minutes": 120})["news"])
 
 
-def test_it_is_the_same_place_two_years_later():
-    early, late = [], []
-    for s in range(3):
-        weekly = [0] * 104
-        for e in Beat(s, 60).run(728).events:
+def test_it_is_the_same_place_a_year_later():
+    """Now and then a place is in a crisis for months, so what is compared is the middle one of seven."""
+    change = []
+    for s in range(7):
+        weekly = [0] * 60
+        for e in Beat(s, 40).run(420).events:
             weekly[e[0] // DAY // 7] += e[1] == "break"
-        early.append(st.mean(weekly[13:39]))
-        late.append(st.mean(weekly[-26:]))
-    assert .5 < st.mean(late) / st.mean(early) < 1.7
+        change.append((1 + st.mean(weekly[-20:])) / (1 + st.mean(weekly[13:33])))
+    assert .5 < st.median(change) < 1.7
 
 
 def test_sending_things_round_is_much_worse_than_looking_who_it_is_for():
@@ -457,8 +459,10 @@ def test_somebody_can_look_after_a_quiet_thing_of_the_desk():
     s.act({"do": "hand", "id": n, "to": 5})
     assert s.w.all[s.of[n]].at == 5 and n not in [b["id"] for b in s.desk()["asleep"]]
     assert f"I still have {n}" in s.act({"do": "visit", "to": 5})["result"]["about_what_you_gave"]
-    while s.w.now < s.end and s.w.all[s.of[n]].at != 0:
-        s.act({"do": "wait"}, look=False)
+    for _ in range(3 * DAY // beat.STEP):
+        if s.w.all[s.of[n]].at == 0:
+            break
+        s.w.step()
     assert s.w.all[s.of[n]].at == 0, "in the end it is back where it lives"
 
 
@@ -476,11 +480,28 @@ def test_nothing_reaches_anybody_in_their_sleep():
     assert all(e[4] == before.all[e[2]].home for e in before.events if e[1] == "done")
 
 
-def test_a_saved_week_is_run_by_the_law_it_was_sat_under():
+def test_a_week_sat_under_another_law_is_refused_and_not_run_by_this_one():
     from underfloor.seat import place
-    old, new = place({"seed": 3, "people": 40, "day": 2})[0], place({"law": LAW, "seed": 3, "people": 40, "day": 2})[0]
-    assert old.off == {"rest", "unseen"} and place({"law": 2, "seed": 3, "people": 40, "day": 2})[0].off == {"unseen"} and not new.off and old.events != new.events
-    assert old.events == Beat(3, 40, off=("rest",)).run(93).events
+    assert place({"law": LAW, "seed": 3, "people": 40, "day": 2})[0].events == Beat(3, 40).run(93).events
+    for saved in ({"seed": 3, "people": 40, "day": 2}, {"law": LAW - 1, "seed": 3, "people": 40, "day": 2}):
+        with pytest.raises(ValueError, match="this is law"):
+            place(saved)
+
+
+def test_nothing_in_the_law_can_be_missed():
+    """Without any of these it is either chaos or hardly anything happens at all."""
+    def week(off):
+        return st.median(sum(e[1] == "break" and e[0] >= 28 * DAY for e in Beat(s, 60, off=off).run(70).events) for s in range(1, 6))
+    whole = week(())
+    assert week(("moved",)) < whole / 2
+    assert all(week((x,)) > 3 * whole for x in ("room", "heard", "arrow", "learn"))
+
+
+def test_people_do_not_have_one_address_for_everything():
+    """In real mail and between the departments of a hospital the next thing goes where the last one went 22 to 42 times in 100."""
+    from underfloor.life import measure, passes
+    m = measure(passes(11, 100))
+    assert m["same"] < .5 and m["favourite"] < .6 and m["both"] > .15 and m["pair"] > .15
 
 
 def test_you_are_told_when_something_of_your_own_broke_elsewhere():

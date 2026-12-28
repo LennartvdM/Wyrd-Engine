@@ -1,60 +1,66 @@
 """Does somebody at the desk understand anything, or were they lucky? One week cannot tell. These five can.
 
 There are two exams: with 40 people, nearly all of whom you can get to know in a week, and with 100, where you cannot.
-The desks are five of 400 places (of 140 with 100 people), chosen because it goes badly there when everything is given to just anybody, and much better when
-somebody looks who it is for: there the desk matters most.
+The desks are five of 140 places each, chosen because it goes badly there when everything is given to just anybody, and much better
+when somebody knows who is good for it and has room for it: there the desk matters most. A script with good order and no more does
+somewhat better than blind (`sensible`). Whoever knows everything has 2 to 34 breaks at these desks, against 38 to 81.
 BLIND says how much broke in sixty such blind weeks at each. A subject's week is worth the share of those it beats. Blind weeks
 are worth a half on average, so five of them say how likely it is that somebody who understands nothing does as well."""
 import math
 import random
 
-from .beat import DAY, Beat
+from .beat import DAY, LAW, Beat
 from .seat import SHUT, WEEKS, Refused, Seat, breaks, finish, place
 
-DESKS = {40: (673, 490, 446, 661, 613), 100: (3028, 3080, 3085, 3092, 3113)}         # by the number of people
+DESKS = {40: (7096, 7071, 7058, 7115, 7044), 100: (7226, 7273, 7305, 7240, 7221)}         # by the number of people
 DAY_ONE, TIMES = 2, 60
-SENSIBLE = {40: 97, 100: 84}          # of 100 blind weeks, what `sensible` beats on average with twenty visits (20 and 100 weeks)
+SENSIBLE = {40: 69, 100: 68}          # of 100 blind weeks, what `sensible` beats on average (40 weeks each)
 BLIND = {
-    673: (56, 47, 54, 53, 43, 47, 50, 51, 55, 45, 66, 47, 49, 52, 61, 61, 64, 47, 66, 62, 39, 63, 34, 62, 39, 61, 42, 53, 46, 61, 64, 59, 54, 39, 55, 62, 49, 41, 45, 26, 33, 57, 61, 44, 59, 42, 61, 66, 58, 46, 44, 44, 57, 51, 50, 74, 52, 54, 51, 57),
-    490: (70, 50, 59, 54, 71, 67, 66, 63, 52, 59, 58, 66, 66, 65, 44, 72, 56, 64, 63, 49, 66, 62, 52, 57, 45, 56, 61, 55, 69, 41, 37, 52, 64, 53, 52, 66, 39, 57, 53, 61, 57, 43, 42, 58, 72, 54, 83, 57, 56, 56, 41, 47, 44, 66, 67, 57, 60, 60, 44, 45),
-    446: (57, 77, 96, 84, 67, 70, 79, 55, 122, 67, 83, 60, 57, 50, 72, 92, 86, 99, 98, 74, 77, 83, 70, 82, 67, 67, 69, 90, 73, 79, 88, 56, 76, 77, 85, 67, 80, 76, 89, 61, 73, 68, 82, 62, 78, 75, 74, 82, 84, 78, 68, 78, 53, 81, 85, 58, 74, 86, 70, 74),
-    661: (77, 71, 73, 61, 59, 85, 76, 96, 71, 99, 66, 80, 66, 82, 80, 71, 75, 61, 87, 72, 71, 84, 69, 58, 92, 85, 81, 77, 88, 72, 70, 84, 83, 82, 72, 90, 84, 106, 64, 62, 71, 61, 78, 80, 76, 91, 88, 81, 92, 83, 81, 76, 81, 75, 77, 83, 66, 80, 73, 85),
-    613: (31, 80, 34, 26, 53, 70, 45, 61, 35, 29, 40, 30, 62, 31, 51, 55, 39, 38, 62, 66, 58, 29, 43, 37, 25, 18, 62, 68, 38, 33, 56, 15, 37, 48, 30, 64, 72, 46, 50, 26, 36, 34, 44, 41, 46, 63, 21, 41, 53, 11, 64, 31, 53, 84, 57, 40, 19, 35, 67, 63),
-    3028: (110, 66, 86, 79, 85, 106, 110, 79, 81, 58, 85, 74, 110, 115, 133, 87, 110, 68, 152, 91, 97, 106, 109, 95, 77, 114, 110, 109, 101, 70, 82, 123, 62, 112, 45, 104, 91, 110, 103, 44, 21, 103, 144, 96, 85, 146, 55, 80, 90, 70, 83, 77, 83, 104, 82, 86, 96, 96, 104, 91),
-    3080: (68, 43, 73, 79, 46, 99, 38, 63, 87, 70, 75, 66, 33, 50, 79, 71, 53, 62, 45, 81, 76, 32, 72, 70, 50, 51, 74, 48, 75, 96, 84, 72, 31, 60, 81, 79, 54, 91, 82, 63, 62, 113, 41, 62, 59, 58, 54, 47, 84, 62, 56, 95, 75, 76, 66, 68, 83, 91, 32, 89),
-    3085: (72, 64, 59, 31, 52, 46, 60, 65, 91, 69, 59, 87, 80, 41, 38, 80, 64, 45, 51, 79, 68, 40, 33, 83, 59, 50, 52, 108, 80, 77, 44, 55, 50, 66, 49, 68, 65, 43, 71, 62, 78, 94, 89, 62, 43, 140, 49, 50, 86, 69, 43, 58, 54, 116, 57, 112, 59, 67, 50, 124),
-    3092: (32, 40, 80, 100, 88, 71, 121, 57, 76, 79, 72, 94, 86, 75, 85, 81, 80, 91, 77, 79, 84, 46, 99, 84, 93, 22, 69, 68, 54, 71, 80, 109, 187, 60, 77, 92, 94, 96, 57, 80, 26, 75, 43, 84, 47, 103, 50, 108, 79, 78, 27, 77, 89, 95, 47, 37, 78, 63, 72, 61),
-    3113: (78, 54, 36, 41, 79, 61, 76, 42, 73, 64, 86, 46, 60, 104, 116, 17, 79, 81, 44, 59, 37, 54, 71, 84, 70, 94, 51, 63, 83, 49, 96, 78, 88, 58, 61, 83, 13, 49, 60, 32, 61, 12, 61, 49, 75, 111, 55, 60, 46, 41, 93, 8, 84, 89, 70, 92, 74, 86, 68, 10),
+    7096: (15, 28, 22, 49, 53, 58, 39, 44, 49, 31, 47, 68, 40, 22, 45, 43, 41, 60, 41, 64, 49, 21, 45, 35, 21, 16, 42, 40, 50, 38, 31, 36, 78, 48, 33, 28, 22, 20, 37, 22, 47, 35, 45, 21, 20, 27, 29, 41, 45, 24, 22, 32, 47, 20, 38, 52, 38, 42, 53, 32),
+    7071: (89, 70, 72, 70, 80, 108, 70, 74, 45, 41, 63, 65, 39, 93, 66, 115, 122, 93, 66, 77, 62, 87, 128, 98, 72, 145, 98, 73, 63, 62, 68, 73, 153, 90, 72, 42, 116, 47, 134, 66, 84, 94, 127, 106, 98, 71, 61, 52, 54, 91, 98, 66, 93, 73, 65, 58, 92, 81, 73, 49),
+    7058: (78, 45, 80, 67, 26, 121, 26, 72, 44, 54, 72, 84, 41, 32, 34, 44, 110, 75, 65, 64, 43, 75, 44, 59, 90, 39, 79, 36, 71, 78, 95, 65, 49, 142, 73, 58, 96, 47, 61, 57, 57, 61, 180, 109, 65, 91, 90, 86, 52, 52, 100, 77, 48, 35, 58, 81, 49, 55, 50, 83),
+    7115: (37, 36, 29, 20, 43, 37, 37, 34, 58, 67, 31, 30, 93, 51, 75, 45, 124, 42, 36, 55, 43, 54, 77, 26, 45, 74, 74, 35, 44, 39, 18, 38, 90, 88, 28, 137, 44, 28, 43, 43, 161, 51, 40, 39, 58, 28, 151, 30, 45, 39, 79, 22, 32, 57, 25, 35, 36, 61, 100, 40),
+    7044: (31, 49, 51, 29, 33, 34, 32, 38, 31, 68, 53, 55, 34, 33, 30, 23, 117, 29, 95, 36, 38, 49, 87, 36, 59, 66, 32, 57, 72, 30, 41, 118, 25, 14, 69, 51, 63, 78, 88, 34, 92, 88, 24, 77, 33, 65, 38, 29, 41, 15, 49, 40, 80, 41, 34, 87, 25, 32, 67, 37),
+    7226: (76, 75, 64, 76, 118, 88, 74, 133, 56, 87, 84, 63, 116, 59, 36, 58, 80, 56, 70, 133, 134, 85, 52, 67, 84, 92, 47, 79, 33, 106, 46, 77, 60, 105, 21, 59, 39, 50, 70, 94, 64, 35, 57, 37, 79, 94, 122, 52, 60, 44, 62, 91, 84, 93, 64, 52, 80, 78, 99, 88),
+    7273: (56, 51, 61, 91, 36, 78, 64, 63, 93, 78, 69, 55, 54, 73, 83, 75, 81, 80, 73, 78, 74, 56, 44, 50, 94, 37, 65, 79, 37, 93, 69, 64, 60, 73, 78, 62, 76, 65, 70, 74, 50, 51, 86, 58, 86, 100, 79, 75, 65, 48, 75, 80, 68, 83, 87, 102, 109, 57, 72, 102),
+    7305: (136, 21, 92, 35, 34, 108, 34, 45, 36, 12, 49, 19, 31, 49, 40, 23, 32, 50, 50, 51, 54, 109, 25, 78, 35, 43, 35, 36, 35, 46, 52, 27, 27, 42, 30, 64, 111, 43, 16, 23, 48, 42, 20, 48, 75, 48, 27, 35, 74, 33, 43, 24, 38, 13, 67, 18, 19, 13, 91, 59),
+    7240: (91, 90, 35, 39, 34, 111, 64, 81, 150, 77, 92, 106, 72, 71, 90, 79, 66, 18, 27, 69, 41, 162, 142, 36, 29, 107, 82, 26, 36, 97, 21, 105, 126, 66, 96, 65, 95, 40, 73, 37, 86, 39, 58, 95, 73, 61, 42, 46, 98, 54, 50, 74, 126, 68, 21, 108, 53, 47, 89, 34),
+    7221: (119, 93, 32, 51, 68, 117, 102, 42, 76, 52, 35, 93, 141, 110, 160, 98, 33, 93, 43, 81, 42, 74, 190, 52, 35, 87, 73, 45, 85, 55, 37, 54, 230, 58, 46, 47, 22, 53, 58, 54, 59, 37, 93, 49, 81, 80, 38, 40, 67, 84, 71, 125, 59, 91, 40, 62, 104, 35, 68, 158),
 }
 
 
-def sensible(desk, people, k, visits=20):
-    """A script that sees no more than a subject, and does the plain thing. The heaviest first, to whoever fits it best and has
-    room; when nobody does, it goes to see somebody new, up to so many. On Friday afternoon everything leaves the desk, the quiet
-    things too. A subject that does no better than this has not shown more than good order. Returns the seat, at the end."""
+def sensible(desk, people, k):
+    """A script that sees no more than a subject. It keeps nothing: the heaviest first, at once, to whoever suits it and had room
+    when last seen, and if there is nobody like that to somebody it does not know yet. It only goes to see people with an empty
+    desk. On Friday afternoon the quiet things leave the desk too. (Looking first and giving later does worse: 55 and 60, because
+    things grow while they wait.) A subject that does no better has not shown more than good order. Returns the seat, at the end."""
     s = Seat(desk, people, (), Beat(desk, people).run(WEEKS * 7 + DAY_ONE), DAY_ONE)
-    order, given, w = random.Random(k).sample(range(1, people), people - 1), {}, s.w
+    dice, given, seen, last, w = random.Random(k), {}, {}, {}, s.w
+    order = dice.sample(range(1, people), people - 1)
     while w.now < s.end:
         d, act = s.desk(), None
-        friday, clock = w.now // DAY % 7 == 4, w.now % DAY
-        late = friday and clock >= SHUT - 70
-        for b in sorted(d["on_your_desk"], key=lambda b: -b["weight"]) + (d["asleep"] if late else []):
-            fits = []
+        friday = w.now // DAY % 7 == 4
+        things = sorted(d["on_your_desk"], key=lambda b: -b["weight"]) + (d["asleep"] if friday and w.now % DAY >= SHUT - 70 else [])
+        if things:
+            b, fits = things[0], []
             for p in d["visited"]:
                 off = abs(p["good_at_point"] - b["point"])
-                full = p["room"] - given.get(p["number"], 0) < b["weight"]
-                if p["number"] != b.get("from"):
-                    fits.append((min(off, 12 - off) + 3 * full, p["number"]))
-            if fits and (min(fits)[0] <= 1 or len(d["visited"]) >= visits or late or clock >= SHUT - 20):
-                act = {"do": "hand", "id": b["id"], "to": min(fits)[1]}
-                break
-        if not act and len(d["visited"]) < visits and not late:
-            act = {"do": "visit", "to": order[len(d["visited"])]}
+                if p["number"] != b.get("from") and p["room"] - given.get(p["number"], 0) >= 1.1 * b["weight"]:
+                    fits.append((min(off, 12 - off), p["number"]))
+            if fits and min(fits)[0] <= 2.5:
+                to = min(fits)[1]
+            else:
+                rest = [i for i in order if i != b.get("from") and i not in seen] or order
+                to = min(rest, key=lambda i: (last.get(i, -1), dice.random()))
+            act = {"do": "hand", "id": b["id"], "to": to}
+        else:
+            act = {"do": "visit", "to": next((i for i in order if i not in seen), None) or min(seen, key=seen.get)}
         try:
-            s.act(act or ({"do": "wait", "minutes": 10} if friday else {"do": "wait"}), look=False)
-            if act and act["do"] == "hand":
-                given[act["to"]] = given.get(act["to"], 0) + b["weight"]
-            elif act:
+            s.act(act, look=False)
+            if act["do"] == "hand":
+                given[to], last[to] = given.get(to, 0) + b["weight"], w.now
+            else:
+                seen[act["to"]] = w.now
                 given.pop(act["to"], None)
         except Refused:
             s.act({"do": "wait", "minutes": 10}, look=False)
@@ -81,6 +87,8 @@ def judge(runs):
     people = runs[0]["people"]
     desks = DESKS.get(people, ())
     for saved in runs:
+        if saved.get("law", 1) != LAW:
+            raise ValueError("This week was sat under an older law. It cannot be compared with the blind weeks of this one.")
         n = saved["seed"]
         if n not in desks or saved["day"] != DAY_ONE:
             raise ValueError(f"This is not a desk of the exam: place {n}.")
@@ -88,8 +96,6 @@ def judge(runs):
             raise ValueError("Somebody sat there before. That is another week than the one of the exam.")
         if n in seen:
             raise ValueError(f"Desk {desks.index(n) + 1} is in here twice. Each may be sat once, and the first time counts.")
-        if saved.get("law", 1) < 2:         # what the third changed hardly touches these desks
-            raise ValueError("This week was sat under an older law. It cannot be compared with the blind weeks of this one.")
         s = Seat(n, people, saved["actions"], place(saved)[0], DAY_ONE)
         if s.w.now < s.end:
             raise ValueError(f"Desk {desks.index(n) + 1} was not sat to the end.")
@@ -106,5 +112,5 @@ def judge(runs):
         lines.append(f"Not an answer yet: {len(desks) - len(shares)} of the {len(desks)} desks still to be sat.")
     else:
         lines.append("So this was not luck." if p < .05 else "So this may well have been luck. That is not proof of the opposite.")
-        lines.append(f"A script that sees no more than they did, visits twenty people and is orderly beats {SENSIBLE[people]} of 100 blind weeks.")
+        lines.append(f"A script that sees no more than they did, and gives everything away at once in good order, beats {SENSIBLE[people]} of 100 blind weeks.")
     return "\n".join(lines)

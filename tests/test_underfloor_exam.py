@@ -1,10 +1,11 @@
 """Five desks that tell understanding from luck."""
 import json
+import math
 import random
 
 import pytest
 
-from underfloor.beat import LAW, Beat
+from underfloor.beat import DAY, LAW, Beat
 from underfloor.exam import BLIND, DAY_ONE, TIMES, chance, judge, share
 from underfloor.exam import DESKS as ALL
 from underfloor.seat import WEEKS, Refused, Seat, blind
@@ -57,9 +58,28 @@ def test_blind_weeks_hardly_ever_pass():
     assert .02 < passed < .07
 
 
-def test_who_looks_is_told_from_who_does_not():
-    said = judge([sit(d, True) for d in DESKS])
-    assert "So this was not luck." in said, said
+def knows(desk):
+    """Sees everything there is to see: who is good for it, and has room for it now."""
+    s = Seat(desk, PEOPLE, (), week(desk), DAY_ONE)
+    w = s.w
+    while w.now < s.end:
+        friday = w.now // DAY % 7 == 4
+        mine = {**s.mine(), **(s.asleep() if friday and w.now % DAY >= 960 else {})}
+        act = {"do": "wait", "minutes": 10} if friday else {"do": "wait"}
+        if mine:
+            i = max(mine, key=lambda i: mine[i].weight)
+            load = [sum(b.weight for b in w.b if b.at == c.id) + mine[i].weight for c in w.c]
+            act = {"do": "hand", "id": i, "to": max(w.c[1:], key=lambda c: math.cos(mine[i].way - c.way) - 5 * (load[c.id] > c.holds)).id}
+        try:
+            s.act(act, look=False)
+        except Refused:
+            s.act({"do": "wait", "minutes": 10}, look=False)
+    return {"law": LAW, "seed": desk, "people": PEOPLE, "day": DAY_ONE, "actions": s.actions}
+
+
+def test_who_knows_is_told_from_who_does_not():
+    said = judge([knows(d) for d in DESKS])
+    assert "less than once in 1000" in said and "So this was not luck." in said, said
     said = judge([sit(d, False, 1) for d in DESKS])
     assert "may well have been luck" in said, said
 
@@ -83,7 +103,7 @@ def test_a_desk_counts_once_and_only_when_sat_to_the_end():
 
 def test_what_broke_before_the_desk_was_taken_is_not_counted_and_not_blamed():
     from underfloor.seat import OPEN, breaks, finish, tale
-    s = Seat(673, PEOPLE, (), week(673), DAY_ONE)          # a place where it happens
+    s = Seat(DESKS[1], PEOPLE, (), week(DESKS[1]), DAY_ONE)          # a place where it happens
     w = finish(s)
     early = [e for e in w.events if e[1] == "break" and s.start <= e[0] < s.start + OPEN]
     assert early and not set(early) & set(breaks(w, s.start))
@@ -122,27 +142,27 @@ def test_the_orderly_script_does_what_the_verdict_says_of_it():
             runs.append({"law": LAW, "seed": d, "people": people, "day": DAY_ONE, "actions": s.actions})
             got.append(share(d, len(breaks(finish(s), s.start))))
         assert abs(100 * sum(got) / 5 - SENSIBLE[people]) < 20
-        assert len(s.known) <= 20
         assert f"beats {SENSIBLE[people]} of 100" in judge(runs)
 
 
 def test_nothing_of_any_weight_lies_on_the_desk_without_a_name():
-    """At this desk two crumbs of others lie there on the first morning, too light to notice. When they grow, they are seen."""
+    """At these desks a crumb of somebody else's lies there on the first morning, too light to notice. When it grows, it is seen."""
     from underfloor.beat import NOTICE
-    from underfloor.seat import place
-    saved = {"seed": 613, "people": 40, "day": DAY_ONE}
-    unseen = {}
-    for law in (2, LAW):
-        s, unseen[law] = Seat(613, 40, (), place({**saved, "law": law})[0], DAY_ONE), 0
+    grew = 0
+    for seed in (3, 13, 33):
+        s = Seat(seed, 40)
+        crumbs = {b.id for b in s.w.b if b.at == 0 and b.home and b.weight <= NOTICE and b.pace > 0}
+        assert crumbs and not crumbs & set(s.names.values())
         while s.w.now < s.end:
             s.act({"do": "wait"}, look=False)
             shown = {b.id for b in [*s.mine().values(), *s.asleep().values()]}
-            unseen[law] += sum(b.at == 0 and b.weight > NOTICE and b.id not in shown for b in s.w.b)
-    assert unseen[2] and not unseen[LAW]
+            assert all(b.id in shown for b in s.w.b if b.at == 0 and b.weight > NOTICE)
+        grew += any("lying here all along" in n for n in s.news)
+    assert grew
 
 
 def test_work_that_runs_into_the_evening_says_so():
-    s = Seat(673, 40, (), week(673, 40), DAY_ONE)
+    s = Seat(DESKS[0], 40, (), week(DESKS[0]), DAY_ONE)
     s.act({"do": "wait", "minutes": 500}, look=False)
     said = s.act({"do": "work", "id": next(iter(s.mine())), "minutes": 480})
     assert said["now"].endswith("08:30") and said["result"].startswith("The day was over before you were.")

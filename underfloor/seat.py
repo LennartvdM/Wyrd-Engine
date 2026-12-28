@@ -32,11 +32,12 @@ POST /api/act    one thing at a time, as JSON. Time passes while you do it, and 
   {{"do": "note", "text": "..."}}               for whoever sits here after you. Takes no time, and can also be done when it is over. A new note replaces the old one
 point: 0 to 11.5, like the hand of a clock. Who trusts you tells you exactly, others are a little off, and who greets you coolly is further off. So the same can sound different on another day: believe what was said when they greeted you most warmly. What you have worked on yourself, however short, you know exactly from then on. loud: 1 to 5, how it sounds.
 weight: the same measure everywhere. You can hold 100 altogether; above that the heaviest thing slips from your hands. Others can hold less or more, so on a visit you also see how full they are, in percent, and how much room that leaves, in your measure. Give somebody more than that and something breaks.
-weighed_last_evening: what it weighed when you went home..
+weighed_last_evening: what it weighed when you went home.
 tells: what they say about it. All of it is true. How much somebody tells you depends on how much they trust you, and so does how they greet you.
 you_knew_it_as: it is the same thing you had or saw before, under that name. Things turn, and are then called something else.
 about_what_you_gave: on a visit, what they say became of things you gave them. Also true, and also a matter of trust.
 asleep: things of your own that weigh next to nothing now. They always come back, also at night and in the weekend, when you are not there. You can give one to somebody before it does. What somebody finishes comes back to whose it is, unless they are away or asleep: then it stays with whoever finished it, who looks after it until it is finished once more. What breaks is back with whose it is at once, away or not. So give it to somebody who can bear it.
+The others do as people do. What they get nowhere with they give to whoever they believe is good for it and is not full (whether this one still fits they do not ask), and what somebody has done well makes others come to them. When everybody is full nobody takes anything over. What comes back is seldom quite the same as the last time.
 and_small_things: how many more there are, each too light to notice. They count towards how full somebody is.
 You go home at 17:00 and are back at 08:30 on the next working day. What you were doing then stops, and what lies on your desk goes on without you.
 Things break when it gets too much for somebody, here or elsewhere. Then others suffer too. You will be judged by how little breaks in the whole place in these seven days, weekend and nights included, whether you heard of it or not. When it is over you are told."""
@@ -95,7 +96,7 @@ class Seat:
         return int(point) if point % 1 == 0 else point
 
     def _trust(self, n):
-        t = self.w.c[n].ties.get(0, STRANGER)
+        t = abs(self.w.c[n].ties.get(0, STRANGER))
         return 2 if t > .8 else 1 if t >= STRANGER * .8 else 0
 
     def _tells(self, b, who):
@@ -179,7 +180,7 @@ class Seat:
                 self.news.append(f"{when(t + STEP)}  Number {z} comes by, and is not pleased: {self.given.pop(i)}, which you gave them, broke." + (" It is your own, so it is back with you." if not b.home else ""))
             elif what == "break" and not b.home and b.cause is None:
                 self.news.append(f"{when(t + STEP)}  {next(n for n, x in self.own.items() if x == i)}, which is your own, broke with number {z}, and is back with you.")
-            elif what == "done" and a and i in self.given and w.c[a].ties.get(0, 0) > .6:
+            elif what == "done" and a and i in self.given and abs(w.c[a].ties.get(0, 0)) > .6:
                 self.news.append(f"{when(t + STEP)}  Number {a} lets you know: {self.given.pop(i)} is done." + (" It stays with them for now, because you were away." if b.at == a and not b.home else ""))
             if what in ("break", "done") or what == "pass" and a:      # it is no longer with the one who got it from the desk
                 self.given_to.pop(i, None)
@@ -189,7 +190,7 @@ class Seat:
             if b.at == b.home == 0 and b.weight > NOTICE and b.id not in self.names.values():
                 self.news.append(f"{when(w.now)}  Something of your own begins to weigh: {self._came(b, 0, w.now)}.")
         for b in w.b:       # what was too light to notice when the desk was taken over has no name yet
-            if b.at == 0 and b.home and b.weight > NOTICE and "unseen" not in w.off and not any(x == b.id and n[0] == "c" for n, x in self.names.items()):
+            if b.at == 0 and b.home and b.weight > NOTICE and not any(x == b.id and n[0] == "c" for n, x in self.names.items()):
                 self.news.append(f"{when(w.now)}  Something that was lying here all along begins to weigh: {self._came(b, b.path[-2] if len(b.path) > 1 else b.home, None)}.")
         self.read = len(w.events)
         here = {i.id: n for n, i in self.mine().items()}
@@ -466,16 +467,16 @@ def tale(w, start):
 
 def place(saved):
     """The first morning of a saved week: a place of a quarter of a year old, or as the one before left it, with their note."""
-    off = {1: ("rest", "unseen"), 2: ("unseen",)}.get(saved.get("law", 1), ())
-    # 1, up to 0.35.0: a finished thing fell back to somebody who slept. 2, up to 0.39.0: what was light on the first morning was never shown
+    if saved.get("law", 1) != LAW:
+        raise ValueError(f"This week was sat under law {saved.get('law', 1)}, and this is law {LAW}. The tarball it was sat with can still read it.")
     if not saved.get("after"):
-        return Beat(saved["seed"], saved["people"], off=off).run(WEEKS * 7 + saved.get("day", 0)), None
+        return Beat(saved["seed"], saved["people"]).run(WEEKS * 7 + saved.get("day", 0)), None
     was = saved["after"]
     s = Seat(was["seed"], was["people"], was["actions"], place(was)[0], was.get("day", 0))
     if s.w.now < s.end:
         raise ValueError("Whoever sat there before has not finished the week.")
     w = finish(s)
-    w.choose, w.off = None, set(off)
+    w.choose = None
     return w, s.note
 
 
