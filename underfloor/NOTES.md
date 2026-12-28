@@ -7,6 +7,30 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## People tell what the law remembers (0.31.0)
+Nothing was added to the law and no story was written. Each burden already has a past. `Seat._tells` says it: how often this person came with it in two weeks, what it broke off from, whose it is and how many had it, who finished it the last time, since when they have it. All of it is true; a test looks every sentence up in the events. **How much somebody says depends on their tie to the desk:** coolly nothing, as anybody the first of these, warmly all. Nine players had asked what the greeting was for.
+**What the words are worth** (14,663 visits to the desk, 40 places of 40 people):
+| what is said | breaks within a week |
+|---|---|
+| nobody else had it | 27% |
+| one other had it | 41% |
+| two, three, four | 49%, 57%, 62% |
+| five or more | 66% |
+| it broke off something | 4% (it nearly always goes away by itself) |
+| came with it before: never, once, twice or more | 38%, 43%, 34%: says nothing |
+"Nothing marks what grows fast" was a complaint of nearly every player. There was a mark all along, it was only not said.
+**But scripts do not play better with it.** Giving it to who finished it last time: 0.3 breaks saved (standard error 0.9) without visits, 0.0 (1.0) with. True and useless: the last one only did the last bit. Taking what went through many hands first, and leaving what broke off: -0.9 (0.8) and -0.2 (1.0). A script hands everything on within the hour, so the order hardly matters. 64 places each.
+**The end** now tells the way of whatever did most harm, from hand to hand (`tale`), to the subject and in the owner's report.
+**Players 13 and 14**, strong, blind, clean folders:
+| place | clothes | player | nobody | habit |
+|---|---|---|---|---|
+| 2 | housing | 12 | 28 | 18 |
+| 13 | school | 23 | 38 | 41 |
+On place 2 the players without the telling had 5 and 9. One against two, so no conclusion, but certainly no sign that it helps the result.
+**What it did do is give them people.** "Bram, who quietly absorbed every form", "the wheelchair that had been through seven people", "Elif, quietly buried under everyone's leftovers", "Yusuf, back the umpteenth time with the girl who cries", "greeting me more warmly felt earned". One of them drew the fixed lines trouble goes along (Quinten, Guus, me), the other found the sink where it ended and relieved it. In 0.30 the same kind of player said: labels without a story.
+**Still open, in their words:** "their words are templates and nobody reacts to a visit", "I rarely learned what became of what I gave away", "never learned how to end my own matters for good" (you cannot; perhaps say so).
+Mended after they played: "on Monday" said on Friday, "I was here with this" about things the desk had fetched itself, the end of the tale without saying which Monday.
+
 ## Another window, and clothes (0.30.0, `clothes.py`)
 The law was not touched.
 **Why Friday was too easy.** It was not. In the week of player 9, 11 of the 21 breaks fell on Saturday and Sunday, after the week was over for the player. The bill came when nobody was there to see it. So the five days now run **from Wednesday to Tuesday**: a quieter start to get to know people, a weekend in the middle, the Monday flood when you can know who is who. `--day 0` is the old one.
@@ -149,7 +173,7 @@ Burstiness is Goh and Barabasi's (sd - mean) / (sd + mean) of the gaps in office
 - Everybody gets up at seven, so nights make everybody swell at once. Mondays are hardly heavier than other days (1.2 times), which is probably too little.
 - The number that says how much of a break reaches others (`SHARE`) sets how violent it gets: above .25 there are weeks with hundreds of breaks. Burstiness hardly depends on it.
 - Nobody can sit at this desk yet. `choose` is the place for it.
-**Next:** the story is already in the law: where a thing has been (`path`), how often it came back, what it broke off from, who had it before. Let people say that, in words, instead of writing stories: "I had this from Joost", "this is the third time", "it is not what it was on Friday". Then the verdict as a story: the one thing that did the most harm, from hand to hand.
+**Next:** a real person has never played this. Make the page fit for one: it was drawn for numbers on a dial, and what people say now deserves the first place. And what became of what you gave away: whoever trusts you could say that too when you visit.
 
 ## Rules that hold it together
 - The engine is never random about why. Randomness only decides how a message is distorted.

@@ -37,8 +37,11 @@ class Clothes:
 
     def text(self, s, seat):
         """Puts names and things into a sentence of the seat."""
+        if s.startswith("X1. "):                                # the title of a story
+            thing = self.thing(seat.of["x1"], seat.where["x1"]["point"])
+            s = f"{thing[0].upper() + thing[1:]}. {s[4:]}"
         s = re.sub(r"[Nn]umber (\d+)", lambda m: self.who(int(m[1])), s)
-        return re.sub(r"\b([cv]\d+)\b", lambda m: f"{m[1]} ({self.thing(seat.of[m[1]], seat.where[m[1]]['point'])})" if m[1] in seat.where else m[1], s)
+        return re.sub(r"\b([cvx]\d+)\b", lambda m: f"{m[1]} ({self.thing(seat.of[m[1]], seat.where[m[1]]['point'])})" if m[1] in seat.where else m[1], s)
 
     def wear(self, x, seat, dial=False):
         """The same answer, in words. dial: also leave the numbers in, for the page to draw with. A subject gets words only."""

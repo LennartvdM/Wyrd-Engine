@@ -43,6 +43,8 @@ the dough | the dough that did not rise | the flour that is late
 ```
 Put next to each other what is akin, and let the last line go with the first. What is left of a problem often turns up as its neighbour, and people are often one line off.
 
+People also tell what the law remembers: who had it before them, how often they came with it, what it came from. All of it is true. How much somebody tells depends on how far they trust the desk. At the end the subject hears the total, and the way the worst of it went, from hand to hand.
+
 The two weeks above are still written by hand and are kept to compare with.
 
 ## The control room

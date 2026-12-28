@@ -279,3 +279,46 @@ def test_what_was_said_stays_said():
     s.where[n]["point"] = (s.where[n]["point"] + 1) % 12
     assert c.wear(s.desk(), s)["news"][-1] == first and "Esther (5)" in first
     assert c.wear(s.desk(), s)["on_your_desk"][0]["about"] not in first
+
+
+# -- what people tell ----------------------------------------------------------------
+def test_everything_they_tell_happened():
+    s, told = Seat(2, 40), 0
+    while not s.desk()["over"] and told < 25:
+        new = len(s.names)
+        s.act({"do": "wait"})
+        for n in list(s.names)[new:]:
+            d = s.where[n]
+            b, who, tells = s.w.all[s.of[n]], d["from"], d.get("tells", "")
+            told += bool(tells)
+            if m := re.search(r"I have it from number (\d+)", tells):
+                assert any(e[1:5] == ("pass", b.id, int(m[1]), who) for e in s.w.events)
+            if m := re.search(r"it was number (\d+) who got it done", tells):
+                assert [e for e in s.w.events if e[1] in ("done", "break") and e[2] == b.id and e[0] < s.w.now][-1][3] == int(m[1])
+            if m := re.search(r"broke with number (\d+)", tells):
+                assert any(e[1] == "break" and e[2] == b.cause and e[4] == int(m[1]) for e in s.w.events)
+    assert told > 10
+
+
+def test_who_does_not_trust_the_desk_says_nothing_and_who_does_says_more():
+    s = Seat(2, 40)
+    n, b = next((n, b) for n, b in s.mine().items() if s.where[n]["from"] != "yourself")
+    who, said = s.where[n]["from"], []
+    for tie in (.05, .3, 1.5):
+        s.w.c[who].ties[0] = tie
+        said.append(s._tells(b, who))
+    assert said[0] == "" and said[1] and said[2].startswith(said[1])
+
+
+def test_at_the_end_the_worst_of_it_is_told_from_hand_to_hand():
+    from underfloor.clothes import Clothes
+    from underfloor.seat import tale
+    s = played(2)
+    w = finish(copy.deepcopy(s))
+    first, story = tale(w, s.start)
+    assert first is not None and "It broke with" in " ".join(story)
+    d = s.desk()["verdict"]["what_did_most_harm"]
+    assert d == story
+    dressed = " ".join(Clothes("school").wear(s.desk(), s)["verdict"]["what_did_most_harm"])
+    assert "X1" not in dressed and "umber" not in dressed
+    assert tale(Beat(1, 10), 0) == (None, [])
