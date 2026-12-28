@@ -1,25 +1,23 @@
 """One law for everyday trouble. It does not know what any of it is.
 
 There are burdens and there are carriers. A burden has a weight, a pace and a direction. A carrier has a little time, a
-direction in which it is any use, a point at which it asks somebody else, and ties. Four things can happen:
+direction in which it is any use, a limit to what it can hold, and ties. Four things can happen:
 
   grow    a burden nobody is working on changes by its own pace. Nothing is ever quite finished, so what was put down
           starts again from almost nothing. That alone makes routines, each with a period of its own.
   carry   a carrier works on whatever presses most. Only the part that faces them comes off. What is left has turned and
           wants somebody else, unless it is too light to mention: then it is put down, and back the sooner. On what faces
           away, work makes it a little worse. The fuller the hands, the slower it goes.
-  pass    what is too heavy for the one who has it goes to whoever helped before. They can take one thing at a time, and
-          nothing in their sleep; people wait for the one they trust, and try again. Each time it is passed on again it
-          weighs a bit more. Ties strengthen when it ends well and weaken when it does not, so people stop asking where
-          asking did not help.
-  refuse  who is over their limit already says no, and sooner to somebody whose things broke on them before. Asked in vain,
-          people try somebody else next time. Only the desk cannot say no.
+  pass    when somebody gets nowhere with it any more, it goes to whoever helped before. People can take one thing at a time,
+          and nothing in their sleep; others wait for the one they trust, and try again. Ties strengthen when it ends well
+          and weaken when it does not, so people stop asking where asking did not help. Time heals: slowly they are again
+          what they were.
   break   when it is all together too much, the heaviest thing breaks. That is harm. The pieces land on everybody who
-          leans on the one it broke on, turned a little, so they do not look like what they came from. Whoever it broke
-          on can bear less from then on, and the thing itself is still there.
+          leans on the one it broke on, turned a little, so they do not look like what they came from. The thing itself
+          is still there.
 
-Time heals: ties and nerves drift back to what they were. What goes well is asked for more, what breaks is asked for less.
-The desk is one of the carriers. Chance draws who is who on the first day and never speaks again."""
+That is all. The desk is one of the carriers. Chance draws who is who on the first day and never speaks again.
+Six more rules have been in here. Taking them out made no difference, or made it better (NOTES, 0.29.0)."""
 import math
 import random
 from dataclasses import dataclass, field
@@ -28,9 +26,7 @@ DAY, STEP = 1440, 10
 SHARE = .1                          # how much of a break reaches somebody who leans on it with their whole weight
 DUST = .02                          # what is left of a finished thing
 NOTICE = .1                         # lighter than this and nobody looks at it
-WEARY = .1                          # how much heavier it gets each time it is passed on again
-STRANGER = .3                       # how much somebody is trusted who was never met
-HEAL = 30                           # days it takes to get mostly over something
+HEAL = 30                           # days it takes to trust somebody again, mostly
 
 
 @dataclass
@@ -52,7 +48,6 @@ class Carrier:
     id: int
     way: float
     speed: float                    # weight per hour, when it is any use at all
-    bears: float                    # heavier than this, and it asks somebody
     holds: float                    # more than this altogether, and the heaviest thing breaks
     ties: dict = field(default_factory=dict)
     hours: tuple = (7 * 60, 23 * 60)
@@ -62,10 +57,10 @@ class Carrier:
 class Beat:
     """events: (minute, what, burden, from, to, weight). Everything there is to know is in them."""
 
-    def __init__(self, seed, carriers=40, each=4, choose=None, off=(), guard=0):
+    def __init__(self, seed, carriers=40, each=4, choose=None, off=()):
         r = random.Random(seed)
-        self.now, self.events, self.choose, self.off, self.engaged, self.guard = 0, [], choose, set(off), {}, guard
-        self.c = [Carrier(i, r.uniform(0, math.tau), r.lognormvariate(0, .4), r.lognormvariate(-.9, .7), r.lognormvariate(.5, .3)) for i in range(carriers)]
+        self.now, self.events, self.choose, self.off, self.engaged = 0, [], choose, set(off), {}
+        self.c = [Carrier(i, r.uniform(0, math.tau), r.lognormvariate(0, .4), r.lognormvariate(.5, .3)) for i in range(carriers)]
         known = [r.lognormvariate(0, 1) for _ in self.c]            # some are leaned on by many, most by hardly anybody
         for c in self.c:
             while len(c.ties) < 4:
@@ -77,7 +72,7 @@ class Beat:
         desk = self.c[0]
         desk.hours, desk.days, desk.holds = (510, 1020), 5, 5
         desk.ties = {j: r.random() for j in range(1, carriers)}
-        self.first = [(c.bears, dict(c.ties)) for c in self.c]
+        self.first = [dict(c.ties) for c in self.c]
         self.b, self.all = [], []           # all: also what is over, to look causes up in
         for i in range(carriers):
             for _ in range(each):
@@ -117,19 +112,16 @@ class Beat:
             if sum(b.weight for b in pile) > c.holds:
                 self.snap(max(pile, key=lambda b: b.weight))
         if self.now % DAY == 0 and "heal" not in self.off:
-            for c, (bears, ties) in zip(self.c, self.first):
-                c.bears += (bears - c.bears) / HEAL
+            for c, ties in zip(self.c, self.first):
                 for j in c.ties:
                     c.ties[j] += (ties[j] - c.ties[j]) / HEAL
         self.b = [b for b in self.b if b.weight > 0]
         self.now += STEP
 
     def habit(self, c, pressing):
-        """What anybody does: the heaviest first, ask when it is too much or gets nowhere, leave what nobody will take."""
+        """What anybody does: the heaviest first, ask when it gets nowhere, leave what nobody will take."""
         for b in sorted(pressing, key=lambda b: -b.weight):
-            if (b.weight > c.bears and len(b.path) == 1 or b.tried >= 60) and "pass" not in self.off and self.hand(b, c):
-                return b
-            if b.tried < 60:
+            if b.tried < 60 or self.hand(b, c):
                 return b
         return None
 
@@ -148,7 +140,6 @@ class Beat:
         if b.weight <= DUST or b.tried and b.weight <= NOTICE:      # done, or done enough. Then it is back the sooner
             self.log("done", b, c.id, b.home)
             self.learn(b, 1.25)
-            self.expect(b, 1.005)
             b.weight, b.way, b.at, b.path, b.tried = max(DUST, b.weight), b.first, b.home, [b.home], 0
             if b.cause is not None:         # a piece can be over. What it broke off cannot
                 b.weight = 0
@@ -161,23 +152,10 @@ class Beat:
         if not self.awake(self.c[j]) or self.engaged.get(j) == self.now:    # asleep, or somebody else is just handing over.
             return None                                                     # People wait for the one they trust, and try again
         self.engaged[j] = self.now
-        if j and "refuse" not in self.off and not self.room(j, c.id, b.weight):
-            c.ties[j] = max(.05, c.ties.get(j, STRANGER) * .9)      # asked in vain: next time perhaps somebody else.
-            self.log("refuse", b, c.id, j)                          # Only the desk cannot say no. That is what makes it the desk
-            return None
         self.log("pass", b, c.id, j)
-        if len(b.path) > 1 and "weary" not in self.off:         # the first time you ask is free. After that it is the runaround
-            b.weight *= 1 + WEARY
         b.at, b.tried = j, 0
         b.path.append(j)
         return b
-
-    def room(self, j, giver, weight):
-        """Hardly anybody says no in time: only when they are over their limit already, and sooner to somebody who burdened
-        them before. guard makes everybody say no sooner: 0 is as people are, 1 is nobody takes on what they cannot hold."""
-        c = self.c[j]
-        full = sum(b.weight for b in self.b if b.at == j) + self.guard * weight
-        return full <= c.holds * min(1, .4 + .6 * c.ties.get(giver, STRANGER) / STRANGER) * (1 - .4 * self.guard)
 
     def learn(self, b, by):
         if "learn" in self.off:
@@ -187,22 +165,13 @@ class Beat:
             if j in t:
                 t[j] = min(2, max(.05, t[j] * by))
 
-    def expect(self, b, by):
-        """What goes well is asked for a little more often, what breaks a good deal less. This is what keeps a place near its edge."""
-        if "expect" not in self.off:
-            b.pace *= by
-
     def snap(self, b):
         c = self.c[b.at]
         self.log("break", b, b.cause, b.at)
         self.learn(b, .6)
-        if "resent" not in self.off and len(b.path) > 1 and b.path[-2] in c.ties:       # and whoever gave it to them will find out
-            c.ties[b.path[-2]] = max(.05, c.ties[b.path[-2]] * .6)
-        self.expect(b, .8)
-        c.bears *= .9
         whole = b.weight
         b.weight, b.tried, b.at, b.path, b.way = (NOTICE if b.cause is None else 0), 0, b.home, [b.home], b.first     # a break lets the pressure out. The cause stays
-        if "break" in self.off:
+        if "pieces" in self.off:
             return
         for other in self.c:                # it comes down on whoever leans on this one, as hard as they lean
             piece = whole * SHARE * other.ties.get(c.id, 0)
@@ -236,7 +205,7 @@ def page(seed=11, carriers=100, weeks=13):
         while w.all[i].cause is not None:
             i = w.all[i].cause
         return i
-    week = [[t - start, what, b, a, z, root(b)] for t, what, b, a, z, _ in w.events if t >= start and what != "refuse"]
+    week = [[t - start, what, b, a, z, root(b)] for t, what, b, a, z, _ in w.events if t >= start]
     calls = [e for e in week if e[1] == "pass" and e[4] == 0]
     before, again = set(), 0
     for e in calls:

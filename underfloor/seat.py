@@ -9,8 +9,9 @@ import math
 import random
 from collections import Counter
 
-from .beat import DAY, NOTICE, STEP, STRANGER, Beat
+from .beat import DAY, NOTICE, STEP, Beat
 
+STRANGER = .3                       # how somebody greets you who has not made up their mind
 WEEKS = 13                          # how old the place is on the first morning. Compare only places of the same age
 OPEN, SHUT = 510, 1020
 DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
@@ -19,7 +20,7 @@ People come to you with something that weighs on them. What it is, nobody will t
 GET  /api/desk   what you can see now
 POST /api/act    one thing at a time, as JSON. Time passes while you do it, and people keep coming.
   {{"do": "work", "id": "c3", "minutes": 60}}   work on it yourself. You will feel whether it helps
-  {{"do": "hand", "id": "c3", "to": 17}}        give it to somebody (10 minutes). They can say no
+  {{"do": "hand", "id": "c3", "to": 17}}        give it to somebody (10 minutes)
   {{"do": "visit", "to": 17}}                   go and see somebody (30 minutes): what they carry, how much more they can take, what they are good at
   {{"do": "take", "id": "v2"}}                  take over something you saw on a visit (10 minutes). It is then on your desk
   {{"do": "wait", "minutes": 60}}               without minutes: until somebody comes
@@ -64,9 +65,9 @@ class Seat:
     def _came(self, b, who, t):
         name = f"c{len(self.names) + 1}"
         self.names[name] = b.id
-        loud = b.weight / self.w.first[who][0] if who else 1
+        loud = b.weight / self.w.c[who].holds if who else 1
         self.where[name] = {"id": name, "from": who or "yourself", "came": when(t) if t is not None else "before you",
-                            "point": self._point(b.way, b.id, who), "loud": 1 + sum(loud > x for x in (.6, 1.1, 1.8, 3))}
+                            "point": self._point(b.way, b.id, who), "loud": 1 + sum(loud > x for x in (.08, .12, .18, .3))}
         return name
 
     def _look(self):
@@ -168,13 +169,9 @@ class Seat:
             to = self._who(a.get("to"))
             if not w.awake(w.c[to]) or w.engaged.get(to) == w.now:
                 raise Refused(f"Number {to} is engaged.")
-            if w.hand(b, w.c[0], to):
-                self.given[b.id], self.given_to[b.id] = a["id"], to
-                said = f"Number {to} has it now."
-            elif sum(x.weight for x in w.b if x.at == to) > w.c[to].holds * .9:
-                said = f"Number {to} says no: they have their hands full."
-            else:
-                said = f"Number {to} says no. Not from you, not now."
+            w.hand(b, w.c[0], to)
+            self.given[b.id], self.given_to[b.id] = a["id"], to
+            said = f"Number {to} has it now."
             self._look()
             self._pass_time(10)
         elif do == "visit":
@@ -269,7 +266,7 @@ def report(saved):
     away = Counter(root(w, e[2]).id for e in broke)
     lines = [f"Broke this week: {len(broke)}.  The same week with nobody: {others['nobody']}, with ordinary habit: {others['ordinary habit']}.",
              f"At the desk itself: {sum(e[4] == 0 for e in broke)}.  From something the desk had in its hands this week: {sum(root(w, e[2]).id in heard for e in broke)}.",
-             f"Said no to the desk: {sum(e[1] == 'refuse' and e[3] == 0 and s.start <= e[0] < s.end for e in w.events)}x.  Broke on somebody straight from the desk: {soured(w, s.start, broke)}x.",
+             f"Broke on somebody straight from the desk: {soured(w, s.start, broke)}x.",
              "What did it:  " + ", ".join(f"{a} {n}x" for a, n in Counter(x["do"] for x in saved["actions"]).most_common())]
     for i, n in away.most_common(8):
         r = w.all[i]

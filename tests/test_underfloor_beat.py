@@ -73,7 +73,7 @@ def test_a_place_neither_dies_out_nor_runs_away_and_is_soon_what_it_will_be():
         weekly = [sum(e[1] == "break" and e[0] // DAY // 7 == k for e in half_year(s).events) for k in range(18)]
         early.append(st.mean(weekly[4:11]))
         late.append(st.mean(weekly[11:]))
-        assert 20 < st.mean(weekly[4:]) < 150
+        assert 5 < st.mean(weekly[4:]) < 150
     assert .6 < st.mean(late) / st.mean(early) < 1.6
 
 
@@ -169,24 +169,23 @@ def test_after_friday_there_is_nothing_more_to_do():
         raise AssertionError(bad)
 
 
-def test_the_desk_is_told_no_and_hears_what_it_did():
+def test_the_desk_hears_it_when_something_it_gave_away_breaks():
     s = Seat(3, 40)
-    b = next(iter(s.mine().values()))
-    n = next(n for n, x in s.mine().items() if x is b)
-    full = s.w.c[5]
-    full.holds = .01                        # nobody has room for anything with this one
-    r = s.act({"do": "hand", "id": n, "to": 5})
-    assert "says no" in r["result"] and b.at == 0 and s.w.now > s.start + 510
-    assert [e[1:5] for e in s.w.events if e[1] == "refuse"][-1] == ("refuse", b.id, 0, 5)
-    assert s.actions[-1]["do"] == "hand", "a no is part of the week, and is replayed"
-    full.holds = 100
-    weight = b.weight
+    n, b = next(iter(s.mine().items()))
+    s.w.c[5].holds, s.w.c[5].speed = .01, 0         # nothing stays whole with this one
     assert "has it now" in s.act({"do": "hand", "id": n, "to": 5})["result"]
-    assert max(e[5] for e in s.w.events if e[1] == "pass" and e[2] == b.id) >= weight
-    b.weight, b.at, full.holds, full.speed = 5, 5, .01, 0
-    b.path = [b.home, 0, 5]
-    s.given[b.id], s.given_to[b.id] = n, 5
-    assert any("not pleased" in x for x in s.act({"do": "wait", "minutes": 60})["news"])
+    assert any("not pleased" in x for x in s.news + s.act({"do": "wait", "minutes": 120})["news"])
+
+
+def test_it_is_the_same_place_two_years_later():
+    early, late = [], []
+    for s in range(3):
+        weekly = [0] * 104
+        for e in Beat(s, 60).run(728).events:
+            weekly[e[0] // DAY // 7] += e[1] == "break"
+        early.append(st.mean(weekly[13:39]))
+        late.append(st.mean(weekly[-26:]))
+    assert .5 < st.mean(late) / st.mean(early) < 1.7
 
 
 def test_sending_things_round_is_much_worse_than_looking_who_it_is_for():

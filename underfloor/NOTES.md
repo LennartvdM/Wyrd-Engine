@@ -7,7 +7,54 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## Six rules out (0.29.0)
+The law had grown: around the four verbs lay a heap of extra rules, three of them an hour old. That is tacking on again, only without nouns. So every rule was switched off, alone and together, and what the beat did not miss was removed from the code.
+**Out:**
+| rule | without it |
+|---|---|
+| people refuse when full | no difference |
+| whoever gets something that breaks holds it against the giver | no difference |
+| each time it is passed on it weighs more | no difference that lasts; it did not stop dumping either |
+| whoever something breaks on can bear less | no difference |
+| too heavy for you, so ask at once instead of trying first | no difference |
+| what goes well is asked for more, what breaks for less | **better.** With it breaks crept from 54 to 98 a week in two years. Without it they stay level |
+**Stays, because without it:**
+- *learning whom to ask*: the place floods. Breaks went from 72 to 191 a week (in 0.28), in the lean law there is a place where somebody is at the desk every ten minutes, all day.
+- *time heals*: 80% breaks unheard instead of 60%, and four people do 59% of the calling instead of 29%.
+- *pieces*: 25 calls a week instead of 41, burstiness 0.28 instead of 0.37.
+- *work on what faces away makes it worse*, and *some are leaned on by many*: without both, 83% of the calls are the same troubles over and over.
+- *full hands are slow*: only a quarter of the breaks is left.
+**The lean law, on places it was not tuned on** (12 of 100 people, weeks 9 to 26): 41 calls a week, burstiness 0.37 (random -0.02), Monday 2.2 times another day, 63% about the same trouble as in the last 14 days, 66% brought by somebody else than where it lives, 45 breaks a week, 60% of them not at the desk in the 14 days before. Loudest quarter 76% broke within a week, quietest 57%. Over two years by quarter: 54 44 41 36 42 39 42 36 breaks a week.
+What changed for the worse: fewer calls (63 before; the weeks by hand have 73 and 51), and places differ more: of 16 places one has 4 breaks in a week and one 141.
+**Passing the buck, once more.** In the lean law sending everything round is again as good as visiting first, at 100 people (41 and 40 breaks). No rule was added for it. The size of the place does it, because in a small one you can know everybody:
+| people | round | visits first | nobody | habit |
+|---|---|---|---|---|
+| 25 | 17 | 10 | 27 | 14 |
+| 40 | 21 | 18 | 34 | 21 |
+| 60 | 28 | 29 | 46 | 32 |
+| 100 | 25 | 31 | 48 | 30 |
+32 places each. Repeated for 25 people on 64 new places: 13.5 and 10.4 (difference 3.1, standard error 1.1), so the first figure flattered. At 25 the beat gets thin (burstiness 0.26, from 4 to 39 calls a week), at 40 it holds (0.31). **The seat now has 40 people.**
+**Players 9 and 10**, strong, blind, clean folders, 40 people:
+| place | player | nobody | habit | everything round | script that visits first |
+|---|---|---|---|---|---|
+| 14 | 21 | 57 | 45 | 34 | 29 |
+| 4 | 15 | 59 | 41 | 27 | 29 |
+Both did much better than the scripts. Both worked out that points are kinds of trouble, that work turns what is left, that people pass on, that loud says little. Monday and Tuesday felt real to both; Thursday and Friday too easy again; "nobody refuses" was missed by both, which is fair: I took it out.
+**Does "the desk cannot say no" survive?** Yes, tried from outside the law (`hand` overridden, 16 places):
+| others refuse above | desk can refuse | calls | breaks | unheard |
+|---|---|---|---|---|
+| never | no | 41 | 40 | 58% |
+| full | no | 45 | 35 | 43% |
+| 60% full | no | 57 | 43 | 28% |
+| 40% full | no | 130 | 162 | 15% |
+| full | yes | 24 | 19 | 70% |
+| 60% full | yes | 23 | 19 | 61% |
+| 40% full | yes | 18 | 256 | 90% |
+New here: a desk that may refuse halves the breaks (in 0.28 it did not), until everybody refuses too soon and it all falls over. Not looked into why.
+**Rule from now on:** nothing goes into the law unless taking it out again is measurable.
+
 ## The desk is the one who cannot say no (0.28.0)
+The two rules added here are gone again since 0.29.0. The figures are of 0.28.0.
 Two rules were added to the law and shown at the seat. **Refuse:** who is over their limit says no, sooner to somebody whose things broke on them. **Weary:** each time something is passed on again it weighs 10% more. At the seat: a no takes ten minutes, whoever got something from you that broke comes by to say so, "done" comes from those who trust you, and on a visit you see how they greet you. The owner's report counts both.
 **What makes a desk a desk.** 16 places of 100, with refusals:
 | | calls/week | burstiness | Monday | breaks unheard |
@@ -86,7 +133,7 @@ Burstiness is Goh and Barabasi's (sd - mean) / (sd + mean) of the gaps in office
 - Everybody gets up at seven, so nights make everybody swell at once. Mondays are hardly heavier than other days (1.2 times), which is probably too little.
 - The number that says how much of a break reaches others (`SHARE`) sets how violent it gets: above .25 there are weeks with hundreds of breaks. Burstiness hardly depends on it.
 - Nobody can sit at this desk yet. `choose` is the place for it.
-**Next:** handing something over well should take longer than dropping it (a dropped thing arrives blurred or heavier). That may do what weary only half does. Then the owner's picture of a played week. Words come last and are only clothes: any organisation's nouns over the same week.
+**Next:** the end of the week is too easy for a good player (four rounds in a row said so). Look for it in what is there, not in a new rule: the desk hears of 40% of the breaks. Then the clothes: any organisation's nouns over the same week, chosen after the law has run and never seen by it.
 
 ## Rules that hold it together
 - The engine is never random about why. Randomness only decides how a message is distorted.
