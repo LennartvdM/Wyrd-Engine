@@ -7,6 +7,37 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## Aim: skill without luck, and a page for the owner (0.35.0, `owner.py`)
+The owner had five lines of text. The law knows everything, so the owner may too: `./run seat --report seat.json --page owner.html`. Every hand-over (what it truly was, what the desk had been told, how well the person fits, who among those they had met would have fitted best, how it ended) and every break from hand to hand, sorted by whether the desk had anything to do with it.
+**Aim** is the share of the other people whom a thing fits less than the one who got it. Whoever draws people at random gets a half, by arithmetic. 100 blind weeks: mean 0.505, 0.039 from week to week, highest 0.63. So **one week tells what took five desks an hour ago.**
+| who | aim | breaks |
+|---|---|---|
+| exam, desks 1 to 5 (vague seat) | .75 .81 .82 .79 .84 | 52 31 38 59 25 |
+| four earlier players (vague seat) | .88 .86 .79 .81 | 12 19 13 19 |
+| successor with the note (0.34) | .91 | 24 |
+| successor without (0.34) | .94 | 17 |
+
+Error of one week: .01 to .02. Every agent is far above blind. Since things can be known exactly they aim better, .91 and .94 against .75 to .88 (other places, other weeks, so no clean comparison).
+**It is what the harm hangs on.** A script that sees everything, but is made to aim at a given height, breaks at 40 bad places / 60 ordinary ones:
+| aim | .5 | .6 | .7 | .8 | .86 | .91 | .96 | 1 |
+|---|---|---|---|---|---|---|---|---|
+| bad places | 55 | 53 | 42 | 37 | 31 | 30 | 20 | 20 |
+| ordinary | 26 | 24 | 21 | 17 | 15 | 13 | 10 | 10 |
+
+And in the hands of the agents, 1069 hand-overs: below .6, 29% broke before anybody finished them; .6 to .8, 16%; .8 to .95, 6%; above, 4%.
+What aim does not see: what somebody keeps too long, and what they never hear of. In the week with the note, none of 107 hand-overs broke. All 24 breaks came from elsewhere, 19 of them pieces of things that broke before, and most of it from the desk's own things in the weekend.
+**What a note did, seen by aim** (one pair, so a hint):
+| | Wed | Thu | Fri | Mon | Tue |
+|---|---|---|---|---|---|
+| with the note: aim (given away; share they had met) | .88 (21; 5%) | .85 (14; 43%) | .89 (16; 69%) | .95 (41; 80%) | .91 (15; 73%) |
+| without | .90 (6; 100%) | .95 (14; 100%) | .96 (10; 100%) | .94 (28; 100%) | .94 (11; 100%) |
+
+A note makes fast at once: three times as much given away on the first day, nearly as well aimed, to people they had never seen. And then it is believed: they went on giving to people they had not checked, some of whom the note had wrong, and were behind on Thursday and Friday.
+The subject hears its own aim at the end. The exam of five desks stays, for whoever wants to judge by harm alone.
+Caught on the way: the first version of the page said 54 breaks where the exam said 52. A recording hook had also written down the rehearsal that is run for the ending. Now the law keeps the direction with each event itself (`ways`), and a test holds the page to the real week.
+
+**Next:** with aim one can ask things about organisations that were too dear before. Whether a note is believed too much: the same note, right and with some people swapped. And whether agents aim worse when they are full, late or in a hurry: that is in the weeks already saved.
+
 ## One recipe is not enough, and handing over (0.34.0)
 **The question was: does "visit, note who is good with what, match" solve it?** No. At the five exam desks the recipe script leaves 47 breaks; a script with the same moves that knows everything leaves 20. So what does it know? Taking away one piece of knowledge at a time (exam desks / 40 ordinary places):
 | it does not know | breaks |
@@ -40,7 +71,6 @@ What was wrong in the note: half a dozen people "good with marks" who were not. 
 **So a quiet thing of your own can now be given away before it wakes.** Player after player complained about own things in the weekend, and I called it the law. It was the seat: it did not show them ("small things, no id"). The law always allowed it. Lending out quiet things before the desk closes: -2.4 (0.9) at bad places, -1.2 (0.7) at ordinary ones; only on Friday, two of them, -2.7 (0.8) and -1.1 (0.4). `asleep`, with names o1, o2 that stay.
 The exam under the new seat: blind passes 3 in 100, both looking scripts 96. The table of the first subject below is from the vaguer seat.
 
-**Next:** does a note help? The scripts say a perfect one saves 14. What is a real one worth, and what makes one good? That is a question about organisations, and it can be measured here: one note, several successors, several places. Mind the cost: each successor is a whole week.
 
 ## How many weeks to tell skill from luck: five, at the right desks (0.33.0, `exam.py`)
 400 places; at each, four weeks of three scripts: gives the heaviest to just anybody (blind), first visits 12 people, first visits all 39.

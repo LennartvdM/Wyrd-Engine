@@ -59,6 +59,7 @@ class Beat:
 
     def __init__(self, seed, carriers=40, each=4, choose=None, off=()):
         r = random.Random(seed)
+        self.ways = []                      # the direction each thing had when its event happened, for the owner
         self.now, self.events, self.choose, self.off, self.engaged = 0, [], choose, set(off), {}
         self.c = [Carrier(i, r.uniform(0, math.tau), r.lognormvariate(0, .4), r.lognormvariate(.5, .3)) for i in range(carriers)]
         known = [r.lognormvariate(0, 1) for _ in self.c]            # some are leaned on by many, most by hardly anybody
@@ -88,6 +89,7 @@ class Beat:
 
     def log(self, what, b, a, z):
         self.events.append((self.now, what, b.id, a, z, b.weight))
+        self.ways.append(b.way)
 
     def step(self):
         piles = {}

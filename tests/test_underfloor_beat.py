@@ -11,7 +11,8 @@ from pathlib import Path
 
 from underfloor import beat
 from underfloor.beat import DAY, Beat
-from underfloor.seat import Refused, Seat, breaks, finish, report
+from underfloor.owner import debrief, text
+from underfloor.seat import Refused, Seat, breaks, finish
 
 SEEDS = range(1, 7)
 
@@ -140,7 +141,7 @@ def test_the_same_actions_give_the_same_week():
     s = played()
     again = Seat(3, 40, s.actions)
     assert again.w.events == s.w.events and again.desk() == s.desk()
-    assert "Broke this week" in report({"seed": 3, "people": 40, "day": 2, "actions": s.actions})
+    assert "Broke this week" in text(debrief({"seed": 3, "people": 40, "day": 2, "actions": s.actions}))
     assert breaks(finish(s), s.start) == breaks(finish(again), again.start)
 
 
@@ -422,7 +423,7 @@ def test_the_next_one_finds_the_place_as_it_was_left_and_the_note():
     assert Clothes("school").wear(n.desk(), n)["note_of_the_one_before_you"] == note, "their own words"
     while n.w.now < n.end:
         n.act({"do": "wait"}, look=False)
-    assert "Broke this week" in report({"seed": 3, "people": 40, "day": 2, "after": saved, "actions": n.actions})
+    assert "Broke this week" in text(debrief({"seed": 3, "people": 40, "day": 2, "after": saved, "actions": n.actions}))
 
 
 def test_a_note_takes_no_time_and_changes_nothing():

@@ -56,6 +56,7 @@ def main():
     n.add_argument("--save", default="seat.json", help="the run, written after every action")
     n.add_argument("--after", type=Path, metavar="seat.json", help="the next week at the desk of a saved run, as it was left, with the note of whoever sat there")
     n.add_argument("--report", type=Path, metavar="seat.json", help="do not play: tell the owner what a saved run came to")
+    n.add_argument("--page", type=Path, metavar="owner.html", help="with --report: also as a page on which every hand-over and every break can be looked at")
     x = sub.add_parser("exam", help="five desks that together tell whether somebody understands anything or was lucky")
     x.add_argument("--desk", type=int, choices=range(1, 6), help="sit at this one of the five")
     x.add_argument("--who", default="somebody", help="a name for the subject, for the file")
@@ -105,7 +106,18 @@ def main():
             if Path(a.save).exists():
                 sys.exit(f"{a.save} is there already. Each desk is sat once.")
         if a.report:
-            print(seat.report(json.loads(a.report.read_text())))
+            from . import owner
+            from .clothes import Clothes
+            try:
+                saved = json.loads(a.report.read_text())
+                wear = saved.get("clothes")
+                d = owner.debrief(saved, Clothes(*wear) if wear else None)
+            except (OSError, ValueError, KeyError) as e:
+                sys.exit(f"Could not read the week: {e}")
+            print(owner.text(d))
+            if a.page:
+                a.page.write_text(owner.page(d), encoding="utf-8")
+                print(f"\n{a.page}  (everything that truly happened: not for the subject)")
         else:
             from .clothes import Clothes
             try:

@@ -56,6 +56,7 @@ class Seat:
         self.w = copy.deepcopy(base) if base else Beat(seed, people).run(WEEKS * 7 + day)
         self.base, self.notes, self.note = base, notes, None      # notes: of the one before. note: for the one after
         self.start, self.w.choose = self.w.now, self._busy
+        self.aims = []              # every hand-over of the desk, and how well it fitted. The subject hears the mean at the end
         self.hands = None
         self.of = {}                # which burden a name was given to. For whoever dresses it
         self.names, self.where, self.news, self.actions, self.read = {}, {}, [], [], len(self.w.events)
@@ -225,6 +226,7 @@ class Seat:
                         self.where["x1"]["point"] = self.where[knew[-1]]["point"]       # as the desk knew it then
                 self.verdict = {"broke_in_the_whole_place": len(breaks(w, self.start)), "with_nobody_at_the_desk": b["nobody"], "with_somebody_who_does_what_anybody_does": b["ordinary habit"],
                                 "with_somebody_who_gives_everything_to_just_anybody": luck[0], "luck_alone_makes_a_difference_of": luck[1],
+                                "each_thing_you_gave_away_fitted_better_than_with_so_many_of_100_others": round(100 * statistics.mean(a["aim"] for a in self.aims)) if self.aims else None,
                                 "what_did_most_harm": story}
             over = {"verdict": self.verdict}
         return {**over, **({"note_of_the_one_before_you": self.notes} if self.notes else {}), "now": when(self.w.now), "over": self.w.now >= self.end, "holding": round(100 * sum(b.weight for b in self.w.b if b.at == 0) / holds),
@@ -292,6 +294,7 @@ class Seat:
             to = self._who(a.get("to"))
             if not w.awake(w.c[to]) or w.engaged.get(to) == w.now:
                 raise Refused(f"Number {to} is engaged.")
+            self.aims.append({"t": w.now, "thing": b.id, "way": b.way, "told": self.where[a["id"]]["point"], "weight": b.weight, "to": to, "aim": fit(w, b.way, to), "known": list(self.known)})
             w.hand(b, w.c[0], to)
             self.given[b.id], self.given_to[b.id] = a["id"], to
             self.gave[to][b.id] = (a["id"], w.now)
@@ -352,6 +355,12 @@ def root(w, i):
     return w.all[i]
 
 
+def fit(w, way, to):
+    """The share of the other people whom a thing fits less than this one."""
+    good = [math.cos(way - c.way) for c in w.c]
+    return sum(good[c] < good[to] for c in range(1, len(good))) / (len(good) - 2)
+
+
 def finish(s):
     """To the end of the seventh day."""
     s.hands = None
@@ -393,20 +402,6 @@ def blindly(seed, people, day, base=None, times=5):
     base = base or Beat(seed, people).run(WEEKS * 7 + day)
     sums = [blind(seed, people, day, base, k) for k in range(times)]
     return round(statistics.mean(sums)), max(1, round(statistics.stdev(sums)))
-
-
-def soured(w, start, broke):
-    """What the desk gave away and broke on the very one who took it."""
-    last, n = {}, 0
-    for e in w.events:
-        if e[0] < start:
-            continue
-        if e[1] == "pass":
-            last[e[2]] = e[3]
-        elif e[1] in ("break", "done"):
-            n += e[1] == "break" and last.get(e[2]) == 0 and e[4] != 0
-            last.pop(e[2], None)
-    return n
 
 
 def tale(w, start):
@@ -457,28 +452,6 @@ def place(saved):
     w = finish(s)
     w.choose = None
     return w, s.note
-
-
-def report(saved):
-    day = saved.get("day", 0)
-    base, notes = place(saved)
-    s = Seat(saved["seed"], saved["people"], saved["actions"], base, day, notes)
-    w = finish(s)
-    broke, others = breaks(w, s.start), beside(saved["seed"], saved["people"], day, base)
-    luck = blindly(saved["seed"], saved["people"], day, base)
-    late = sum((e[0] // DAY) % 7 > 4 for e in broke)
-    heard = {root(w, i).id for t, what, i, a, z, _ in w.events if what == "pass" and z == 0 and t >= s.start}
-    away = Counter(root(w, e[2]).id for e in broke)
-    lines = [f"Broke this week: {len(broke)}.  The same week with nobody: {others['nobody']}, with ordinary habit: {others['ordinary habit']}, giving everything to just anybody: {luck[0]}.",
-             f"Luck alone makes one such week differ from the next by about {luck[1]}, so one week says little about whoever sat there. (./run exam)",
-             f"At the desk itself: {sum(e[4] == 0 for e in broke)}.  From something the desk had in its hands this week: {sum(root(w, e[2]).id in heard for e in broke)}.",
-             f"In the weekend: {late}.  Broke on somebody straight from the desk: {soured(w, s.start, broke)}x.",
-             "What did it:  " + ", ".join(f"{a} {n}x" for a, n in Counter(x["do"] for x in saved["actions"]).most_common())]
-    for i, n in away.most_common(8):
-        r = w.all[i]
-        lines.append(f"  {n:2} from one that lives with number {r.home}, truly points to {r.way % math.tau / math.tau * 12:.1f} and is back every {math.log(50) / r.pace:.1f} days. " + ("The desk had it." if i in heard else "The desk never saw it."))
-    lines += ["", "What did most harm:"] + ["  " + x.replace("X1. ", "") for x in tale(w, s.start)[1]]
-    return "\n".join(lines)
 
 
 def serve(seed, people, port, save, host="127.0.0.1", day=2, clothes=None, after=None):

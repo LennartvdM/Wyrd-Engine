@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>What truly happened</title>
+<style>
+:root{--bg:#17373c;--deep:#0f272b;--pale:#c5d6d2;--line:#2f555a;--yolk:#ffc93c;--red:#ff8a66;--ink:#14201f}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:#fff;font:16px/1.5 "Avenir Next","Segoe UI",Ubuntu,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(1.9rem,4.4vw,3.1rem);line-height:1.05;letter-spacing:-.02em;max-width:22ch}h2{font-size:1.5rem;line-height:1.2;margin-bottom:.5em}
+.band{padding:clamp(24px,4vw,52px) max(16px,4vw)}.in{max-width:1180px;margin:auto}.yolk{background:var(--yolk);color:var(--ink)}.deep{background:var(--deep)}.lead{font-size:1.15rem;max-width:66ch;margin-top:.8em}.dim{color:var(--pale)}
+#plot{display:block;width:100%;height:440px;margin-top:14px}#plot text{fill:var(--pale);font-size:14px}.dot{cursor:pointer}.dot:focus{outline:none}.dot:focus .mark,.dot:hover .mark,.dot.on .mark{stroke:#fff;stroke-width:3}
+.key{display:flex;flex-wrap:wrap;gap:.3em 1.6em;margin-top:.6em}.key svg{width:18px;height:18px;vertical-align:-4px;margin-right:.4em}
+#tell{background:#fff;color:var(--ink);padding:14px 18px;margin-top:12px;min-height:7.6em}#tell b{font-size:1.1rem}
+.bar{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr);gap:.2em 1em;align-items:center;margin:.45em 0}.bar i{display:block;background:var(--ink);color:#fff;font-style:normal;font-weight:700;padding:.15em .5em;min-width:2.4em}.me{font-weight:700}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:34px 56px}
+details{border-top:1px solid var(--line)}summary{cursor:pointer;padding:.7em 0;font-weight:600;min-height:44px}summary b{display:inline-block;min-width:2.2em;color:var(--red);font-size:1.25rem}summary:focus-visible{outline:3px solid var(--yolk)}.one{padding:.55em 0 .75em 2.4em}.one p{max-width:75ch}.one .dim{font-size:.95rem}
+.scroll{overflow-x:auto;padding-bottom:1em}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:.4em .9em .4em 0;border-top:1px solid var(--line);vertical-align:top}.num{text-align:right;font-variant-numeric:tabular-nums}#note{white-space:pre-wrap;overflow-wrap:anywhere;max-width:75ch;padding-bottom:1em}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr)}.one{padding-left:0}#plot{height:360px}}
+</style>
+<section class="band yolk"><div class="in"><h1 id="head"></h1><p class="lead" id="lead"></p></div></section>
+<section class="band"><div class="in"><h2 id="aimed"></h2><p class="dim">Every mark is something the desk gave to somebody. The higher, the better that person fits it. The larger, the heavier it was.</p>
+<div class="key"><span><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" fill="#ffc93c"/></svg>done, or still going round</span><span><svg viewBox="0 0 18 18"><path d="M3 3 15 15M15 3 3 15" stroke="#ff8a66" stroke-width="4"/></svg>broke before anybody finished it</span></div>
+<svg id="plot" role="group" aria-label="How well each hand-over fitted, through the week"></svg><div id="tell" role="status"></div></div></section>
+<section class="band deep"><div class="in"><h2>What broke, and where it came from</h2><div id="broke"></div></div></section>
+<section class="band yolk"><div class="in cols"><div><h2>The same week with somebody else there</h2><div id="bars"></div><p id="luck" style="margin-top:.8em"></p></div><div><h2>What did most harm</h2><div id="story"></div></div></div></section>
+<section class="band"><div class="in"><details id="notes" hidden><summary>The note they left for the next one</summary><div id="note"></div></details><details><summary>All hand-overs, as a table</summary><div class="scroll"><table><thead><tr><th>When<th>What it truly was<th>What the desk was told<th class="num">Weight<th>To<th class="num">Fits better than, of 100<th>Best among those they had met<th>End</thead><tbody id="rows"></tbody></table></div></details></div></section>
+<script>
+{
+const D=/*DATA*/null,$=i=>document.getElementById(i),NS="http://www.w3.org/2000/svg",el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},sv=(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e};
+const cap=t=>t?t[0].toUpperCase()+t.slice(1):"",pc=x=>Math.round(100*x),n=D.broke.length,H=D.hands;
+$("head").textContent=D.aim==null?`${n} things broke, and nothing was handed to anybody`:`${n} thing${n==1?"":"s"} broke. What the desk gave away fitted better than ${pc(D.aim)} of 100 others would have`;
+$("lead").textContent=D.verdict+(D.over?"":" The week was not sat to the end: the rest went by with nobody at the desk.");
+$("aimed").textContent=D.aim==null?"Nothing was handed over":H.filter(h=>h.aim<.6).length?`${H.filter(h=>h.aim>=.8).length} of ${H.length} went to somebody who fits well, ${H.filter(h=>h.aim<.6).length} to somebody who hardly does`:`${H.filter(h=>h.aim>=.8).length} of ${H.length} went to somebody who fits well`;
+const end=h=>h.end=="done"?`${h.with=="the desk"?"The desk":h.with} finished it on ${h.ended}.`:h.end=="break"?`It broke with ${h.with} on ${h.ended}.`:"It was still going round at the end of the week.";
+function tell(h){const t=$("tell");t.replaceChildren();if(!h){t.append(el("p","","Point at a mark, or step through them with the Tab key, to see what it was."));return}
+ const a=el("p");a.append(el("b","",`${cap(h.what)}, to ${h.to}`));t.append(a,el("p","",`${h.when}, weighing ${h.weight}. ${h.told!=h.what?`The desk had been told: ${h.told}. `:""}${cap(h.to)} fits it better than ${pc(h.aim)} of 100 others${h.met?"":", and the desk had never been to see them"}.`));
+ if(h.best&&h.best.who!=h.to&&h.best.aim>h.aim+.05)t.append(el("p","",`Of those they had met, ${h.best.who} would have fitted best: better than ${pc(h.best.aim)}.`));t.append(el("p","",end(h)))}
+const names=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+function draw(){const s=$("plot"),W=s.clientWidth,Ht=s.clientHeight,L=W<500?34:44,R=10,T=26,B=14,widths=[...Array(7)].map((_,k)=>(D.day+k)%7>4?.3:1),sum=widths.reduce((a,b)=>a+b),at=[];let x=L;widths.forEach(w=>{at.push(x);x+=w/sum*(W-L-R)});
+ const X=t=>{const k=Math.floor(t/1440),w=widths[k]/sum*(W-L-R);return at[k]+8+Math.max(0,Math.min(1,(t%1440-510)/510))*(w-16)},Y=a=>T+(1-a)*(Ht-T-B);s.replaceChildren();s.setAttribute("viewBox",`0 0 ${W} ${Ht}`);
+ widths.forEach((w,k)=>{const d=(D.day+k)%7,wd=w/sum*(W-L-R);s.append(sv("rect",{x:at[k]+1,y:T,width:Math.max(0,wd-2),height:Ht-T-B,fill:d>4?"#0f272b":"#1d4248"}),sv("text",{x:at[k]+wd/2,y:16,"text-anchor":"middle"},d>4&&W<700?names[d][0]:names[d]))});
+ for(const a of [0,.5,1])s.append(sv("text",{x:L-8,y:Y(a)+(a==1?12:a==0?-2:5),"text-anchor":"end"},pc(a)));
+ s.append(sv("line",{x1:L,x2:W-R,y1:Y(.5),y2:Y(.5),stroke:"#c5d6d2","stroke-width":1.5,"stroke-dasharray":"5 5"}));
+ for(const h of [...H].sort((a,b)=>b.weight-a.weight)){const r=Math.min(20,4.5+Math.sqrt(h.weight)*1.9),cx=X(h.t),cy=Math.max(T+6,Math.min(Ht-B-6,Y(h.aim))),g=sv("g",{class:"dot",tabindex:0,role:"button","aria-label":`${h.when}: ${h.what} to ${h.to}, fits better than ${pc(h.aim)} of 100. ${end(h)}`});
+  if(h.end=="break"){const q=r*.75;g.append(sv("path",{class:"mark",d:`M${cx-q} ${cy-q}L${cx+q} ${cy+q}M${cx+q} ${cy-q}L${cx-q} ${cy+q}`,stroke:"#ff8a66","stroke-width":Math.max(3.5,r*.42)}))}else g.append(sv("circle",{class:"mark",cx,cy,r,fill:"#ffc93c",stroke:"#17373c","stroke-width":1.5}));
+  g.append(sv("circle",{cx,cy,r:Math.max(12,r),fill:"transparent"}));const on=()=>{s.querySelector(".on")?.classList.remove("on");g.classList.add("on");tell(h)};g.onpointerenter=on;g.onfocus=on;g.onclick=on;s.append(g)}
+ s.append(sv("text",{x:W-R-6,y:Y(.5)-7,"text-anchor":"end",style:"paint-order:stroke;stroke:#1d4248;stroke-width:4px"},"just anybody"))}
+tell([...H].sort((a,b)=>(b.end=="break")-(a.end=="break")||a.aim-b.aim)[0]);const ro=new ResizeObserver(draw);ro.observe($("plot"));
+for(const k in D.whys){const l=D.broke.filter(b=>b.why==k);if(!l.length)continue;const d=el("details"),s=el("summary");s.append(el("b","",l.length),D.whys[k]);d.append(s);
+ for(const b of l){const o=el("div","one");o.append(el("p","",`${b.when}: ${b.what} broke with ${b.with}.`+(b.with==b.home?"":` It belongs to ${b.home}.`)));
+  const p=b.way.slice(-6).map(f=>`${f.when} ${f.from} to ${f.to}${f.aim==null?"":` (fits ${pc(f.aim)})`}`);
+  const extra=[b.off?`It broke off ${b.off.what}, which broke with ${b.off.with} on ${b.off.when}.`:"",p.length?`From hand to hand: ${p.join(", ")}.`:b.off?"":"Nobody had handed it on.",b.days?`Left alone, it grows from nothing to the size of a problem in ${b.days} days.`:"",b.away?"At night or in the weekend.":""].filter(Boolean).join(" ");o.append(el("p","dim",extra));d.append(o)}$("broke").append(d)}
+if(!n)$("broke").append(el("p","","Nothing."));
+const top=Math.max(n,D.habit,D.random,D.nobody,1);for(const [t,v,c] of [["This subject",n,"me"],["Somebody who does what anybody does",D.habit,""],["Somebody who gives everything to just anybody",D.random,""],["Nobody",D.nobody,""]]){const b=el("div","bar "+c),i=el("i","",v);i.style.width=v/top*100+"%";b.append(el("span","",t),i);$("bars").append(b)}
+$("luck").textContent=`Things that broke. Luck alone moves such a number by about ${D.luck} from one week to the next. It hardly moves the fit of what was given away.`;
+$("story").append(...(D.story.length?D.story:["Nothing broke."]).map(t=>{const p=el("p","",t);p.style.marginBottom=".5em";return p}));
+if(D.note){$("notes").hidden=false;$("note").textContent=D.note}
+$("rows").append(...H.map(h=>{const r=el("tr");for(const [v,c] of [[h.when],[h.what],[h.told==h.what?"the same":h.told],[h.weight,"num"],[h.to+(h.met?"":" (never met)")],[pc(h.aim),"num"],[h.best?`${h.best.who}, ${pc(h.best.aim)}`:"nobody met yet"],[end(h)]])r.append(el("td",c||"",v));return r}));
+}
+</script></html>

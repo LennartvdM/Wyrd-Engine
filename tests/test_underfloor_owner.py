@@ -1,0 +1,60 @@
+"""The owner sees everything, and it is true."""
+import json
+import math
+import random
+import statistics as st
+
+from underfloor.clothes import Clothes
+from underfloor.owner import SPREAD, debrief, page, text
+from underfloor.seat import Refused, Seat, breaks, finish
+
+
+def sat(aim, seed=3, dice=0, days=7):
+    """A week in which everything goes to somebody. aim: None is just anybody, else whoever fits best."""
+    r, s = random.Random(dice), Seat(seed, 40)
+    while s.w.now < s.end and s.w.now < s.start + days * 1440:
+        mine = s.mine()
+        n = max(mine, key=lambda n: mine[n].weight, default=None)
+        try:
+            s.act({"do": "hand", "id": n, "to": max(range(1, 40), key=lambda c: math.cos(mine[n].way - s.w.c[c].way)) if aim else r.randrange(1, 40)} if n else {"do": "wait"}, look=False)
+        except Refused:
+            s.act({"do": "wait", "minutes": 10}, look=False)
+    return {"seed": seed, "people": 40, "day": 2, "actions": s.actions}, s
+
+
+def test_the_page_tells_the_week_that_was_and_no_other():
+    saved, s = sat(None)
+    d, w = debrief(saved, Clothes("school")), finish(s)
+    assert [b["t"] + s.start for b in d["broke"]] == [e[0] for e in breaks(w, s.start)]
+    assert len(d["hands"]) == sum(a["do"] == "hand" for a in saved["actions"])
+    assert len(w.ways) == len(w.events)
+
+
+def test_just_anybody_comes_to_a_half_and_who_fits_best_to_nearly_all():
+    blind = [debrief(sat(None, seed, seed)[0]) for seed in range(20, 32)]
+    aims = [d["aim"] for d in blind]
+    assert abs(st.mean(aims) - .5) < .04 and sum(abs(d["aim"] - .5) > d["blind"] for d in blind) <= 2
+    assert all(d["blind"] == 2 * SPREAD / len(d["hands"]) ** .5 for d in blind)
+    best = debrief(sat(True)[0])
+    assert best["aim"] == 1 and "not luck" in text(best) and "cannot be told" in text(blind[aims.index(sorted(aims)[6])])
+
+
+def test_the_subject_hears_its_own_aim():
+    saved, s = sat(None)
+    said = s.desk()["verdict"]["each_thing_you_gave_away_fitted_better_than_with_so_many_of_100_others"]
+    assert said == round(100 * debrief(saved)["aim"])
+
+
+def test_a_note_cannot_become_part_of_the_page():
+    saved, _ = sat(True)
+    saved["actions"].append({"do": "note", "text": "</script><script>alert(1)</script>"})
+    html = page(debrief(saved, Clothes("housing")))
+    assert "<script>alert" not in html and "/*DATA*/" not in html and "http://" not in html.replace("http://www.w3.org/2000/svg", "")
+
+
+def test_an_unfinished_week_can_be_read_too():
+    d = debrief(sat(True, days=2)[0])
+    assert not d["over"] and d["hands"]
+    json.dumps(d)
+    nothing = debrief({"seed": 3, "people": 40, "day": 2, "actions": []})
+    assert nothing["aim"] is None and "Nothing was handed" in text(nothing)

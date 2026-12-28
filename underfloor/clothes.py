@@ -26,7 +26,7 @@ class Clothes:
         self.title, rows = lines[0], [[y.strip() for y in x.split("|")] for x in lines[1:]]
         if len(rows) != 12 or any(len(r) < 2 or not all(r) for r in rows):
             raise ValueError(f"{path}: a title and then twelve lines, each: good with | something | something. Found {len(rows)} lines.")
-        self.name = str(name)
+        self.name, self.unique = str(name), len(set(NAMES))
         self.said, self.shift = {}, shift       # shift: other names, for another place
         self.kinds, self.things = [r[0] for r in rows], [r[1:] for r in rows]
 
