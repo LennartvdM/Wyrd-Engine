@@ -9,7 +9,7 @@ import math
 import random
 import re
 import statistics
-from collections import Counter, defaultdict
+from collections import defaultdict
 
 from .beat import DAY, LAW, NOTICE, STEP, Beat
 
@@ -407,16 +407,27 @@ def blindly(seed, people, day, base=None, times=5):
 
 
 def tale(w, start):
-    """The one thing most of the harm came from, from hand to hand. What broke off it counts as it."""
+    """The one break most of the harm came from, and how it came to that, from hand to hand. What came off it counts with it."""
     broke = breaks(w, start)
     if not broke:
         return None, []
-    top = Counter(root(w, e[2]).id for e in broke).most_common(1)[0][0]
+    past = defaultdict(list)
+    for e in w.events:
+        past[e[2]].append(e)
+
+    def origin(e):
+        """The first break of this week that this one came off."""
+        c = w.all[e[2]].cause
+        above = c is not None and [x for x in past[c] if x[1] == "break" and x[0] <= past[e[2]][0][0]][-1:]
+        return origin(above[0]) if above and above[0][0] >= start + OPEN else e
+    came_off = defaultdict(list)
+    for e in broke:
+        came_off[origin(e)].append(e)
+    first = max(came_off, key=lambda e: (len(came_off[e]), e[5]))
+    top = root(w, first[2]).id
     one = lambda n, t=start + OPEN: f"number {n}" if n else "you" if t >= start + OPEN else "the one who sat here before you"
     at = lambda t: when(t + STEP) + (", before you came:" if t < start + OPEN else "")
     ev = [e for e in w.events if start - 3 * DAY <= e[0] < start + 7 * DAY and e[1] in ("pass", "break", "done") and root(w, e[2]).id == top]
-    all_breaks = [e for e in ev if e[1] == "break" and e[0] >= start + OPEN]
-    first = all_breaks[0]
     chain = []
     for e in ev:                            # the way it went before it broke for the first time
         if e[0] > first[0] or e is first:
@@ -434,10 +445,13 @@ def tale(w, start):
         if len(chain) > 1:
             say.append(f"{at(chain[-1][0])}  It came to {one(first[4], chain[-1][0])}.")
     say.append(f"{when(first[0] + STEP)}  It broke with {one(first[4])}.")
-    rest = all_breaks[1:]
+    rest = [e for e in came_off[first] if e is not first]
     if rest:
         who = list(dict.fromkeys(one(e[4]) for e in rest))
-        say.append(f"After that it broke {'once more' if len(rest) == 1 else f'{len(rest)} more times'}, or something that came off it did: with {', '.join(who[:8])}{' and others' * (len(who) > 8)}. The last time was {when(rest[-1][0] + STEP)}.")
+        say.append(f"What came off it broke {'once' if len(rest) == 1 else f'{len(rest)} times'} after that, with {', '.join(who[:8])}{' and others' * (len(who) > 8)}. The last time was {when(rest[-1][0] + STEP)}.")
+    itself = [e for e in broke if e[2] == first[2] and e is not first]
+    if itself:
+        say.append(f"It broke {'one other time' if len(itself) == 1 else f'{len(itself)} other times'} this week: {', '.join(when(e[0] + STEP) for e in itself[:6])}{' and later' * (len(itself) > 6)}.")
     if home and not any(e[4] == 0 for e in ev if e[1] != "done"):
         say.append("You never had it on your desk.")
     return first[2], [re.sub(r"(^|  )([a-z])", lambda m: m[1] + m[2].upper(), x, count=1) for x in say]

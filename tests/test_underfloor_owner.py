@@ -59,3 +59,32 @@ def test_an_unfinished_week_can_be_read_too():
     json.dumps(d)
     nothing = debrief({"law": LAW, "seed": 3, "people": 40, "day": 2, "actions": []})
     assert nothing["aim"] is None and "Nothing was handed" in text(nothing)
+
+
+def test_a_week_run_again_with_nothing_changed_is_the_same_week():
+    from underfloor.again import moments, plan, rerun, w_start
+    from underfloor.seat import place
+    saved, s = sat(None)
+    base = place(saved)[0]
+    steps, after = plan(saved, base)
+    assert after.w.events == s.w.events and w_start(saved) == base.now
+    assert rerun(saved, base, steps, len(steps)) == len(breaks(finish(s), s.start))
+    for i, k in moments(saved, base)[2]:
+        assert i in steps[k][3]                     # the desk really had it then
+
+
+def test_one_thing_done_differently():
+    from underfloor.again import moments, rerun, what_if
+    from underfloor.seat import place
+    saved, _ = sat(None)
+    found = what_if(saved, 2)
+    assert found["looked_at"] and found["broke"] == len(debrief(saved)["broke"])
+    for m in found["moments"]:
+        assert max(m["others"]) < min(m["nothing"] + [found["broke"]]) and m["gave"] not in m["best"]
+    base = place(saved)[0]
+    steps, _, at = moments(saved, base)
+    i, k = at[0]
+    assert rerun(saved, base, steps, k, i, 7) == rerun(saved, base, steps, k, i, 7)
+    d = debrief(saved, Clothes("housing"), found)
+    assert "made the difference" in text(d) and "made the difference" not in text(debrief(saved))
+    assert "/*DATA*/" not in page(d)

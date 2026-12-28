@@ -56,6 +56,7 @@ def main():
     n.add_argument("--save", default="seat.json", help="the run, written after every action")
     n.add_argument("--after", type=Path, metavar="seat.json", help="the next week at the desk of a saved run, as it was left, with the note of whoever sat there")
     n.add_argument("--report", type=Path, metavar="seat.json", help="do not play: tell the owner what a saved run came to")
+    n.add_argument("--what-if", action="store_true", help="with --report: also look for the single decision that made the difference (some ten seconds)")
     n.add_argument("--page", type=Path, metavar="owner.html", help="with --report: also as a page on which every hand-over and every break can be looked at")
     x = sub.add_parser("exam", help="five desks that together tell whether somebody understands anything or was lucky")
     x.add_argument("--desk", type=int, choices=range(1, 6), help="sit at this one of the five")
@@ -111,7 +112,12 @@ def main():
             try:
                 saved = json.loads(a.report.read_text())
                 wear = saved.get("clothes")
-                d = owner.debrief(saved, Clothes(*wear) if wear else None)
+                found = None
+                if a.what_if:
+                    from .again import what_if
+                    print("Running the week again and again, with one thing done differently. This takes a while.", file=sys.stderr)
+                    found = what_if(saved)
+                d = owner.debrief(saved, Clothes(*wear) if wear else None, found)
             except (OSError, ValueError, KeyError) as e:
                 sys.exit(f"Could not read the week: {e}")
             print(owner.text(d))

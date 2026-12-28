@@ -16,6 +16,7 @@ details{border-top:1px solid var(--line)}summary{cursor:pointer;padding:.7em 0;f
 <section class="band"><div class="in"><h2 id="aimed"></h2><p class="dim">Every mark is something the desk gave to somebody. The higher, the better that person fits it. The larger, the heavier it was.</p>
 <div class="key"><span><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="7" fill="#ffc93c"/></svg>done, or still going round</span><span><svg viewBox="0 0 18 18"><path d="M3 3 15 15M15 3 3 15" stroke="#ff8a66" stroke-width="4"/></svg>broke before anybody finished it</span></div>
 <svg id="plot" role="group" aria-label="How well each hand-over fitted, through the week"></svg><div id="tell" role="status"></div></div></section>
+<section class="band yolk" id="turns" hidden><div class="in"><h2>The decision that made the difference</h2><div id="turned"></div><p style="margin-top:.8em">The week was run again with one thing done differently, and the rest as it was. Trust the direction more than the size.</p></div></section>
 <section class="band deep"><div class="in"><h2>What broke, and where it came from</h2><div id="broke"></div></div></section>
 <section class="band yolk"><div class="in cols"><div><h2>The same week with somebody else there</h2><div id="bars"></div><p id="luck" style="margin-top:.8em"></p></div><div><h2>What did most harm</h2><div id="story"></div></div></div></section>
 <section class="band"><div class="in"><details id="notes" hidden><summary>The note they left for the next one</summary><div id="note"></div></details><details><summary>All hand-overs, as a table</summary><div class="scroll"><table><thead><tr><th>When<th>What it truly was<th>What the desk was told<th class="num">Weight<th>To<th class="num">Fits better than, of 100<th>Best among those they had met<th>End</thead><tbody id="rows"></tbody></table></div></details></div></section>
@@ -50,6 +51,7 @@ const top=Math.max(n,D.habit,D.random,D.nobody,1);for(const [t,v,c] of [["This s
 $("luck").textContent=`Things that broke. Luck alone moves such a number by about ${D.luck} from one week to the next. It hardly moves the fit of what was given away.`;
 $("story").append(...(D.story.length?D.story:["Nothing broke."]).map(t=>{const p=el("p","",t);p.style.marginBottom=".5em";return p}));
 if(D.note){$("notes").hidden=false;$("note").textContent=D.note}
+if(D.turns){$("turns").hidden=false;$("turned").append(...D.turned.map((t,i)=>{const p=el("p",i?"":"lead",t);p.style.margin="0 0 .7em";p.style.maxWidth="75ch";return p}))}
 $("rows").append(...H.map(h=>{const r=el("tr");for(const [v,c] of [[h.when],[h.what],[h.told==h.what?"the same":h.told],[h.weight,"num"],[h.to+(h.met?"":" (never met)")],[pc(h.aim),"num"],[h.best?`${h.best.who}, ${pc(h.best.aim)}`:"nobody met yet"],[end(h)]])r.append(el("td",c||"",v));return r}));
 }
 </script></html>

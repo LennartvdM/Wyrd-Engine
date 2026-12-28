@@ -16,7 +16,8 @@ SPREAD = .353                       # of one blind hand-over. A blind week lies 
 WELL = .8
 
 
-def debrief(saved, clothes=None):
+def debrief(saved, clothes=None, again=None):
+    """again: what `again.what_if` found, to be put into words."""
     base, note = place(saved)
     day, n = saved.get("day", 0), saved["people"]
     s = Seat(saved["seed"], n, saved["actions"], base, day, note)
@@ -72,7 +73,9 @@ def debrief(saved, clothes=None):
     if title:
         title[0] = (lambda x: x[0].upper() + x[1:])(thing(story[0], w.all[story[0]].first)) + ". " + title[0]
     aims = [h["aim"] for h in hands]
-    return {"title": clothes.title if clothes else "", "day": day, "hands": hands, "broke": broke, "aim": sum(aims) / len(aims) if aims else None, "blind": 2 * SPREAD / math.sqrt(len(aims)) if aims else None,
+    turns = again and [{"when": m["when"], "what": thing(m["thing"], m["way"]), "gave": m["gave"] and who(m["gave"]), "aim": m["fits"], "best": [who(c) for c in m["best"]],
+                        "others": sorted(m["others"]), "nothing": sorted(m["nothing"])} for m in again["moments"]]
+    return {"turns": turns, "looked_at": again and again["looked_at"], "title": clothes.title if clothes else "", "day": day, "hands": hands, "broke": broke, "aim": sum(aims) / len(aims) if aims else None, "blind": 2 * SPREAD / math.sqrt(len(aims)) if aims else None,
             "nobody": side["nobody"], "habit": side["ordinary habit"], "random": luck[0], "luck": luck[1], "did": dict(Counter(a["do"] for a in saved["actions"])), "met": len(s.known), "people": n - 1,
             "story": title, "note": s.note, "over": over, "roots": len({root(w, e[2]).id for e in breaks(w, start)})}
 
@@ -91,6 +94,23 @@ def verdict(d):
             + ("So this was not luck." if a > 50 + b else "So this cannot be told from giving things to just anybody."))
 
 
+def span(x):
+    return f"{min(x)}" if min(x) == max(x) else f"{min(x)} to {max(x)}"
+
+
+def turned(d):
+    """In sentences: the single decisions that made a difference."""
+    if d["turns"] is None:
+        return []
+    if not d["turns"]:
+        return [f"None that can be told from chance, of the {d['looked_at']} moments looked at. That does not mean there was none."]
+    said = []
+    for m in d["turns"]:
+        did = f"the desk gave {m['what']} to {m['gave']}, who fits it better than {100 * m['aim']:.0f} of 100" if m["gave"] else f"the desk still had {m['what']}, and left it there"
+        said.append(f"{m['when']}: {did}. Had it gone to {', '.join(m['best'][:-1])} or {m['best'][-1]}, {span(m['others'])} things would have broken instead of {len(d['broke'])}. Small changes that mean nothing come to {span(m['nothing'])}.")
+    return said
+
+
 def text(d):
     why = Counter(b["why"] for b in d["broke"])
     lines = [f"Broke this week: {len(d['broke'])}.  The same week with nobody: {d['nobody']}, with ordinary habit: {d['habit']}, giving everything to just anybody: {d['random']}.",
@@ -98,9 +118,10 @@ def text(d):
              "What broke:"] + [f"  {why[k]:3} {v}" for k, v in WHY.items() if why[k]]
     lines += [f"  {sum(b['away'] for b in d['broke'])} of them at night or in the weekend", "",
               "What they did:  " + ", ".join(f"{a} {n}x" for a, n in sorted(d["did"].items(), key=lambda x: -x[1])) + f". Met {d['met']} of {d['people']}.", "", "What did most harm:"]
-    return "\n".join(lines + ["  " + x for x in d["story"]])
+    lines += ["  " + x for x in d["story"]]
+    return "\n".join(lines + (["", "The decision that made the difference:"] + ["  " + x for x in turned(d)] if d["turns"] is not None else []))
 
 
 def page(d):
-    data = json.dumps({**d, "verdict": verdict(d), "whys": WHY}).replace("<", "\\u003c")
+    data = json.dumps({**d, "verdict": verdict(d), "turned": turned(d), "whys": WHY}).replace("<", "\\u003c")
     return (Path(__file__).parent / "static" / "owner.html").read_text(encoding="utf-8").replace("/*DATA*/null", data)
