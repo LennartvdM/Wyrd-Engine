@@ -24,7 +24,7 @@ With it came: what is too light to mention is put down half done, and is back th
 | 10 | 27 | 98 | 97 |
 | 6 | 18 | 44 | 32 |
 A script that visits everybody in turn and hands on by direction got 55 on place 10 and 35 on place 6. (The weeks are not quite those of today: names and news were mended afterwards, the law was not.)
-**The story nobody wrote.** Same Monday, 48 against 27. Number 1 had one small thing that they dealt with themselves, twice a day. On Thursday they passed it on; through 21 and 73 it reached the desk. One player kept it, "expecting it to break whoever got it", and worked on it seven times without getting anywhere. On Friday at 18:10, an hour after closing, it broke on the desk, and by eleven that evening there were 14 breaks on eleven different carriers. In the other run it was passed from hand to hand for days and broke once.
+**The story nobody wrote.** Same Monday, 48 against 27. Number 1 had one small thing that they dealt with themselves, twice a day. On Thursday they passed it on; through 21 and 73 it reached the desk. One player kept it, "expecting it to break whoever got it", and worked on it seven times without getting anywhere. On Friday at 18:10, an hour after closing, it broke on the desk, and by eleven that evening there were 14 breaks on eight carriers, the desk among them. In the other run it was passed from hand to hand for days and broke once.
 **What they said was unfair or dead**, still open:
 - Monday begins full, and four or five things break before anybody can know that handing on is the answer.
 - From Wednesday a good desk is nearly idle, while elsewhere things go on breaking that nobody tells it about. All three had seen no break outside their own desk. Breaks elsewhere are the larger part.
