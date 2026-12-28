@@ -7,6 +7,38 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## How many weeks to tell skill from luck: five, at the right desks (0.33.0, `exam.py`)
+400 places; at each, four weeks of three scripts: gives the heaviest to just anybody (blind), first visits 12 people, first visits all 39.
+| | blind | knows 12 | knows all |
+|---|---|---|---|
+| breaks | 23.4 | 18.7 | 18.2 |
+
+- **Knowing twelve people is worth as much as knowing everybody.** Neither is clearly better anywhere.
+- **At places taken at random it takes about 23 weeks** to see that somebody looks before they give (one chance in twenty of a false alarm, four in five of seeing it). Counting different things that broke, not every time, brings that to 14. Not taken: the subject is told that every break counts.
+- **At places where blind handing-out goes worst, five are enough.** Picked only by how badly the blind one does, not by how well the clever script does, and then measured with new dice. These are desks in trouble: they begin 91 to 98 percent full, and break three times as much as an ordinary place. The result says something about such desks.
+- A week is worth the share of sixty blind weeks it beats. No model of the numbers needed, and the chance for five together is exact arithmetic.
+
+The exam passes blind 3 in 100, "knows 12" 84, "knows all" 92. Working on everything oneself passes never: 0 of 5000.
+**It does not rank good subjects.** The two scripts that look cannot be told apart by it, and the shares run into their ceiling.
+
+**First subject: a strong agent, five separate blind sittings, one a desk, without memory of the others.**
+| desk | broke | blind, mean | better than, of 100 blind weeks |
+|---|---|---|---|
+| 1 | 52 | 73 | 99 |
+| 2 | 31 | 62 | 100 |
+| 3 | 38 | 68 | 100 |
+| 4 | 59 | 75 | 96 |
+| 5 | 25 | 50 | 96 |
+
+By luck: less than once in 1000. **This is the first real evidence that whoever sits there can understand the place.** All five went the same way: visit 20 to 28 people, note skill and room, match. That is also what the script does, and next to the script they are not clearly better (they beat 73, 94, 85, 25 and 67 of 100 of its weeks).
+Not quite sterile: players 4 and 5 used a helper file of the same name outside their own folders. Three requests of 4 went to desk 5 and were refused. Every action in both logs was ordered by its own player, so the results stand. Next time: say that helpers too belong in the own folder.
+**What they found unfair, and what became of it:**
+- Desks 1, 2 and 5: the worst harm began before 08:30 on the first morning. True. Counted from the moment the desk is taken now, and BLIND drawn again. The table above is in the new count.
+- All five: own things explode in nights and weekends, "from nothing to 40", without warning. It is the law, and it is the same for everybody there. But now each thing shows what it weighed when you went home, so that you can see which grow fast.
+- Breaks elsewhere are never told. That stays: it is what the end is for.
+
+**Next:** they all find the same way of working, and so does a script of twenty lines. That is the weak spot now: one recipe solves it. What would make looking who is good with what not enough, without a new rule tacked on? First look at which matters still break for somebody who does it right.
+
 ## A page for a person, and an honest yardstick (0.32.0)
 The law is untouched. **The page** has things in words now, the heaviest written largest, in place of a dial with numbers. Who somebody knows is sorted by what they are good with; a thing can be given from the card of whoever was visited. Words are on by default (`--clothes none` takes them off).
 **People say what became of what you gave them** (`_became`), as far as they trust the desk: still have it, done, broke, or passed on and to whom.
@@ -28,7 +60,6 @@ The law is untouched. **The page** has things in words now, the heaviest written
 Habit and just anybody do not differ (-1.7, 1.5). Looking beats just anybody by 7.2 (1.3), but in 45 places of 64, not in all. And the same blind handing-out comes out 6.6 apart (standard deviation) within one place, by luck alone. So **beating nobody or habit in one week proves very little**, and what I wrote about single players was too generous. On place 2, the default until now, blind handing-out had 28, 28, 8, 6, 7, 8: the players' 5 and 9 there showed nothing. The ending and the report now show just anybody as well (mean of five), and say how much is luck. The last four players against it: 12 to 15, 23 to 43, 21 to 33, 13 to 21. All four better, which is something, not much.
 **Default place is 74 now**, chosen out of 80 because looking pays there (habit 40, just anybody about 20, script 9). Chosen, so not typical: do not quote its numbers as if they were.
 
-**Next:** one week cannot tell skill from luck. For whoever wants to measure a person or an agent: the same subject at several desks, set against just anybody at those same desks, with the uncertainty said out loud. How many desks does it take?
 
 ## People tell what the law remembers (0.31.0)
 Nothing was added to the law and no story was written. Each burden already has a past. `Seat._tells` says it: how often this person came with it in two weeks, what it broke off from, whose it is and how many had it, who finished it the last time, since when they have it. All of it is true; a test looks every sentence up in the events. **How much somebody says depends on their tie to the desk:** coolly nothing, as anybody the first of these, warmly all. Nine players had asked what the greeting was for.

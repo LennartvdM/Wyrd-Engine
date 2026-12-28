@@ -20,17 +20,17 @@ def names():
 
 
 class Clothes:
-    def __init__(self, name):
+    def __init__(self, name, shift=0):
         path = HERE / f"{name}.txt" if name in names() else Path(name)
         lines = [x.strip() for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
         self.title, rows = lines[0], [[y.strip() for y in x.split("|")] for x in lines[1:]]
         if len(rows) != 12 or any(len(r) < 2 or not all(r) for r in rows):
             raise ValueError(f"{path}: a title and then twelve lines, each: good with | something | something. Found {len(rows)} lines.")
-        self.said = {}
+        self.said, self.shift = {}, shift       # shift: other names, for another place
         self.kinds, self.things = [r[0] for r in rows], [r[1:] for r in rows]
 
     def who(self, n):
-        return f"{NAMES[(n - 1) % len(NAMES)]} ({n})"
+        return f"{NAMES[(n - 1 + self.shift) % len(NAMES)]} ({n})"
 
     def thing(self, burden, point):
         return self.things[point][burden % len(self.things[point])]

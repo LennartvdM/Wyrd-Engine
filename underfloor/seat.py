@@ -8,6 +8,7 @@ import json
 import math
 import random
 import re
+import statistics
 from collections import Counter, defaultdict
 
 from .beat import DAY, NOTICE, STEP, Beat
@@ -29,6 +30,7 @@ POST /api/act    one thing at a time, as JSON. Time passes while you do it, and 
   {{"do": "wait", "minutes": 60}}               without minutes: until somebody comes
 point: 0 to 11, like the hand of a clock. As told by whoever told you, so not exact. loud: 1 to 5, how it sounds.
 weight: the same measure everywhere. You can hold 100 altogether; above that the heaviest thing slips from your hands. Others can hold less or more, so on a visit you also see how full they are, in percent, and how much room that leaves, in your measure. Give somebody more than that and something breaks.
+weighed_last_evening: what it weighed when you went home..
 tells: what they say about it. All of it is true. How much somebody tells you depends on how much they trust you, and so does how they greet you.
 you_knew_it_as: it is the same thing you had or saw before, under that name. Things turn, and are then called something else.
 about_what_you_gave: on a visit, what they say became of things you gave them. Also true, and also a matter of trust.
@@ -60,6 +62,7 @@ class Seat:
         self.past = defaultdict(list)       # what happened to each thing, for people to tell about
         for e in self.w.events:
             self.past[e[2]].append(e)
+        self.evening = {}                   # what everything weighed when the desk went home
         self.lay, self.faded = {}, set()    # what lay on the desk a moment ago, and what went away by itself
         self.felt = set()           # what the desk has worked on itself, and so knows at first hand
         self.known = {}             # who has been visited, and what was seen there last
@@ -195,20 +198,20 @@ class Seat:
         over = {}
         if self.w.now >= self.end:
             if not self.verdict:
-                b = beside(self.seed, self.people, self.day)
+                b, luck = beside(self.seed, self.people, self.day), blindly(self.seed, self.people, self.day)
                 w = finish(copy.deepcopy(self))
                 first, story = tale(w, self.start)
                 if first is not None:           # so that it can be given a name
                     self.of["x1"], self.where["x1"] = first, {"id": "x1", "point": round(w.all[first].first % math.tau / math.tau * 12) % 12}
-                    broke = next(e[0] for e in w.events if e[1] == "break" and e[2] == first and e[0] >= self.start)
+                    broke = next(e[0] for e in w.events if e[1] == "break" and e[2] == first and e[0] >= self.start + OPEN)
                     if knew := [n for n, i in self.of.items() if i == first and self.named.get(n, math.inf) <= broke]:
                         self.where["x1"]["point"] = self.where[knew[-1]]["point"]       # as the desk knew it then
                 self.verdict = {"broke_in_the_whole_place": len(breaks(w, self.start)), "with_nobody_at_the_desk": b["nobody"], "with_somebody_who_does_what_anybody_does": b["ordinary habit"],
-                                "with_somebody_who_gives_everything_to_just_anybody": blindly(self.seed, self.people, self.day),
+                                "with_somebody_who_gives_everything_to_just_anybody": luck[0], "luck_alone_makes_a_difference_of": luck[1],
                                 "what_did_most_harm": story}
             over = {"verdict": self.verdict}
         return {**over, "now": when(self.w.now), "over": self.w.now >= self.end, "holding": round(100 * sum(b.weight for b in self.w.b if b.at == 0) / holds),
-                "on_your_desk": [{**self.where[n], "weight": round(100 * b.weight / holds, 1)} for n, b in mine.items()],
+                "on_your_desk": [{**self.where[n], "weight": round(100 * b.weight / holds, 1), **({"weighed_last_evening": round(100 * self.evening[b.id] / holds, 1)} if b.id in self.evening else {})} for n, b in mine.items()],
                 "and_small_things": sum(b.at == 0 for b in self.w.b) - len(mine),
                 "news": self.news[-12:], "visited": list(self.known.values()), "people": f"1 to {self.people - 1}", "until": f"{LONG[(self.day + 4) % 5]} 17:00"}
 
@@ -229,7 +232,7 @@ class Seat:
             self._look()
             left -= STEP
             if self.w.now % DAY >= SHUT and self.w.now < self.end:
-                self.hands = None
+                self.hands, self.evening = None, {b.id: b.weight for b in self.w.b if b.at == 0}
                 morning = self.w.now // DAY + 1
                 self._until((morning + (7 - morning % 7 if morning % 7 > 4 else 0)) * DAY + OPEN)
                 if self.w.now < self.end:
@@ -334,7 +337,8 @@ def finish(s):
 
 
 def breaks(w, start):
-    return [e for e in w.events if e[1] == "break" and start <= e[0] < start + 7 * DAY]
+    """From the moment the desk is taken to the end of the seventh day. What broke in the night before is not yet theirs."""
+    return [e for e in w.events if e[1] == "break" and start + OPEN <= e[0] < start + 7 * DAY]
 
 
 def beside(seed, people, day, base=None):
@@ -347,20 +351,24 @@ def beside(seed, people, day, base=None):
     return out
 
 
+def blind(seed, people, day, base, k):
+    """How much breaks with somebody who gives the heaviest thing to just anybody, again and again. k: another roll of the dice."""
+    r, s = random.Random(k), Seat(seed, people, (), base, day)
+    while s.w.now < s.end:
+        mine = s.mine()
+        try:
+            s.act({"do": "hand", "id": max(mine, key=lambda n: mine[n].weight), "to": r.randrange(1, people)} if mine else {"do": "wait"}, look=False)
+        except Refused:
+            s.act({"do": "wait", "minutes": 10}, look=False)
+    return len(breaks(finish(s), s.start))
+
+
 def blindly(seed, people, day, base=None, times=5):
-    """The same week with somebody who gives the heaviest thing to just anybody, again and again. The mean of a few, because it is
-    luck: one such week differs from the next by six or seven. Whoever does not do clearly better has not shown to understand anything."""
-    base, sums = base or Beat(seed, people).run(WEEKS * 7 + day), []
-    for k in range(times):
-        r, s = random.Random(k), Seat(seed, people, (), base, day)
-        while s.w.now < s.end:
-            mine = s.mine()
-            try:
-                s.act({"do": "hand", "id": max(mine, key=lambda n: mine[n].weight), "to": r.randrange(1, people)} if mine else {"do": "wait"}, look=False)
-            except Refused:
-                s.act({"do": "wait", "minutes": 10}, look=False)
-        sums.append(len(breaks(finish(s), s.start)))
-    return round(sum(sums) / times)
+    """The mean of a few blind weeks, and how far one lies from the next. Whoever does not do clearly better has not shown to
+    understand anything."""
+    base = base or Beat(seed, people).run(WEEKS * 7 + day)
+    sums = [blind(seed, people, day, base, k) for k in range(times)]
+    return round(statistics.mean(sums)), max(1, round(statistics.stdev(sums)))
 
 
 def soured(w, start, broke):
@@ -383,10 +391,10 @@ def tale(w, start):
     if not broke:
         return None, []
     top = Counter(root(w, e[2]).id for e in broke).most_common(1)[0][0]
-    one = lambda n, t=start: f"number {n}" if n else "you" if t >= start else "the one who sat here before you"
-    at = lambda t: when(t + STEP) + (", before you came:" if t < start else "")
+    one = lambda n, t=start + OPEN: f"number {n}" if n else "you" if t >= start + OPEN else "the one who sat here before you"
+    at = lambda t: when(t + STEP) + (", before you came:" if t < start + OPEN else "")
     ev = [e for e in w.events if start - 3 * DAY <= e[0] < start + 7 * DAY and e[1] in ("pass", "break", "done") and root(w, e[2]).id == top]
-    all_breaks = [e for e in ev if e[1] == "break" and e[0] >= start]
+    all_breaks = [e for e in ev if e[1] == "break" and e[0] >= start + OPEN]
     first = all_breaks[0]
     chain = []
     for e in ev:                            # the way it went before it broke for the first time
@@ -420,11 +428,12 @@ def report(saved):
     s = Seat(saved["seed"], saved["people"], saved["actions"], base, day)
     w = finish(s)
     broke, others = breaks(w, s.start), beside(saved["seed"], saved["people"], day, base)
+    luck = blindly(saved["seed"], saved["people"], day, base)
     late = sum((e[0] // DAY) % 7 > 4 for e in broke)
     heard = {root(w, i).id for t, what, i, a, z, _ in w.events if what == "pass" and z == 0 and t >= s.start}
     away = Counter(root(w, e[2]).id for e in broke)
-    lines = [f"Broke this week: {len(broke)}.  The same week with nobody: {others['nobody']}, with ordinary habit: {others['ordinary habit']}, giving everything to just anybody: {blindly(saved['seed'], saved['people'], day, base)}.",
-             "Luck alone makes one such week differ from the next by six or seven, so one week says little about whoever sat there.",
+    lines = [f"Broke this week: {len(broke)}.  The same week with nobody: {others['nobody']}, with ordinary habit: {others['ordinary habit']}, giving everything to just anybody: {luck[0]}.",
+             f"Luck alone makes one such week differ from the next by about {luck[1]}, so one week says little about whoever sat there. (./run exam)",
              f"At the desk itself: {sum(e[4] == 0 for e in broke)}.  From something the desk had in its hands this week: {sum(root(w, e[2]).id in heard for e in broke)}.",
              f"In the weekend: {late}.  Broke on somebody straight from the desk: {soured(w, s.start, broke)}x.",
              "What did it:  " + ", ".join(f"{a} {n}x" for a, n in Counter(x["do"] for x in saved["actions"]).most_common())]

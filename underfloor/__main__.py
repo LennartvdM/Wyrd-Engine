@@ -1,4 +1,4 @@
-"""python -m underfloor [serve|play|fair|report|beat|seat|pack]"""
+"""python -m underfloor [serve|play|fair|report|beat|seat|exam|pack]"""
 import argparse
 import json
 import sys
@@ -55,6 +55,12 @@ def main():
     n.add_argument("--port", type=int, default=8700)
     n.add_argument("--save", default="seat.json", help="the run, written after every action")
     n.add_argument("--report", type=Path, metavar="seat.json", help="do not play: tell the owner what a saved run came to")
+    x = sub.add_parser("exam", help="five desks that together tell whether somebody understands anything or was lucky")
+    x.add_argument("--desk", type=int, choices=range(1, 6), help="sit at this one of the five")
+    x.add_argument("--who", default="somebody", help="a name for the subject, for the file")
+    x.add_argument("--host", default="127.0.0.1")
+    x.add_argument("--port", type=int, default=8700)
+    x.add_argument("--judge", type=Path, nargs="+", metavar="exam-ana-1.json", help="do not play: what the saved desks of one subject come to")
     k = sub.add_parser("pack", help="build the tarball")
     k.add_argument("--out", default="dist")
     argv = sys.argv[1:]
@@ -80,14 +86,29 @@ def main():
         from .beat import page
         a.out.write_text(page(a.seed, a.people), encoding="utf-8")
         print(a.out)
-    elif a.cmd == "seat":
+    elif a.cmd == "exam" and a.judge:
+        from .exam import judge
+        try:
+            print(judge([json.loads(f.read_text()) for f in a.judge]))
+        except (OSError, ValueError, KeyError) as e:
+            sys.exit(str(e))
+    elif a.cmd == "exam" and not a.desk:
+        print("Five desks, five working days each. The subject sits at all five, each once:\n"
+              + "\n".join(f"  ./run exam --desk {n} --who ana" for n in range(1, 6)) + "\nThen:\n  ./run exam --judge exam-ana-*.json")
+    elif a.cmd in ("seat", "exam"):
         from . import seat
+        if a.cmd == "exam":
+            from .exam import DAY_ONE, DESKS, PEOPLE
+            a.seed, a.people, a.day, a.report, a.save = DESKS[a.desk - 1], PEOPLE, DAY_ONE, None, f"exam-{a.who}-{a.desk}.json"
+            a.clothes = ("housing", "school")[a.desk % 2]
+            if Path(a.save).exists():
+                sys.exit(f"{a.save} is there already. Each desk is sat once.")
         if a.report:
             print(seat.report(json.loads(a.report.read_text())))
         else:
             from .clothes import Clothes
             try:
-                clothes = None if a.clothes == "none" else Clothes(a.clothes)
+                clothes = None if a.clothes == "none" else Clothes(a.clothes, 23 * a.desk if a.cmd == "exam" else 0)
             except (OSError, ValueError) as e:
                 p.error(str(e))
             http = seat.serve(a.seed, a.people, a.port, a.save, a.host, a.day, clothes)

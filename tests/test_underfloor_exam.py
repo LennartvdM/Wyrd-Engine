@@ -1,0 +1,95 @@
+"""Five desks that tell understanding from luck."""
+import json
+import random
+
+import pytest
+
+from underfloor.beat import Beat
+from underfloor.exam import BLIND, DAY_ONE, DESKS, PEOPLE, TIMES, chance, judge, share
+from underfloor.seat import WEEKS, Refused, Seat, blind
+
+
+def week(desk):
+    return Beat(desk, PEOPLE).run(WEEKS * 7 + DAY_ONE)
+
+
+def sit(desk, look, dice=0):
+    """look: goes round to see who is good with what, and gives things to them. Else to just anybody."""
+    r, s = random.Random(dice), Seat(desk, PEOPLE, (), week(desk), DAY_ONE)
+    near = lambda a, b: min((a - b) % 12, (b - a) % 12)
+    who = r.sample(range(1, PEOPLE), PEOPLE - 1)
+    while s.w.now < s.end:
+        d, a = s.desk(), {"do": "wait"}
+        for b in sorted(d["on_your_desk"], key=lambda b: b["weight"]):
+            fit = [p for p in d["visited"] if near(p["good_at_point"], b["point"]) < 2 and p["number"] != b["from"]] if look else [{"number": r.choice(who), "full_percent": 0}]
+            if fit:
+                a = {"do": "hand", "id": b["id"], "to": min(fit, key=lambda p: p["full_percent"])["number"]}
+        if look and a["do"] == "wait" and len(d["visited"]) < 25:
+            a = {"do": "visit", "to": who[len(d["visited"])]}
+        try:
+            s.act(a, look=False)
+        except Refused:
+            s.act({"do": "wait", "minutes": 10}, look=False)
+    return {"seed": desk, "people": PEOPLE, "day": DAY_ONE, "actions": s.actions}
+
+
+def test_the_blind_weeks_in_the_book_are_those_of_this_law():
+    assert set(BLIND) == set(DESKS) and all(len(b) == TIMES for b in BLIND.values())
+    for d in DESKS:
+        assert blind(d, PEOPLE, DAY_ONE, week(d), 3) == BLIND[d][3], "the law has changed: draw BLIND again"
+
+
+def test_chance_is_what_dice_say():
+    r = random.Random(1)
+    for m in (.5, .65, .8):
+        dice = sum(sum(r.random() for _ in range(5)) >= 5 * m for _ in range(40000)) / 40000
+        assert abs(chance([m] * 5) - dice) < .01
+    assert chance([.9]) == pytest.approx(.1) and chance([0] * 5) == pytest.approx(1)
+
+
+def test_blind_weeks_hardly_ever_pass():
+    r = random.Random(2)
+    passed = sum(chance([share(d, r.choice(BLIND[d])) for d in DESKS]) < .05 for _ in range(4000)) / 4000
+    assert .02 < passed < .07
+
+
+def test_who_looks_is_told_from_who_does_not():
+    said = judge([sit(d, True) for d in DESKS])
+    assert "So this was not luck." in said, said
+    said = judge([sit(d, False, 1) for d in DESKS])
+    assert "may well have been luck" in said, said
+
+
+def test_a_desk_counts_once_and_only_when_sat_to_the_end():
+    one = {"seed": DESKS[0], "people": PEOPLE, "day": DAY_ONE, "actions": [{"do": "wait"}]}
+    with pytest.raises(ValueError, match="not sat to the end"):
+        judge([one])
+    with pytest.raises(ValueError, match="not a desk"):
+        judge([{**one, "seed": 1}])
+    done = dict(one)
+    s = Seat(DESKS[0], PEOPLE, (), week(DESKS[0]), DAY_ONE)
+    done["actions"] = []
+    while s.w.now < s.end:
+        s.act({"do": "wait", "minutes": 2400}, look=False)
+    done["actions"] = json.loads(json.dumps(s.actions))
+    assert "4 of the 5 desks still to be sat" in judge([done])
+    with pytest.raises(ValueError, match="twice"):
+        judge([done, done])
+
+
+def test_what_broke_before_the_desk_was_taken_is_not_counted_and_not_blamed():
+    from underfloor.seat import OPEN, breaks, finish, tale
+    s = Seat(DESKS[4], PEOPLE, (), week(DESKS[4]), DAY_ONE)
+    w = finish(s)
+    early = [e for e in w.events if e[1] == "break" and s.start <= e[0] < s.start + OPEN]
+    assert early and not set(early) & set(breaks(w, s.start))
+    assert all(e[0] >= s.start + OPEN for e in breaks(w, s.start)) and tale(w, s.start)[1]
+
+
+def test_the_desk_sees_what_grew_while_it_slept():
+    s = Seat(DESKS[1], PEOPLE, (), week(DESKS[1]), DAY_ONE)
+    assert not any("weighed_last_evening" in b for b in s.desk()["on_your_desk"])
+    while s.w.now < s.start + 1440:
+        s.act({"do": "wait"}, look=False)
+    seen = [b for b in s.desk()["on_your_desk"] if "weighed_last_evening" in b]
+    assert seen and any(b["weight"] > b["weighed_last_evening"] for b in seen)
