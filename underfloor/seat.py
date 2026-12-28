@@ -188,6 +188,9 @@ class Seat:
         for b in w.b:
             if b.at == b.home == 0 and b.weight > NOTICE and b.id not in self.names.values():
                 self.news.append(f"{when(w.now)}  Something of your own begins to weigh: {self._came(b, 0, w.now)}.")
+        for b in w.b:       # what was too light to notice when the desk was taken over has no name yet
+            if b.at == 0 and b.home and b.weight > NOTICE and "unseen" not in w.off and not any(x == b.id and n[0] == "c" for n, x in self.names.items()):
+                self.news.append(f"{when(w.now)}  Something that was lying here all along begins to weigh: {self._came(b, b.path[-2] if len(b.path) > 1 else b.home, None)}.")
         self.read = len(w.events)
         here = {i.id: n for n, i in self.mine().items()}
         for i, n in self.lay.items():
@@ -294,6 +297,8 @@ class Seat:
             gone = b.at != 0 or b.weight <= NOTICE and not b.home or b.weight == 0
             broke = any(f"  {a['id']} slips" in x for x in self.news[seen:])
             said = "It broke." if broke else "Hardly anything is left of it. It is your own, so it will be back." if gone and b.at == b.home == 0 else "It is done." if gone else "It is lighter, and what is left has turned." if b.weight < was * .97 and abs(b.way - way) > .5 else "It gets lighter." if b.weight < was * .97 else "It gets heavier." if b.weight > was * 1.02 else "It makes no difference."
+            if w.now // DAY != t // DAY:
+                said = f"The day was over before you were. This morning: {said[0].lower() + said[1:]}"
         elif do == "hand":
             to = self._who(a.get("to"))
             if not w.awake(w.c[to]) or w.engaged.get(to) == w.now:
@@ -461,7 +466,8 @@ def tale(w, start):
 
 def place(saved):
     """The first morning of a saved week: a place of a quarter of a year old, or as the one before left it, with their note."""
-    off = () if saved.get("law", 1) == LAW else ("rest",)       # up to 0.35.0 a finished thing fell back to somebody who slept
+    off = {1: ("rest", "unseen"), 2: ("unseen",)}.get(saved.get("law", 1), ())
+    # 1, up to 0.35.0: a finished thing fell back to somebody who slept. 2, up to 0.39.0: what was light on the first morning was never shown
     if not saved.get("after"):
         return Beat(saved["seed"], saved["people"], off=off).run(WEEKS * 7 + saved.get("day", 0)), None
     was = saved["after"]

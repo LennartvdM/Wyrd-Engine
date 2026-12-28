@@ -124,3 +124,25 @@ def test_the_orderly_script_does_what_the_verdict_says_of_it():
         assert abs(100 * sum(got) / 5 - SENSIBLE[people]) < 20
         assert len(s.known) <= 20
         assert f"beats {SENSIBLE[people]} of 100" in judge(runs)
+
+
+def test_nothing_of_any_weight_lies_on_the_desk_without_a_name():
+    """At this desk two crumbs of others lie there on the first morning, too light to notice. When they grow, they are seen."""
+    from underfloor.beat import NOTICE
+    from underfloor.seat import place
+    saved = {"seed": 613, "people": 40, "day": DAY_ONE}
+    unseen = {}
+    for law in (2, LAW):
+        s, unseen[law] = Seat(613, 40, (), place({**saved, "law": law})[0], DAY_ONE), 0
+        while s.w.now < s.end:
+            s.act({"do": "wait"}, look=False)
+            shown = {b.id for b in [*s.mine().values(), *s.asleep().values()]}
+            unseen[law] += sum(b.at == 0 and b.weight > NOTICE and b.id not in shown for b in s.w.b)
+    assert unseen[2] and not unseen[LAW]
+
+
+def test_work_that_runs_into_the_evening_says_so():
+    s = Seat(673, 40, (), week(673, 40), DAY_ONE)
+    s.act({"do": "wait", "minutes": 500}, look=False)
+    said = s.act({"do": "work", "id": next(iter(s.mine())), "minutes": 480})
+    assert said["now"].endswith("08:30") and said["result"].startswith("The day was over before you were.")

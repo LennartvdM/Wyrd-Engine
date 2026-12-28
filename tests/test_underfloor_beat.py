@@ -479,7 +479,7 @@ def test_nothing_reaches_anybody_in_their_sleep():
 def test_a_saved_week_is_run_by_the_law_it_was_sat_under():
     from underfloor.seat import place
     old, new = place({"seed": 3, "people": 40, "day": 2})[0], place({"law": LAW, "seed": 3, "people": 40, "day": 2})[0]
-    assert old.off == {"rest"} and not new.off and old.events != new.events
+    assert old.off == {"rest", "unseen"} and place({"law": 2, "seed": 3, "people": 40, "day": 2})[0].off == {"unseen"} and not new.off and old.events != new.events
     assert old.events == Beat(3, 40, off=("rest",)).run(93).events
 
 

@@ -23,7 +23,7 @@ import random
 from dataclasses import dataclass, field
 
 DAY, STEP = 1440, 10
-LAW = 2                             # goes up when the law changes, so that a saved week is always run by the law it was sat under
+LAW = 3                             # goes up when the law changes, so that a saved week is always run by the law it was sat under
 SHARE = .1                          # how much of a break reaches somebody who leans on it with their whole weight
 DUST = .02                          # what is left of a finished thing
 NOTICE = .1                         # lighter than this and nobody looks at it

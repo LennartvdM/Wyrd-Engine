@@ -7,6 +7,26 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## The advice elsewhere: not shown to help. And something nobody could see (0.40.0)
+**The fair test of 0.39.** Five desks nobody had looked at (4001 to 4005, named before anything was known of them), two fresh players at each, one with the advice and one without, the rest of what they were told word for word the same. Aim was named beforehand as what counts.
+| desk | 4001 | 4002 | 4003 | 4004 | 4005 | mean |
+|---|---|---|---|---|---|---|
+| aim without | .92 | .85 | .89 | .87 | .84 | .87 |
+| aim with | .91 | .88 | .92 | .94 | .88 | **.90** |
+| broke without | 23 | 41 | 19 | 14 | 41 | 28 |
+| broke with | 7 | 48 | 12 | 11 | 91 | **34** |
+| orderly script, broke (12 weeks) | 10 | 48 | 20 | 16 | 44 | 28 |
+| orderly script, aim | .89 | .87 | .89 | .90 | .87 | .88 |
+| just anybody, broke (40 weeks) | 12 | 67 | 43 | 33 | 96 | 50 |
+
+Aim +.030 ± .014 at five desks: chance does that about once in ten. Breaks +6 ± 12: nothing. At the desks the advice was written from it was +.06. So **half or more of last hour's "learning" was the place, or luck**, and that agents learn from such advice is not shown. If there is something, it is small, and it does not show in what breaks. Without advice agents do here about what the orderly script does.
+What went wrong at 4005 with advice: own radiator kept on Wednesday night "because nobody fits", 3 became 20; the tap given away, broke elsewhere on Saturday, came back, burst. At 4003 the same: 6 became 43 overnight. The advice says so in rule 2. Knowing it does not help on the first evening, when nobody is known yet.
+**A hole in the desk itself.** At 4002 both players sat on Friday evening with an empty list and "holding 25", and both saw it and wondered. What others' things weighed less than can be noticed on the first morning never got a name; when it grew it stayed out of sight, could not be worked on, given away or asked about, and on Sunday it burst: 23 and 28 breaks after it. Not wicked, just unfair, and against my own rule that everything that can hurt can be seen. **Repaired:** "Something that was lying here all along begins to weigh". A test watches that nothing of any weight lies there without a name.
+How far back does it go? All 15 saved exam weeks, and the pairs of the notes for the next one: none had it. (Eleven of the very first weeks are saved in an older form and were not looked at.) Three of the ten exam desks have such crumbs, only at desk 613 do they ever grow; its blind weeks are drawn again (mean 44.8, now 44.9). `LAW = 3` for this, so older weeks still replay as they were sat. Desk 4002 counts for neither side above; without it aim is +.030, breaks +6.
+Also: work that runs past 17:00 said "it gets heavier" though the work had made it lighter: the night was in it. It says now that the day was over first.
+
+**Next:** stop asking whether agents beat scripts at *aim*; they are level, and it is not where the breaks come from. Both lose their weeks in the same two places: the first evening, when nobody is known, and the weekend, when what was given away comes back. A script can say what the best is one can do on the first evening not knowing anybody (keep, give to just anybody, work on it late), and whether players do that.
+
 ## Advice from what the owner sees, and a better script to measure against (0.39.0)
 **Correction first.** An hour ago I wrote that the exam with 100 people tells an agent from a script. It told an agent from *my* script, which gave the lightest thing first, minded nobody's room and did nothing about Friday. `exam.sensible` sees no more than a subject and does the plain thing: heaviest first, to whoever fits and has room, otherwise go and see somebody new, everything off the desk on Friday. It is the yardstick now, and the verdict names it.
 | visits | 0 | 5 or 6 | 10 | 20 | 35 or 30 |
@@ -32,7 +52,6 @@ What the advice found by itself in 517 hand-overs: fits 80 or better, 1% broke w
 **Desk 4 again** (79): own thing given away asleep on Friday, passed on, broke elsewhere, came back to the empty desk, 22 more. The same as the player before them there. The larger trial of 0.38 says the law is better off this way.
 **Said by five of ten players:** "what they are good with changed between visits". Counted over the ten weeks: of 123 second visits 16 gave another answer, 15 with more trust and then nearer the truth, one with less trust and further off. Nobody's skill itself moved. The help now says to believe what was said at the warmest greeting.
 
-**Next, first of all:** the same advice at five desks it was not written from, with and without, side by side. Only that says whether agents learn or remember. What stands between .89 and what a script that sees everything does is not aim any more. It is what goes on between others. What could a desk do about that, that is not visiting? Perhaps nothing, and then that is the honest limit of a desk.
 
 ## An exam with 100 people (0.38.0)
 `./run exam --people 100`. Desks 3028, 3080, 3085, 3092, 3113: five of 140 places, chosen for the difference between just anybody and a script that sees everything, before any agent had sat there. Sixty blind weeks each.

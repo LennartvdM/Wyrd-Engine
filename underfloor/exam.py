@@ -8,8 +8,8 @@ are worth a half on average, so five of them say how likely it is that somebody 
 import math
 import random
 
-from .beat import DAY, LAW, Beat
-from .seat import SHUT, WEEKS, Refused, Seat, breaks, finish
+from .beat import DAY, Beat
+from .seat import SHUT, WEEKS, Refused, Seat, breaks, finish, place
 
 DESKS = {40: (673, 490, 446, 661, 613), 100: (3028, 3080, 3085, 3092, 3113)}         # by the number of people
 DAY_ONE, TIMES = 2, 60
@@ -19,7 +19,7 @@ BLIND = {
     490: (70, 50, 59, 54, 71, 67, 66, 63, 52, 59, 58, 66, 66, 65, 44, 72, 56, 64, 63, 49, 66, 62, 52, 57, 45, 56, 61, 55, 69, 41, 37, 52, 64, 53, 52, 66, 39, 57, 53, 61, 57, 43, 42, 58, 72, 54, 83, 57, 56, 56, 41, 47, 44, 66, 67, 57, 60, 60, 44, 45),
     446: (57, 77, 96, 84, 67, 70, 79, 55, 122, 67, 83, 60, 57, 50, 72, 92, 86, 99, 98, 74, 77, 83, 70, 82, 67, 67, 69, 90, 73, 79, 88, 56, 76, 77, 85, 67, 80, 76, 89, 61, 73, 68, 82, 62, 78, 75, 74, 82, 84, 78, 68, 78, 53, 81, 85, 58, 74, 86, 70, 74),
     661: (77, 71, 73, 61, 59, 85, 76, 96, 71, 99, 66, 80, 66, 82, 80, 71, 75, 61, 87, 72, 71, 84, 69, 58, 92, 85, 81, 77, 88, 72, 70, 84, 83, 82, 72, 90, 84, 106, 64, 62, 71, 61, 78, 80, 76, 91, 88, 81, 92, 83, 81, 76, 81, 75, 77, 83, 66, 80, 73, 85),
-    613: (47, 26, 17, 40, 65, 52, 56, 27, 33, 43, 58, 59, 68, 37, 58, 62, 57, 41, 77, 48, 57, 35, 35, 60, 22, 30, 53, 54, 55, 46, 52, 18, 23, 52, 26, 45, 73, 37, 48, 35, 48, 30, 30, 32, 49, 48, 28, 52, 37, 22, 57, 44, 45, 65, 41, 15, 47, 63, 42, 65),
+    613: (31, 80, 34, 26, 53, 70, 45, 61, 35, 29, 40, 30, 62, 31, 51, 55, 39, 38, 62, 66, 58, 29, 43, 37, 25, 18, 62, 68, 38, 33, 56, 15, 37, 48, 30, 64, 72, 46, 50, 26, 36, 34, 44, 41, 46, 63, 21, 41, 53, 11, 64, 31, 53, 84, 57, 40, 19, 35, 67, 63),
     3028: (110, 66, 86, 79, 85, 106, 110, 79, 81, 58, 85, 74, 110, 115, 133, 87, 110, 68, 152, 91, 97, 106, 109, 95, 77, 114, 110, 109, 101, 70, 82, 123, 62, 112, 45, 104, 91, 110, 103, 44, 21, 103, 144, 96, 85, 146, 55, 80, 90, 70, 83, 77, 83, 104, 82, 86, 96, 96, 104, 91),
     3080: (68, 43, 73, 79, 46, 99, 38, 63, 87, 70, 75, 66, 33, 50, 79, 71, 53, 62, 45, 81, 76, 32, 72, 70, 50, 51, 74, 48, 75, 96, 84, 72, 31, 60, 81, 79, 54, 91, 82, 63, 62, 113, 41, 62, 59, 58, 54, 47, 84, 62, 56, 95, 75, 76, 66, 68, 83, 91, 32, 89),
     3085: (72, 64, 59, 31, 52, 46, 60, 65, 91, 69, 59, 87, 80, 41, 38, 80, 64, 45, 51, 79, 68, 40, 33, 83, 59, 50, 52, 108, 80, 77, 44, 55, 50, 66, 49, 68, 65, 43, 71, 62, 78, 94, 89, 62, 43, 140, 49, 50, 86, 69, 43, 58, 54, 116, 57, 112, 59, 67, 50, 124),
@@ -88,9 +88,9 @@ def judge(runs):
             raise ValueError("Somebody sat there before. That is another week than the one of the exam.")
         if n in seen:
             raise ValueError(f"Desk {desks.index(n) + 1} is in here twice. Each may be sat once, and the first time counts.")
-        if saved.get("law", 1) != LAW:
+        if saved.get("law", 1) < 2:         # what the third changed hardly touches these desks
             raise ValueError("This week was sat under an older law. It cannot be compared with the blind weeks of this one.")
-        s = Seat(n, people, saved["actions"], Beat(n, people).run(WEEKS * 7 + DAY_ONE), DAY_ONE)
+        s = Seat(n, people, saved["actions"], place(saved)[0], DAY_ONE)
         if s.w.now < s.end:
             raise ValueError(f"Desk {desks.index(n) + 1} was not sat to the end.")
         seen[n] = len(breaks(finish(s), s.start))
