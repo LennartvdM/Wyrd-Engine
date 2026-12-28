@@ -31,6 +31,9 @@ be in the room, at short notice and three at once, with five people who can go: 
 widow's house. Most of what follows describes the
 first; everything about the control room holds for both.
 
+## One law instead of a list
+`./run beat` writes `beat.html`: a week made by `beat.py`, which knows no names, no situations and no words. Burdens grow, are carried, are passed on and break. Everything else follows. It can be seen and heard, next to the same calls at random moments. It is not yet connected to the desk: the two weeks above are still written by hand.
+
 ## The control room
 
 | Tab | What it answers |

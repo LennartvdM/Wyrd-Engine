@@ -1,4 +1,4 @@
-"""python -m underfloor [serve|play|fair|report|pack]"""
+"""python -m underfloor [serve|play|fair|report|beat|pack]"""
 import argparse
 import json
 import sys
@@ -42,6 +42,10 @@ def main():
     r = sub.add_parser("report", help="a printable debrief of one saved run, or several of the same week side by side")
     r.add_argument("runs", nargs="+", type=Path, help="files written by --save")
     r.add_argument("--out", type=Path, default=Path("debrief.html"))
+    b = sub.add_parser("beat", help="a week made by one law and nothing else: no names, no situations, no words")
+    b.add_argument("--seed", type=int, default=11)
+    b.add_argument("--people", type=int, default=100)
+    b.add_argument("--out", type=Path, default=Path("beat.html"))
     k = sub.add_parser("pack", help="build the tarball")
     k.add_argument("--out", default="dist")
     argv = sys.argv[1:]
@@ -63,7 +67,11 @@ def main():
         p.error(f"this week has: {', '.join(week.PLAYERS)}")
     dials = {d: a.wickedness for d in DISTORTIONS} if a.cmd in ("serve", "play", "fair") else None
 
-    if a.cmd == "pack":
+    if a.cmd == "beat":
+        from .beat import page
+        a.out.write_text(page(a.seed, a.people), encoding="utf-8")
+        print(a.out)
+    elif a.cmd == "pack":
         from .pack import build
         print(build(Path(a.out)))
     elif a.cmd == "report":

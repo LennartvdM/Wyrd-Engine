@@ -4,6 +4,42 @@
 A tarball that emulates everyday human affairs an organisation has to respond to, be it human workers,
 agents or both. A well-oiled transparent engine to the owner, a jagged wicked mess to the test subject.
 
+**Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
+So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
+
+## One law (0.26.0, `beat.py`)
+Burdens and carriers; grow, carry, pass, break. The text at the top of the file is the whole law. It must never learn a noun.
+**How it got there.** Every step was a run that went wrong, and the repair had to be something true of people in general, not a number:
+- Everybody kept working on what they only made worse: ran away in hours. People stop when it gets nowhere.
+- One place healed, one hovered, one collapsed. What goes well is asked for more, what breaks is asked for less: now they all stay near the edge.
+- Everybody fell silent for good, because asking had not helped. Time heals.
+- Things broke one by one, by weight. It is never the thing, it is everything together: the last straw.
+- Crumbs broke into smaller crumbs, 59,000 in a week. What nobody notices does not break anything.
+- Pieces went to two others: no bursts. They land on everybody who leans on the one it broke on.
+- The closed desk broke every weekend under its post and shook everybody. Nobody takes something over in their sleep, and people wait for the one they trust.
+**What comes out**, 12 places of 100 carriers, weeks 9 to 26, desk by habit. None of it was put in:
+| | mean | lowest to highest |
+|---|---|---|
+| calls to the desk in a week | 20 | 12 to 34 |
+| burstiness of the calls (random moments: -0.01) | 0.34 | 0.24 to 0.46 |
+| the same trouble as in the last 14 days | 73% | 60 to 82 |
+| brought by somebody else than where it lives | 67% | 42 to 91 |
+| breaks in a week | 17 | 13 to 21 |
+| of those, never been at the desk | 53% | 42 to 65 |
+| broke within a week: loudest quarter / quietest quarter | 70% / 40% | |
+| share of the four who call most | 27% | 18 to 36 |
+Burstiness is Goh and Barabasi's (sd - mean) / (sd + mean) of the gaps in office time. The weeks written by hand have 0.11 (housing) and 0.07 (funerals), with the `prompt` player: they were far too even.
+**With a part switched off:** without expectations 1.4 breaks a week instead of 17, so the unrest is not made of faults. Without pieces or without expectations the bursts halve (0.15). Without ties that learn, 48 breaks. Without healing hardly any difference (it is there against the silence of the earlier version; perhaps it can go).
+**The desk matters, and the beat can be learned.** Breaks a week over nine weeks: nobody 8.9, answers whoever is loudest and does it all alone 8.7, ordinary habit 7.4, passes everything on at once 5.1, remembers who helped with what 4.9. A desk that sees everything and always sends to the best person gets 6.4: it attracts more than twice the calls. A good desk is asked for more. (Lower than the 17 above, because these are earlier weeks; see the next point.)
+92 places (40 of 40 carriers, 40 of 100, 12 of 250) ran 20 weeks: none ran away.
+**Not known, or not right:**
+- **It is not steady for the first year.** Eight places over two years: breaks a week go from 6 to 14 in the first quarter to 35 to 53 in the eighth, and level off in the second year. Calls to the desk level off after about half a year (17 to 47 a week). So the figures above belong to a young place, and what is being compared must always be the same age.
+- None of this has been laid next to the log of a real organisation. The patterns are ones people describe; the sizes are the law's own.
+- Everybody gets up at seven, so nights make everybody swell at once. Mondays are hardly heavier than other days (1.2 times), which is probably too little.
+- The number that says how much of a break reaches others (`SHARE`) sets how violent it gets: above .25 there are weeks with hundreds of breaks. Burstiness hardly depends on it.
+- Nobody can sit at this desk yet. `choose` is the place for it.
+**Next:** let a subject sit at it, with only what a desk would notice: who, when, how loud, and a blurred look at the direction. Words come last and are only clothes: any organisation's nouns over the same week.
+
 ## Rules that hold it together
 - The engine is never random about why. Randomness only decides how a message is distorted.
 - Every event has causes. Every message is true parts plus named distortions.

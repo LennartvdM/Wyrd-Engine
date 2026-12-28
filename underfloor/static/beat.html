@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A week, without names</title>
+<style>
+:root{--bg:#17373c;--deep:#0f272b;--pale:#c5d6d2;--line:#2f555a;--yolk:#ffc93c;--red:#ff8a66}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:#fff;font:16px/1.5 "Avenir Next","Segoe UI",Ubuntu,"Helvetica Neue",Arial,sans-serif}
+main{padding:28px max(16px,3vw) 60px;max-width:1440px;margin:auto}h1{font-size:clamp(1.5em,3.2vw,2.3em);line-height:1.15;margin:0 0 .4em;max-width:26ch}p{margin:0 0 .8em;max-width:68ch}.dim{color:var(--pale)}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:18px 0 10px}button{font:inherit;border:0;min-height:44px;padding:0 1.2em;cursor:pointer;background:var(--deep);color:#fff}#play{background:var(--yolk);color:#14201f;font-weight:700;min-width:8em}button[aria-pressed=true]{outline:2px solid var(--yolk)}:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.key{display:flex;gap:6px 18px;flex-wrap:wrap;color:var(--pale)}.key svg{vertical-align:-3px;margin-right:6px}
+#roll{overflow-x:auto;background:var(--deep)}canvas{display:block;cursor:pointer}#tale{min-height:7.5em;margin-top:16px;font-size:1.12em}#tale b{color:var(--yolk)}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:18px 24px;margin:26px 0}dt{color:var(--pale)}dd{margin:0;font-size:1.9em;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}dl div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:4px}
+</style>
+<main><h1>One week at a desk. Nothing in it has a name.</h1>
+<p>Every line is somebody. The line swells with what they are carrying. Nobody wrote what happens here: people carry what presses most, pass on what they cannot do, and break when it is too much together. The bright line is the desk.</p>
+<div class="bar"><button id="play" type="button">Play</button><button id="mix" type="button" aria-pressed="false">Same calls, random moments</button>
+<span class="key"><span><svg width="22" height="16"><path d="M11 1V15" stroke="#ffc93c" stroke-width="3"/></svg>reaches the desk</span><span><svg width="22" height="16"><path d="M11 1V15" stroke="#7fa39d" stroke-width="1.5"/></svg>passed between others</span><span><svg width="22" height="16"><path d="M5 2L17 14M17 2L5 14" stroke="#ff8a66" stroke-width="3"/></svg>breaks</span></span></div>
+<div id="roll"><canvas id="c" role="img" aria-label="A line for everybody, over a week. The marks are listed in words below when one is chosen."></canvas></div>
+<div id="tale" aria-live="polite"></div><dl id="sum"></dl>
+<p class="dim" id="foot"></p></main>
+<script>
+const D=/*DATA*/null;
+const $=i=>document.getElementById(i),cv=$("c"),g=cv.getContext("2d"),DAY=1440,TOP=26,LEFT=52;let W,at=0,run=0,pick=null,mixed=false,ac=null;
+const H=Math.max(6,Math.min(15,600/D.order.length)),row={};D.order.forEach((c,i)=>row[c]=i);const Y=c=>TOP+(row[c]+.5)*H,X=t=>LEFT+t/D.len*(W-LEFT-8);
+const clock=t=>`${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][Math.floor(t/DAY)]} ${String(Math.floor(t%DAY/60)).padStart(2,0)}:${String(t%60).padStart(2,0)}`;
+const name=c=>c?"number "+c:"the desk";
+// events: [minute, what, burden, from, to, root]
+const calls=D.events.filter(e=>e[1]=="pass"&&e[4]==0),open=[];for(let d=0;d<5;d++)for(let m=510;m<1020;m+=10)open.push(d*DAY+m);
+let q=7;const rnd=()=>(q=q*16807%2147483647)/2147483647,other=calls.map(e=>{const x=[...e];x[0]=open[Math.floor(rnd()*open.length)];return x}).sort((a,b)=>a[0]-b[0]);
+const shown=()=>mixed?other:D.events;
+function draw(){W=Math.max(900,$("roll").clientWidth);const h=TOP+D.order.length*H+10,k=devicePixelRatio||1;cv.width=W*k;cv.height=h*k;cv.style.width=W+"px";cv.style.height=h+"px";g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,W,h);
+ g.font="13px sans-serif";for(let d=0;d<7;d++){g.fillStyle="#17373c";g.fillRect(X(d*DAY+420),TOP-4,X(d*DAY+1380)-X(d*DAY+420),h-TOP);g.fillStyle="#c5d6d2";g.fillText(["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][d],X(d*DAY+420),16)}
+ D.order.forEach(c=>{const y=Y(c),l=D.load[c],st=D.len/l.length;g.beginPath();g.moveTo(X(0),y);for(let i=0;i<l.length;i++)g.lineTo(X(i*st),y-Math.min(1,l[i])*H*.46-(c?.2:.7));for(let i=l.length-1;i>=0;i--)g.lineTo(X(i*st),y+Math.min(1,l[i])*H*.46+(c?.2:.7));g.closePath();g.globalAlpha=!c?1:mixed?.25:.7;g.fillStyle=c?"#7fa39d":"#fff";g.fill();g.globalAlpha=1});
+ g.fillStyle="#fff";g.fillText("desk",8,Y(0)+4);
+ for(const e of shown()){const mine=pick!=null&&!mixed&&e[5]==pick,fade=pick!=null&&!mixed&&!mine,x=X(e[0]);if(e[1]=="done"){if(mine){g.fillStyle="#fff";g.beginPath();g.arc(x,Y(e[3]),2.5,0,7);g.fill()}continue}
+  g.globalAlpha=fade?.45:1;if(e[1]=="pass"){const desk=!e[4]||!e[3];g.strokeStyle=desk?"#ffc93c":"#7fa39d";g.lineWidth=mine?3:desk?2:1;g.beginPath();g.moveTo(x,Y(e[3]));g.lineTo(x,Y(e[4]));g.stroke();if(!e[4]){g.fillStyle="#ffc93c";g.beginPath();g.arc(x,Y(0),4.5,0,7);g.fill()}}
+  else{const y=Y(e[4]),r=mine?7:5;g.strokeStyle="#ff8a66";g.lineWidth=mine?4:3;g.beginPath();g.moveTo(x-r,y-r);g.lineTo(x+r,y+r);g.moveTo(x+r,y-r);g.lineTo(x-r,y+r);g.stroke()}g.globalAlpha=1}
+ if(run||at){g.strokeStyle="#fff";g.lineWidth=1.5;g.beginPath();g.moveTo(X(at),TOP-6);g.lineTo(X(at),h);g.stroke()}}
+function tale(){const t=$("tale");t.replaceChildren();const p=(...x)=>{const e=document.createElement("p");x.forEach(y=>{if(Array.isArray(y)){const b=document.createElement("b");b.textContent=y[0];e.append(b)}else e.append(y)});t.append(e)};
+ if(mixed){p("The same number of calls, on the same line, but at random moments in office hours. Play both and listen.");return}
+ if(pick==null){p("Choose any mark to follow one trouble from where it began.");return}
+ const r=D.roots[pick],es=D.events.filter(e=>e[5]==pick),desk=es.filter(e=>e[1]=="pass"&&!e[4]),br=es.filter(e=>e[1]=="break"),on=new Set(es.flatMap(e=>[e[3],e[4]]).filter(c=>c!=null&&c>=0)),from=[...new Set(desk.map(e=>e[3]))];
+ p("This one lives with ",[name(r[0])]," and comes back about every ",[r[1]<1.5?Math.round(r[1]*24)+" hours":Math.round(r[1])+" days"],` when it is left alone. This week it was with ${on.size} different ${on.size==1?"person":"people"}. `,
+  desk.length?`The desk got it ${desk.length==1?"once":desk.length+" times"}, from ${from.map(name).join(", ")}${from.includes(r[0])?"":", never from where it lives"}. `:"The desk never heard of it. ",
+  br.length?`It broke ${br.length==1?"once":br.length+" times"}: ${br.slice(0,4).map(e=>clock(e[0])+" at "+name(e[4])).join(", ")}${br.length>4?" and more":""}.`:"It did not break anything.")}
+function sound(e){if(!ac)return;const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime,k=e[1],hit=k=="pass"&&!e[4];if(k=="done"||k=="pass"&&!hit)return;o.type=k=="break"?"sine":"triangle";o.frequency.setValueAtTime(k=="break"?95:330+(e[3]%12)*32,t);if(k=="break")o.frequency.exponentialRampToValueAtTime(38,t+.4);v.gain.setValueAtTime(k=="break"?.5:.22,t);v.gain.exponentialRampToValueAtTime(.001,t+(k=="break"?.6:.28));o.connect(v).connect(ac.destination);o.start(t);o.stop(t+.7)}
+function stop(){cancelAnimationFrame(run);run=0;$("play").textContent="Play";draw()}
+$("play").onclick=()=>{if(run)return stop();ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();if(at>=5*DAY)at=0;$("play").textContent="Pause";let last=performance.now(),es=shown();const go=now=>{const was=at;at+=Math.min(100,now-last)*(at%DAY<480||at%DAY>1080?.8:.22);last=now;for(const e of es)if(e[0]>=was&&e[0]<at)sound(e);if(at>=5*DAY){at=0;return stop()}draw();run=requestAnimationFrame(go)};run=requestAnimationFrame(go)};
+$("mix").onclick=()=>{if(run)stop();mixed=!mixed;at=0;$("mix").setAttribute("aria-pressed",mixed);draw();tale()};
+cv.onclick=e=>{if(mixed)return;const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=null,d=20;for(const v of D.events){if(v[1]=="done")continue;const a=Y(v[1]=="pass"?v[3]:v[4]),z=Y(v[4]),dy=Math.max(0,Math.min(a,z)-y,y-Math.max(a,z)),q=Math.hypot(X(v[0])-x,dy);if(q<d){d=q;best=v}}pick=best?best[5]:null;draw();tale()};
+for(const [k,v] of D.sums){const d=document.createElement("div"),a=document.createElement("dt"),b=document.createElement("dd");a.textContent=k;b.textContent=v;d.append(a,b);$("sum").append(d)}
+$("foot").textContent=D.foot;pick=D.pick;tale();draw();addEventListener("resize",draw);
+</script></html>
