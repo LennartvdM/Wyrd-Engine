@@ -251,9 +251,9 @@ def test_what_somebody_says_and_who_can_do_it_are_on_the_same_dial():
         c, s = Clothes(name), Seat(3, 40)
         naked, d = s.desk(), c.wear(s.desk(), s)
         for a, b in zip(naked["on_your_desk"], d["on_your_desk"]):
-            assert b["about"] in c.things[a["point"]] and a["weight"] == b["weight"] and b.get("from") == a["from"]
+            assert b["about"] in c.things[int(a["point"])] and a["weight"] == b["weight"] and b.get("from") == a["from"]
         r = s.act({"do": "visit", "to": 7})["result"]
-        assert c.wear(r, s)["good_with"] == c.kinds[r["good_at_point"]]
+        assert c.wear(r, s)["good_with"] == c.kinds[int(r["good_at_point"])]
         assert "point: 0" not in c.help(__import__("underfloor.seat").seat.HELP) and "good at" in c.help(__import__("underfloor.seat").seat.HELP)
 
 
@@ -387,3 +387,75 @@ def test_what_was_taken_over_is_no_longer_seen_there():
             assert r[0]["id"] not in [x["id"] for x in s.known[n]["carries"]]
             return
     raise AssertionError
+
+
+# -- knowing exactly, and handing over -------------------------------------------------
+def test_who_trusts_the_desk_tells_exactly_and_what_it_had_in_hand_it_knows():
+    s, off = Seat(74, 40), {0: [], 1: [], 2: []}
+    s.w.c[1].ties[0] = .1
+    hour = lambda way: way % math.tau / math.tau * 12
+    far = lambda a, b: min((a - b) % 12, (b - a) % 12)
+    for b in s.w.b:
+        for n in range(1, 40):
+            off[s._trust(n)].append(far(s._point(b.way, b.id, n), hour(b.way)))
+    assert max(off[2]) <= .26 and max(off[1]) <= 1.02 < max(off[0]) <= 1.79
+    a = max(s.desk()["on_your_desk"], key=lambda x: x["weight"])
+    s.act({"do": "work", "id": a["id"], "minutes": 10})
+    now = next(x for x in s.desk()["on_your_desk"] if x["id"] == a["id"])
+    assert far(now["point"], hour(s.w.all[s.of[a["id"]]].way)) <= .26
+
+
+def test_the_next_one_finds_the_place_as_it_was_left_and_the_note():
+    from underfloor.seat import place
+    s = Seat(3, 40)
+    s.act({"do": "note", "text": "first thoughts"})
+    while s.w.now < s.end:
+        s.act({"do": "wait"}, look=False)
+    s.act({"do": "note", "text": "Ask number 7 about c3. <b>"})
+    saved = {"seed": 3, "people": 40, "day": 2, "actions": s.actions}
+    base, note = place({"seed": 3, "people": 40, "day": 2, "after": saved})
+    assert note == "Ask number 7 about c3. <b>" and base.now == s.start + 7 * DAY
+    assert base.events[:len(s.w.events)] == s.w.events, "the same place, a week on"
+    n = Seat(3, 40, (), base, 2, note)
+    assert n.desk()["note_of_the_one_before_you"] == note and n.desk()["now"] == "Wed 08:30" and not n.desk()["visited"]
+    from underfloor.clothes import Clothes
+    assert Clothes("school").wear(n.desk(), n)["note_of_the_one_before_you"] == note, "their own words"
+    while n.w.now < n.end:
+        n.act({"do": "wait"}, look=False)
+    assert "Broke this week" in report({"seed": 3, "people": 40, "day": 2, "after": saved, "actions": n.actions})
+
+
+def test_a_note_takes_no_time_and_changes_nothing():
+    a, b = Seat(3, 40), Seat(3, 40)
+    a.act({"do": "note", "text": "x"})
+    assert a.w.now == b.w.now and a.act({"do": "wait"})["news"] == b.act({"do": "wait"})["news"]
+    for text in ("", 3, None, "x" * 8001):
+        try:
+            a.act({"do": "note", "text": text})
+        except Refused:
+            continue
+        raise AssertionError(text)
+
+
+def test_somebody_can_look_after_a_quiet_thing_of_the_desk():
+    s, k = Seat(3, 40), 0
+    while not (quiet := s.desk()["asleep"]) or s.w.now % DAY > 900:     # what somebody has done for the desk goes quiet
+        mine, k = [b for b in s.desk()["on_your_desk"] if b["from"] == "yourself"], k + 1
+        try:
+            s.act({"do": "hand", "id": mine[0]["id"], "to": k % 39 + 1} if mine else {"do": "wait"}, look=False)
+        except Refused:
+            s.act({"do": "wait", "minutes": 10}, look=False)
+    assert quiet and all(b["weight"] <= 2 and s.w.all[s.of[b["id"]]].home == 0 for b in quiet)
+    n = quiet[0]["id"]
+    try:
+        s.act({"do": "work", "id": n, "minutes": 10})
+        raise AssertionError
+    except Refused:
+        pass
+    s.w.c[5].ties[0] = 1.5
+    s.act({"do": "hand", "id": n, "to": 5})
+    assert s.w.all[s.of[n]].at == 5 and n not in [b["id"] for b in s.desk()["asleep"]]
+    assert f"I still have {n}" in s.act({"do": "visit", "to": 5})["result"]["about_what_you_gave"]
+    while s.w.now < s.end and s.w.all[s.of[n]].at != 0:
+        s.act({"do": "wait"}, look=False)
+    assert s.w.all[s.of[n]].at == 0, "in the end it is back where it lives"

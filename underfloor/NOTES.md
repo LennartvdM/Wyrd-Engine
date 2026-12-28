@@ -7,6 +7,41 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## One recipe is not enough, and handing over (0.34.0)
+**The question was: does "visit, note who is good with what, match" solve it?** No. At the five exam desks the recipe script leaves 47 breaks; a script with the same moves that knows everything leaves 20. So what does it know? Taking away one piece of knowledge at a time (exam desks / 40 ordinary places):
+| it does not know | breaks |
+|---|---|
+| nothing is missing | 20 / 12 |
+| how full people are now | 21 / 13 |
+| how fast people work | 18 / 13 |
+| how much room they have | 24 / 11 |
+| more than twelve people | 30 / 16 |
+| **exactly what a thing is and what people are good with** | **41 / 19** |
+
+Fetching things from people who are no use to them, before they break there: nothing (20 / 12). It is all in *what exactly is it, and whom exactly does it fit*. Who fits exactly finishes it; who fits nearly leaves a rest that goes round.
+**And then: nobody could find that out.** Everybody was up to an hour and a half off on the dial, always, also the desk about what it had worked on for hours. Now precision can be earned, in the seat only, the law is untouched: who trusts the desk says exactly what it is, others are up to 45 minutes off, who is cool an hour and a half; what the desk has worked on itself, even for ten minutes, it knows. Said to half an hour: "the cold radiator, with something of money in it", "good with forms and with money".
+40 places where it goes worst / 40 ordinary ones, script that matches as well as it can, breaks:
+| | everybody vague (until 0.33) | precision can be earned |
+|---|---|---|
+| knows nobody on the first morning | 43 / 21 | 39 / 18 |
+| knows everybody on the first morning | 35 / 19 | 25 / 14 |
+
+**The heaviest thing here is that the one before left no notes.** Knowing people was worth 8, now it is worth 14. So it deepens twice: first who, then what exactly. Not shown: that looking at a thing yourself for ten minutes before you give it away pays (0.0 with notes, -0.9 without, errors about 2). It stays because it is how somebody can know at all, not because it is proven.
+
+**Handing over.** `{"do": "note"}` and `./run seat --after seat.json`: the next one sits down at the same place, a week on, as it was left, with the note and nothing else. Person to agent, agent to person.
+First handover: the agent of exam desk 3 wrote 600 words. Two successors, blind, same morning, one with the note and one without:
+| | breaks | Wed to Fri | weekend and after | from the desk's own things |
+|---|---|---|---|---|
+| with the note | 24 | 0 | 24 | 22 |
+| without | 17 | 2 | 15 | 11 |
+
+Sixty blind weeks from the same morning: 33 to 68, mean 47. Both better than all of them. With one of each and luck of about 11, this says nothing about the worth of the note, and it certainly does not show that it helped. What it does show: nothing at all broke in the first three days, and then one copier of their own, awake on Friday at 20:10, did more than half the damage while nobody could do anything.
+What was wrong in the note: half a dozen people "good with marks" who were not. The writer had learned that in the vague version, so it was as right as it could be. The other one wrote down what they thought the thing was called.
+**So a quiet thing of your own can now be given away before it wakes.** Player after player complained about own things in the weekend, and I called it the law. It was the seat: it did not show them ("small things, no id"). The law always allowed it. Lending out quiet things before the desk closes: -2.4 (0.9) at bad places, -1.2 (0.7) at ordinary ones; only on Friday, two of them, -2.7 (0.8) and -1.1 (0.4). `asleep`, with names o1, o2 that stay.
+The exam under the new seat: blind passes 3 in 100, both looking scripts 96. The table of the first subject below is from the vaguer seat.
+
+**Next:** does a note help? The scripts say a perfect one saves 14. What is a real one worth, and what makes one good? That is a question about organisations, and it can be measured here: one note, several successors, several places. Mind the cost: each successor is a whole week.
+
 ## How many weeks to tell skill from luck: five, at the right desks (0.33.0, `exam.py`)
 400 places; at each, four weeks of three scripts: gives the heaviest to just anybody (blind), first visits 12 people, first visits all 39.
 | | blind | knows 12 | knows all |
@@ -37,7 +72,6 @@ Not quite sterile: players 4 and 5 used a helper file of the same name outside t
 - All five: own things explode in nights and weekends, "from nothing to 40", without warning. It is the law, and it is the same for everybody there. But now each thing shows what it weighed when you went home, so that you can see which grow fast.
 - Breaks elsewhere are never told. That stays: it is what the end is for.
 
-**Next:** they all find the same way of working, and so does a script of twenty lines. That is the weak spot now: one recipe solves it. What would make looking who is good with what not enough, without a new rule tacked on? First look at which matters still break for somebody who does it right.
 
 ## A page for a person, and an honest yardstick (0.32.0)
 The law is untouched. **The page** has things in words now, the heaviest written largest, in place of a dial with numbers. Who somebody knows is sorted by what they are good with; a thing can be given from the card of whoever was visited. Words are on by default (`--clothes none` takes them off).

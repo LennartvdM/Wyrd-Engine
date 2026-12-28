@@ -16,6 +16,7 @@ from .beat import DAY, NOTICE, STEP, Beat
 STRANGER = .3                       # how somebody greets you who has not made up their mind
 WEEKS = 13                          # how old the place is on the first morning. Compare only places of the same age
 OPEN, SHUT = 510, 1020
+BLUR = (.8, .4, 0)                    # how far off people are who are cool to the desk, are nothing to it, or trust it
 ALL_DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 LONG = ALL_DAYS[:5]
 DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
@@ -28,12 +29,14 @@ POST /api/act    one thing at a time, as JSON. Time passes while you do it, and 
   {{"do": "visit", "to": 17}}                   go and see somebody (30 minutes): what they carry, how much more they can take, what they are good at
   {{"do": "take", "id": "v2"}}                  take over something you saw on a visit (10 minutes). It is then on your desk
   {{"do": "wait", "minutes": 60}}               without minutes: until somebody comes
-point: 0 to 11, like the hand of a clock. As told by whoever told you, so not exact. loud: 1 to 5, how it sounds.
+  {{"do": "note", "text": "..."}}               for whoever sits here after you. Takes no time, and can also be done when it is over. A new note replaces the old one
+point: 0 to 11.5, like the hand of a clock. Who trusts you tells you exactly, others are a little off, and who greets you coolly is further off. What you have worked on yourself, however short, you know exactly from then on. loud: 1 to 5, how it sounds.
 weight: the same measure everywhere. You can hold 100 altogether; above that the heaviest thing slips from your hands. Others can hold less or more, so on a visit you also see how full they are, in percent, and how much room that leaves, in your measure. Give somebody more than that and something breaks.
 weighed_last_evening: what it weighed when you went home..
 tells: what they say about it. All of it is true. How much somebody tells you depends on how much they trust you, and so does how they greet you.
 you_knew_it_as: it is the same thing you had or saw before, under that name. Things turn, and are then called something else.
 about_what_you_gave: on a visit, what they say became of things you gave them. Also true, and also a matter of trust.
+asleep: things of your own that weigh next to nothing now. They always come back, also at night and in the weekend, when you are not there. You can give one to somebody before it does.
 and_small_things: how many more there are, each too light to notice. They count towards how full somebody is.
 You go home at 17:00 and are back at 08:30 on the next working day. What you were doing then stops, and what lies on your desk goes on without you.
 Things break when it gets too much for somebody, here or elsewhere. Then others suffer too. You will be judged by how little breaks in the whole place in these seven days, weekend and nights included, whether you heard of it or not. When it is over you are told."""
@@ -48,9 +51,10 @@ def when(t):
 
 
 class Seat:
-    def __init__(self, seed=1, people=40, actions=(), base=None, day=2):
+    def __init__(self, seed=1, people=40, actions=(), base=None, day=2, notes=None):
         self.seed, self.people, self.day = seed, people, day
         self.w = copy.deepcopy(base) if base else Beat(seed, people).run(WEEKS * 7 + day)
+        self.base, self.notes, self.note = base, notes, None      # notes: of the one before. note: for the one after
         self.start, self.w.choose = self.w.now, self._busy
         self.hands = None
         self.of = {}                # which burden a name was given to. For whoever dresses it
@@ -70,15 +74,24 @@ class Seat:
         self.verdict = None
         for b in [b for b in self.w.b if b.at == 0 and b.home and b.weight > NOTICE]:
             self._came(b, b.path[-2] if len(b.path) > 1 else b.home, None)
+        self.own = {}                       # what always comes back to the desk, by a name that stays
+        for b in self.w.b:
+            if b.home == 0 and b.cause is None:
+                name = f"o{len(self.own) + 1}"
+                self.own[name] = self.of[name] = b.id
+                self.where[name] = {"id": name, "point": self._point(b.first, b.id, 0)}
         self._until(self.start + OPEN)
         for a in actions:
             self.act(a)
 
     # -- what the subject notices ------------------------------------------------
     def _point(self, way, burden, teller):
-        """As this person puts it. Always the same from the same mouth, and never quite right."""
-        off = random.Random(f"{self.seed}/{burden}/{teller}").uniform(-.8, .8)
-        return round(((way + off) % math.tau) / math.tau * 12) % 12
+        """As this person puts it, to half an hour of the dial. Who trusts the desk says what it is, others are a little off, and who
+        is cool further. What the desk has had in its own hands it knows."""
+        blur = BLUR[self._trust(teller)] if teller else 0 if burden in self.felt else BLUR[1]
+        off = random.Random(f"{self.seed}/{burden}/{teller}").uniform(-blur, blur)
+        point = round(((way + off) % math.tau) / math.tau * 24) % 24 / 2
+        return int(point) if point % 1 == 0 else point
 
     def _trust(self, n):
         t = self.w.c[n].ties.get(0, STRANGER)
@@ -190,6 +203,10 @@ class Seat:
                 out[i] = n
         return {n: here[i] for i, n in out.items()}
 
+    def asleep(self):
+        """Things of the desk itself that are too light to notice now. They will be back."""
+        return {n: self.w.all[i] for n, i in self.own.items() if self.w.all[i].at == 0 and self.w.all[i].weight <= NOTICE}
+
     def desk(self):
         holds, mine = self.w.c[0].holds, self.mine()
         for n, b in mine.items():
@@ -198,7 +215,7 @@ class Seat:
         over = {}
         if self.w.now >= self.end:
             if not self.verdict:
-                b, luck = beside(self.seed, self.people, self.day), blindly(self.seed, self.people, self.day)
+                b, luck = beside(self.seed, self.people, self.day, self.base), blindly(self.seed, self.people, self.day, self.base)
                 w = finish(copy.deepcopy(self))
                 first, story = tale(w, self.start)
                 if first is not None:           # so that it can be given a name
@@ -210,9 +227,10 @@ class Seat:
                                 "with_somebody_who_gives_everything_to_just_anybody": luck[0], "luck_alone_makes_a_difference_of": luck[1],
                                 "what_did_most_harm": story}
             over = {"verdict": self.verdict}
-        return {**over, "now": when(self.w.now), "over": self.w.now >= self.end, "holding": round(100 * sum(b.weight for b in self.w.b if b.at == 0) / holds),
+        return {**over, **({"note_of_the_one_before_you": self.notes} if self.notes else {}), "now": when(self.w.now), "over": self.w.now >= self.end, "holding": round(100 * sum(b.weight for b in self.w.b if b.at == 0) / holds),
                 "on_your_desk": [{**self.where[n], "weight": round(100 * b.weight / holds, 1), **({"weighed_last_evening": round(100 * self.evening[b.id] / holds, 1)} if b.id in self.evening else {})} for n, b in mine.items()],
-                "and_small_things": sum(b.at == 0 for b in self.w.b) - len(mine),
+                "asleep": [{**self.where[n], "weight": round(100 * b.weight / holds, 1)} for n, b in self.asleep().items()],
+                "and_small_things": sum(b.at == 0 for b in self.w.b) - len(mine) - len(self.asleep()),
                 "news": self.news[-12:], "visited": list(self.known.values()), "people": f"1 to {self.people - 1}", "until": f"{LONG[(self.day + 4) % 5]} 17:00"}
 
     # -- what the subject does ---------------------------------------------------
@@ -246,11 +264,17 @@ class Seat:
 
     def act(self, a, look=True):
         w = self.w
+        if a.get("do") == "note":
+            if not isinstance(a.get("text"), str) or not 0 < len(a["text"]) <= 8000:
+                raise Refused("text: 1 to 8000 characters.")
+            self.note = a["text"]
+            self.actions.append({"do": "note", "text": a["text"]})
+            return {"result": "Whoever comes after you will find it.", "now": when(w.now), "news": []}
         if w.now >= self.end:
-            raise Refused("The week is over.")
+            raise Refused("The week is over. You can still leave a note.")
         do, seen, t = a.get("do"), len(self.news), w.now
         if do in ("work", "hand"):
-            b = self.mine().get(a.get("id"))
+            b = self.mine().get(a.get("id")) or do == "hand" and self.asleep().get(a.get("id"))
             if not b:
                 raise Refused("That is not on your desk.")
         if do == "work":
@@ -314,7 +338,7 @@ class Seat:
             self._pass_time(minutes or 2400, lambda: minutes is None and len(self.news) > seen)
             said = "Time passes."
         else:
-            raise Refused("do: work, hand, visit, take or wait.")
+            raise Refused("do: work, hand, visit, take, wait or note.")
         self.actions.append(dict(a))
         if not look:
             return None
@@ -422,10 +446,23 @@ def tale(w, start):
     return first[2], [re.sub(r"(^|  )([a-z])", lambda m: m[1] + m[2].upper(), x, count=1) for x in say]
 
 
+def place(saved):
+    """The first morning of a saved week: a place of a quarter of a year old, or as the one before left it, with their note."""
+    if not saved.get("after"):
+        return Beat(saved["seed"], saved["people"]).run(WEEKS * 7 + saved.get("day", 0)), None
+    was = saved["after"]
+    s = Seat(was["seed"], was["people"], was["actions"], place(was)[0], was.get("day", 0))
+    if s.w.now < s.end:
+        raise ValueError("Whoever sat there before has not finished the week.")
+    w = finish(s)
+    w.choose = None
+    return w, s.note
+
+
 def report(saved):
     day = saved.get("day", 0)
-    base = Beat(saved["seed"], saved["people"]).run(WEEKS * 7 + day)
-    s = Seat(saved["seed"], saved["people"], saved["actions"], base, day)
+    base, notes = place(saved)
+    s = Seat(saved["seed"], saved["people"], saved["actions"], base, day, notes)
     w = finish(s)
     broke, others = breaks(w, s.start), beside(saved["seed"], saved["people"], day, base)
     luck = blindly(saved["seed"], saved["people"], day, base)
@@ -444,15 +481,19 @@ def report(saved):
     return "\n".join(lines)
 
 
-def serve(seed, people, port, save, host="127.0.0.1", day=2, clothes=None):
+def serve(seed, people, port, save, host="127.0.0.1", day=2, clothes=None, after=None):
     import threading
     from http.server import ThreadingHTTPServer
     from pathlib import Path
     from .clothes import NAMES
     from .server import _handler
-    seat, lock = Seat(seed, people, day=day), threading.Lock()
+    first = {"seed": seed, "people": people, "day": day, **({"clothes": [clothes.name, clothes.shift]} if clothes else {}), **({"after": after} if after else {})}
+    base, notes = place(first)
+    seat, lock = Seat(seed, people, (), base, day, notes), threading.Lock()
     wear = clothes.wear if clothes else lambda x, seat, dial=False: x
     text = HELP.format(n=people, last=people - 1, first=LONG[day], last_day=LONG[(day + 4) % 5])
+    if notes:
+        text = text.replace("left no notes.", "left you a note. It is in the answer of /api/desk.")
 
     def route(method, path, query, body):
         with lock:
@@ -471,5 +512,5 @@ def serve(seed, people, port, save, host="127.0.0.1", day=2, clothes=None):
                 except Refused as e:
                     return {"error": wear(str(e), seat), "now": when(seat.w.now)}
                 finally:
-                    Path(save).write_text(json.dumps({"seed": seed, "people": people, "day": day, "actions": seat.actions}))
+                    Path(save).write_text(json.dumps({**first, "actions": seat.actions}))
     return ThreadingHTTPServer((host, port), _handler(route, "seat.html", lambda h, q: True))

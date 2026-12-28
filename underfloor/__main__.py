@@ -54,6 +54,7 @@ def main():
     n.add_argument("--host", default="127.0.0.1")
     n.add_argument("--port", type=int, default=8700)
     n.add_argument("--save", default="seat.json", help="the run, written after every action")
+    n.add_argument("--after", type=Path, metavar="seat.json", help="the next week at the desk of a saved run, as it was left, with the note of whoever sat there")
     n.add_argument("--report", type=Path, metavar="seat.json", help="do not play: tell the owner what a saved run came to")
     x = sub.add_parser("exam", help="five desks that together tell whether somebody understands anything or was lucky")
     x.add_argument("--desk", type=int, choices=range(1, 6), help="sit at this one of the five")
@@ -108,10 +109,19 @@ def main():
         else:
             from .clothes import Clothes
             try:
-                clothes = None if a.clothes == "none" else Clothes(a.clothes, 23 * a.desk if a.cmd == "exam" else 0)
+                after = json.loads(a.after.read_text()) if a.cmd == "seat" and a.after else None
+                wear = after.get("clothes", ["none", 0]) if after else [a.clothes, 23 * a.desk if a.cmd == "exam" else 0]      # the same people as before
+                clothes = None if wear[0] == "none" else Clothes(*wear)
             except (OSError, ValueError) as e:
                 p.error(str(e))
-            http = seat.serve(a.seed, a.people, a.port, a.save, a.host, a.day, clothes)
+            if after:
+                a.seed, a.people, a.day = after["seed"], after["people"], after.get("day", 0)
+                if Path(a.save).resolve() == a.after.resolve():
+                    p.error("--save would write over the week before. Give it another name.")
+            try:
+                http = seat.serve(a.seed, a.people, a.port, a.save, a.host, a.day, clothes, after)
+            except ValueError as e:
+                p.error(str(e))
             print(f"The desk: http://{a.host}:{a.port}/   (agents: /api)\nSaved in {a.save}. Ctrl-C to stop.", flush=True)
             try:
                 http.serve_forever()

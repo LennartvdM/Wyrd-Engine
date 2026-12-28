@@ -26,6 +26,7 @@ class Clothes:
         self.title, rows = lines[0], [[y.strip() for y in x.split("|")] for x in lines[1:]]
         if len(rows) != 12 or any(len(r) < 2 or not all(r) for r in rows):
             raise ValueError(f"{path}: a title and then twelve lines, each: good with | something | something. Found {len(rows)} lines.")
+        self.name = str(name)
         self.said, self.shift = {}, shift       # shift: other names, for another place
         self.kinds, self.things = [r[0] for r in rows], [r[1:] for r in rows]
 
@@ -33,7 +34,11 @@ class Clothes:
         return f"{NAMES[(n - 1 + self.shift) % len(NAMES)]} ({n})"
 
     def thing(self, burden, point):
-        return self.things[point][burden % len(self.things[point])]
+        return self.things[int(point)][burden % len(self.things[int(point)])]
+
+    def also(self, point):
+        """Halfway between two lines there is something of the next one in it."""
+        return self.kinds[(int(point) + 1) % 12] if point % 1 else None
 
     def text(self, s, seat):
         """Puts names and things into a sentence of the seat."""
@@ -41,7 +46,7 @@ class Clothes:
             thing = self.thing(seat.of["x1"], seat.where["x1"]["point"])
             s = f"{thing[0].upper() + thing[1:]}. {s[4:]}"
         s = re.sub(r"[Nn]umber (\d+)", lambda m: self.who(int(m[1])), s)
-        return re.sub(r"\b([cvx]\d+)\b", lambda m: f"{m[1]} ({self.thing(seat.of[m[1]], seat.where[m[1]]['point'])})" if m[1] in seat.where else m[1], s)
+        return re.sub(r"\b([covx]\d+)\b", lambda m: f"{m[1]} ({self.thing(seat.of[m[1]], seat.where[m[1]]['point'])})" if m[1] in seat.where else m[1], s)
 
     def wear(self, x, seat, dial=False):
         """The same answer, in words. dial: also leave the numbers in, for the page to draw with. A subject gets words only."""
@@ -53,19 +58,23 @@ class Clothes:
             return x
         if "news" in x:                                         # what was said stays said, whatever it is called later
             x = {**x, "news": [self.said.setdefault(y, self.text(y, seat)) for y in x["news"]]}
-        out = {k: v if k in ("news", "id", "now", "came", "began", "seen", "until", "people") else self.wear(v, seat, dial) for k, v in x.items()}
+        out = {k: v if k in ("news", "note_of_the_one_before_you", "id", "now", "came", "began", "seen", "until", "people") else self.wear(v, seat, dial) for k, v in x.items()}
         if "point" in x:
             thing = self.thing(seat.of[x["id"]], x["point"])
             out["about"] = thing
+            if self.also(x["point"]):
+                out["with_something_of"] = self.also(x["point"])
             if x.get("from", "yourself") != "yourself":
                 out["name"] = self.who(x["from"]).split(" (")[0]
                 out["says"] = SAYS[x["loud"] - 1].format(thing[0].upper() + thing[1:], thing)
         if isinstance(x.get("result"), str) and seat.actions[-1]["do"] == "work" and seat.actions[-1]["id"] in seat.mine():
             n = seat.actions[-1]["id"]                          # it turned, or whoever brought it was a little off
             if seat.where[n]["point"] != seat.called:
-                out["result"] += f" It looks more like {self.thing(seat.of[n], seat.where[n]['point'])} now."
+                out["result"] += f" It looks more like {self.thing(seat.of[n], seat.where[n]['point'])}{f", with something of {also}" if (also := self.also(seat.where[n]['point'])) else ""} now."
         if "good_at_point" in x:
-            out["name"], out["good_with"] = self.who(x["number"]).split(" (")[0], self.kinds[x["good_at_point"]]
+            out["name"], out["good_with"] = self.who(x["number"]).split(" (")[0], self.kinds[int(x["good_at_point"])]
+            if self.also(x["good_at_point"]):
+                out["and_with"] = self.also(x["good_at_point"])
         return out if dial else {k: v for k, v in out.items() if k not in ("point", "loud", "good_at_point")}
 
     def help(self, text):
@@ -74,4 +83,4 @@ class Clothes:
         text = f"{text[:a]}This is: {self.title[0].lower() + self.title[1:]}. People come to you with something that weighs on them.\n{text[z:]}"
         a = text.index("point: 0 to 11")
         z = text.index("weight: the same")
-        return text[:a] + "about: what it is, as told by whoever told you. People are often a little off, and are not always good at what they have.\n" + text[z:]
+        return text[:a] + "about: what it is, as told by whoever told you. with_something_of: there is as much of that in it. Who trusts you tells you exactly, others are a little off, and who greets you coolly is further off. What you have worked on yourself, however short, you know exactly from then on. People are not always good at what they have.\n" + text[z:]

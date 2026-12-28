@@ -38,6 +38,8 @@ def judge(runs):
         n = saved["seed"]
         if n not in DESKS or (saved["people"], saved["day"]) != (PEOPLE, DAY_ONE):
             raise ValueError(f"This is not a desk of the exam: place {n}.")
+        if saved.get("after"):
+            raise ValueError("Somebody sat there before. That is another week than the one of the exam.")
         if n in seen:
             raise ValueError(f"Desk {DESKS.index(n) + 1} is in here twice. Each may be sat once, and the first time counts.")
         s = Seat(n, PEOPLE, saved["actions"], Beat(n, PEOPLE).run(WEEKS * 7 + DAY_ONE), DAY_ONE)
@@ -52,5 +54,5 @@ def judge(runs):
     if len(shares) < len(DESKS):
         lines.append(f"Not an answer yet: {len(DESKS) - len(shares)} of the {len(DESKS)} desks still to be sat.")
     else:
-        lines.append("So this was not luck." if p < .05 else "So this may well have been luck. That is not proof of the opposite: of those who do look who it is for, about one in eight also ends up here.")
+        lines.append("So this was not luck." if p < .05 else "So this may well have been luck. That is not proof of the opposite: of those who do look who it is for, about one in twenty-five also ends up here.")
     return "\n".join(lines)
