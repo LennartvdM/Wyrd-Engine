@@ -5,6 +5,7 @@ import math
 import random
 import re
 import statistics as st
+from collections import Counter
 from functools import lru_cache
 from pathlib import Path
 
@@ -300,6 +301,32 @@ def test_everything_they_tell_happened():
     assert told > 10
 
 
+def test_what_they_say_became_of_what_you_gave_them_is_what_became_of_it():
+    s, heard = Seat(74, 40), Counter()
+    for n in range(70):
+        if s.w.now >= s.end:
+            break
+        mine = sorted(s.desk()["on_your_desk"], key=lambda x: -x["weight"])
+        who = n // 2 % 8 + 1
+        try:
+            r = s.act({"do": "hand", "id": mine[0]["id"], "to": who} if mine and n % 2 == 0 else {"do": "visit", "to": who})
+        except Refused:
+            continue
+        said = r["result"].get("about_what_you_gave", "") if isinstance(r["result"], dict) else ""
+        for c in re.findall(r"I still have (c\d+)", said):
+            heard["still"] += 1
+            assert s.w.all[s.of[c]].at == who
+        for c, z in re.findall(r"left of (c\d+) was not for me. I gave it to number (\d+)", said):
+            heard["on"] += 1
+            assert any(e[1:5] == ("pass", s.of[c], who, int(z)) and e[0] >= s.start for e in s.w.events)
+        for c in re.findall(r"(c\d+) is done", said):
+            heard["done"] += 1
+            assert any(e[1:4] == ("done", s.of[c], who) and e[0] >= s.start for e in s.w.events)
+        if isinstance(r["result"], dict) and r["result"]["greets_you"] == "coolly":
+            assert not said
+    assert heard["still"] and heard["on"] and heard["done"], heard
+
+
 def test_who_does_not_trust_the_desk_says_nothing_and_who_does_says_more():
     s = Seat(2, 40)
     n, b = next((n, b) for n, b in s.mine().items() if s.where[n]["from"] != "yourself")
@@ -322,3 +349,41 @@ def test_at_the_end_the_worst_of_it_is_told_from_hand_to_hand():
     dressed = " ".join(Clothes("school").wear(s.desk(), s)["verdict"]["what_did_most_harm"])
     assert "X1" not in dressed and "umber" not in dressed
     assert tale(Beat(1, 10), 0) == (None, [])
+
+
+def test_a_thing_that_turned_is_still_known_as_what_it_was():
+    s = Seat(74, 40)
+    a = max(s.desk()["on_your_desk"], key=lambda x: x["weight"] if x["from"] != "yourself" else 0)
+    s.act({"do": "hand", "id": a["id"], "to": 5})
+    seen = [x for x in s.act({"do": "visit", "to": 5})["result"]["carries"] if s.of[x["id"]] == s.of[a["id"]]]
+    assert all(x["you_knew_it_as"] == a["id"] for x in seen)
+    for n in range(60):
+        mine = s.desk()["on_your_desk"]
+        try:
+            s.act({"do": "hand", "id": mine[0]["id"], "to": n // 2 % 8 + 1} if mine and n % 2 == 0 else {"do": "visit", "to": n // 2 % 8 + 1})
+        except Refused:
+            pass
+    knew = {n: x["you_knew_it_as"] for n, x in s.where.items() if "you_knew_it_as" in x}
+    assert knew and all(s.of[n] == s.of[o] and n != o for n, o in knew.items())
+
+
+def test_nothing_leaves_the_desk_without_a_word():
+    s, gone = Seat(74, 40), 0
+    while not s.desk()["over"]:
+        before, seen = s.mine(), len(s.news)
+        s.act({"do": "wait", "minutes": 60})
+        for n, b in before.items():
+            if n not in s.mine() and b.id not in {x.id for x in s.mine().values()}:
+                gone += 1
+                assert any(re.search(rf"\b{n}\b", x) for x in s.news[seen:]), n
+    assert gone
+
+
+def test_what_was_taken_over_is_no_longer_seen_there():
+    s = Seat(74, 40)
+    for n in range(1, 40):
+        if r := s.act({"do": "visit", "to": n})["result"]["carries"]:
+            s.act({"do": "take", "id": r[0]["id"]})
+            assert r[0]["id"] not in [x["id"] for x in s.known[n]["carries"]]
+            return
+    raise AssertionError

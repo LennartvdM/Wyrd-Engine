@@ -7,6 +7,29 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## A page for a person, and an honest yardstick (0.32.0)
+The law is untouched. **The page** has things in words now, the heaviest written largest, in place of a dial with numbers. Who somebody knows is sorted by what they are good with; a thing can be given from the card of whoever was visited. Words are on by default (`--clothes none` takes them off).
+**People say what became of what you gave them** (`_became`), as far as they trust the desk: still have it, done, broke, or passed on and to whom.
+**The first player who had only the page** (strong, blind, place 74): 13 breaks; nobody 43, habit 40. Knew properly what to do after about 20 actions. Their one wish: "Keep a thing's identity visible." A thing turns, and then has another name, so quotes and the ending contradicted each other. Mended after they played:
+- `you_knew_it_as`: the same thing under its earlier name. In their week 20 of 107 names were an old acquaintance, 17 of them under another title.
+- The ending calls the worst thing what the desk called it at the time.
+- What goes away by itself is said. Until now it just vanished overnight.
+- A visit also says how much room somebody has, in the measure of the desk. The player gave 17 to somebody "39 percent full" and broke it at once.
+- What was taken over is gone from the card; the log goes back to the start; people are names without numbers where names are unique.
+
+**A correction to all earlier scores.** 64 places, five working days, breaks in the whole place (mean, standard error):
+| at the desk | breaks |
+|---|---|
+| nobody | 34.1 (2.5) |
+| gives the heaviest to just anybody | 24.3 (2.3) |
+| ordinary habit | 22.5 (2.6) |
+| visits, and gives to who is good with it (script) | 17.1 (1.8) |
+
+Habit and just anybody do not differ (-1.7, 1.5). Looking beats just anybody by 7.2 (1.3), but in 45 places of 64, not in all. And the same blind handing-out comes out 6.6 apart (standard deviation) within one place, by luck alone. So **beating nobody or habit in one week proves very little**, and what I wrote about single players was too generous. On place 2, the default until now, blind handing-out had 28, 28, 8, 6, 7, 8: the players' 5 and 9 there showed nothing. The ending and the report now show just anybody as well (mean of five), and say how much is luck. The last four players against it: 12 to 15, 23 to 43, 21 to 33, 13 to 21. All four better, which is something, not much.
+**Default place is 74 now**, chosen out of 80 because looking pays there (habit 40, just anybody about 20, script 9). Chosen, so not typical: do not quote its numbers as if they were.
+
+**Next:** one week cannot tell skill from luck. For whoever wants to measure a person or an agent: the same subject at several desks, set against just anybody at those same desks, with the uncertainty said out loud. How many desks does it take?
+
 ## People tell what the law remembers (0.31.0)
 Nothing was added to the law and no story was written. Each burden already has a past. `Seat._tells` says it: how often this person came with it in two weeks, what it broke off from, whose it is and how many had it, who finished it the last time, since when they have it. All of it is true; a test looks every sentence up in the events. **How much somebody says depends on their tie to the desk:** coolly nothing, as anybody the first of these, warmly all. Nine players had asked what the greeting was for.
 **What the words are worth** (14,663 visits to the desk, 40 places of 40 people):
@@ -173,7 +196,6 @@ Burstiness is Goh and Barabasi's (sd - mean) / (sd + mean) of the gaps in office
 - Everybody gets up at seven, so nights make everybody swell at once. Mondays are hardly heavier than other days (1.2 times), which is probably too little.
 - The number that says how much of a break reaches others (`SHARE`) sets how violent it gets: above .25 there are weeks with hundreds of breaks. Burstiness hardly depends on it.
 - Nobody can sit at this desk yet. `choose` is the place for it.
-**Next:** a real person has never played this. Make the page fit for one: it was drawn for numbers on a dial, and what people say now deserves the first place. And what became of what you gave away: whoever trusts you could say that too when you visit.
 
 ## Rules that hold it together
 - The engine is never random about why. Randomness only decides how a message is distorted.

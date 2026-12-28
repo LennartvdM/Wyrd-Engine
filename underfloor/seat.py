@@ -28,8 +28,10 @@ POST /api/act    one thing at a time, as JSON. Time passes while you do it, and 
   {{"do": "take", "id": "v2"}}                  take over something you saw on a visit (10 minutes). It is then on your desk
   {{"do": "wait", "minutes": 60}}               without minutes: until somebody comes
 point: 0 to 11, like the hand of a clock. As told by whoever told you, so not exact. loud: 1 to 5, how it sounds.
-weight: the same measure everywhere. You can hold 100 altogether; above that the heaviest thing slips from your hands. Others can hold less or more, so on a visit you also see how full they are, in percent.
+weight: the same measure everywhere. You can hold 100 altogether; above that the heaviest thing slips from your hands. Others can hold less or more, so on a visit you also see how full they are, in percent, and how much room that leaves, in your measure. Give somebody more than that and something breaks.
 tells: what they say about it. All of it is true. How much somebody tells you depends on how much they trust you, and so does how they greet you.
+you_knew_it_as: it is the same thing you had or saw before, under that name. Things turn, and are then called something else.
+about_what_you_gave: on a visit, what they say became of things you gave them. Also true, and also a matter of trust.
 and_small_things: how many more there are, each too light to notice. They count towards how full somebody is.
 You go home at 17:00 and are back at 08:30 on the next working day. What you were doing then stops, and what lies on your desk goes on without you.
 Things break when it gets too much for somebody, here or elsewhere. Then others suffer too. You will be judged by how little breaks in the whole place in these seven days, weekend and nights included, whether you heard of it or not. When it is over you are told."""
@@ -52,10 +54,13 @@ class Seat:
         self.of = {}                # which burden a name was given to. For whoever dresses it
         self.names, self.where, self.news, self.actions, self.read = {}, {}, [], [], len(self.w.events)
         self.given, self.given_to = {}, {}
+        self.gave = defaultdict(dict)       # who got what from the desk, and when. For them to come back to
+        self.named = {}                     # when each name was given
         self.taken = set()                  # what the desk fetched itself
         self.past = defaultdict(list)       # what happened to each thing, for people to tell about
         for e in self.w.events:
             self.past[e[2]].append(e)
+        self.lay, self.faded = {}, set()    # what lay on the desk a moment ago, and what went away by itself
         self.felt = set()           # what the desk has worked on itself, and so knows at first hand
         self.known = {}             # who has been visited, and what was seen there last
         self.end = self.start + (6 if day else 4) * DAY + SHUT        # five working days
@@ -104,6 +109,27 @@ class Seat:
             say.append(f"I have had it since {day(got[-1])}.".replace("since last week", "for a week"))
         return " ".join(say[:(0, 1, 9)[self._trust(who)]])
 
+    def _became(self, who):
+        """What somebody says became of what the desk gave them. Again as far as they trust it, and everything once."""
+        say = []
+        for i, (n, t) in list(self.gave[who].items())[::-1]:
+            e = next((e for e in self.past[i] if e[0] >= t and (e[1] == "pass" and e[3] == who or e[1] == "done" and e[3] == who or e[1] == "break" and e[4] == who)), None)
+            if len(say) == (0, 1, 9)[self._trust(who)]:
+                break
+            if e:
+                del self.gave[who][i]
+            say.append(f"I still have {n}." if not e else f"{n} is done." if e[1] == "done" else f"{n} broke on me." if e[1] == "break"
+                       else f"{n} went back to you." if e[4] == 0 else f"What was left of {n} was not for me. I gave it to number {e[4]}.")
+        return " ".join(say)
+
+    def _knew(self, name, b):
+        """The name the desk had for the same thing before this one. A thing turns, and is then called something else."""
+        since = max((e[0] for e in self.past[b.id] if e[1] in ("done", "break")), default=-1)
+        before = [n for n, i in self.of.items() if i == b.id and n != name and n in self.named and self.named[n] > since]
+        self.named[name] = self.w.now
+        if before:
+            self.where[name]["you_knew_it_as"] = before[-1]
+
     def _came(self, b, who, t):
         name = f"c{len(self.names) + 1}"
         self.names[name] = self.of[name] = b.id
@@ -112,6 +138,7 @@ class Seat:
                             "point": self._point(b.way, b.id, who), "loud": 1 + sum(loud > x for x in (.08, .12, .18, .3))}
         if who:
             self.where[name]["tells"] = self._tells(b, who)
+        self._knew(name, b)
         return name
 
     def _look(self):
@@ -141,6 +168,13 @@ class Seat:
             if b.at == b.home == 0 and b.weight > NOTICE and b.id not in self.names.values():
                 self.news.append(f"{when(w.now)}  Something of your own begins to weigh: {self._came(b, 0, w.now)}.")
         self.read = len(w.events)
+        here = {i.id: n for n, i in self.mine().items()}
+        for i, n in self.lay.items():
+            b = w.all[i]
+            if i not in here and b.at == 0 and n not in self.faded and b is not self.hands and not any(e[0] >= w.now - STEP and e[1] == "break" for e in self.past[i][-1:]):
+                self.faded.add(n)
+                self.news.append(f"{when(w.now)}  {n} has gone away by itself.")
+        self.lay = here
 
     taking = False
 
@@ -166,7 +200,11 @@ class Seat:
                 first, story = tale(w, self.start)
                 if first is not None:           # so that it can be given a name
                     self.of["x1"], self.where["x1"] = first, {"id": "x1", "point": round(w.all[first].first % math.tau / math.tau * 12) % 12}
+                    broke = next(e[0] for e in w.events if e[1] == "break" and e[2] == first and e[0] >= self.start)
+                    if knew := [n for n, i in self.of.items() if i == first and self.named.get(n, math.inf) <= broke]:
+                        self.where["x1"]["point"] = self.where[knew[-1]]["point"]       # as the desk knew it then
                 self.verdict = {"broke_in_the_whole_place": len(breaks(w, self.start)), "with_nobody_at_the_desk": b["nobody"], "with_somebody_who_does_what_anybody_does": b["ordinary habit"],
+                                "with_somebody_who_gives_everything_to_just_anybody": blindly(self.seed, self.people, self.day),
                                 "what_did_most_harm": story}
             over = {"verdict": self.verdict}
         return {**over, "now": when(self.w.now), "over": self.w.now >= self.end, "holding": round(100 * sum(b.weight for b in self.w.b if b.at == 0) / holds),
@@ -203,7 +241,7 @@ class Seat:
             raise Refused(f"There are numbers 1 to {self.people - 1}.")
         return n
 
-    def act(self, a):
+    def act(self, a, look=True):
         w = self.w
         if w.now >= self.end:
             raise Refused("The week is over.")
@@ -229,6 +267,7 @@ class Seat:
                 raise Refused(f"Number {to} is engaged.")
             w.hand(b, w.c[0], to)
             self.given[b.id], self.given_to[b.id] = a["id"], to
+            self.gave[to][b.id] = (a["id"], w.now)
             said = f"Number {to} has it now."
             self._look()
             self._pass_time(10)
@@ -241,10 +280,13 @@ class Seat:
                 n = f"v{sum(k[0] == 'v' for k in self.names) + 1}"
                 self.names[n] = self.of[n] = b.id
                 self.where[n] = {"id": n, "at": to, "point": self._point(b.way, b.id, to), "weight": round(100 * b.weight / w.c[0].holds, 1), "tells": self._tells(b, to)}
+                self._knew(n, b)
                 sees.append(self.where[n])
             load = round(100 * sum(b.weight for b in pile) / c.holds)
-            said = {"number": to, "carries": sees, "and_small_things": len(pile) - len(sees), "full_percent": load, "good_at_point": self._point(c.way, "self", to),
+            said = {"number": to, "carries": sees, "and_small_things": len(pile) - len(sees), "full_percent": load, "room": max(0, round(100 * (c.holds - sum(b.weight for b in pile)) / w.c[0].holds)), "good_at_point": self._point(c.way, "self", to),
                     "greets_you": ("coolly", "as anybody", "warmly")[self._trust(to)]}
+            if became := self._became(to):
+                said["about_what_you_gave"] = became
             self.known[to] = {**said, "seen": when(w.now)}
         elif do == "take":
             i = self.names.get(a.get("id")) if str(a.get("id"))[:1] == "v" else None
@@ -259,6 +301,7 @@ class Seat:
             self.taking = False
             if not took:
                 raise Refused("Not at this moment.")
+            self.known[giver.id]["carries"] = [x for x in self.known[giver.id]["carries"] if self.of[x["id"]] != i]
             self._pass_time(10)
             said = f"You have it. It is {next(n for n, x in reversed(self.names.items()) if x == i and n[0] == 'c')} now."
         elif do == "wait":
@@ -270,6 +313,8 @@ class Seat:
         else:
             raise Refused("do: work, hand, visit, take or wait.")
         self.actions.append(dict(a))
+        if not look:
+            return None
         return {"result": said, "began": when(t), "news": self.news[seen:], **{k: v for k, v in self.desk().items() if k not in ("news", "visited")}}
 
 
@@ -300,6 +345,22 @@ def beside(seed, people, day, base=None):
         w.choose = choose
         out[name] = len(breaks(w.run(7), base.now))
     return out
+
+
+def blindly(seed, people, day, base=None, times=5):
+    """The same week with somebody who gives the heaviest thing to just anybody, again and again. The mean of a few, because it is
+    luck: one such week differs from the next by six or seven. Whoever does not do clearly better has not shown to understand anything."""
+    base, sums = base or Beat(seed, people).run(WEEKS * 7 + day), []
+    for k in range(times):
+        r, s = random.Random(k), Seat(seed, people, (), base, day)
+        while s.w.now < s.end:
+            mine = s.mine()
+            try:
+                s.act({"do": "hand", "id": max(mine, key=lambda n: mine[n].weight), "to": r.randrange(1, people)} if mine else {"do": "wait"}, look=False)
+            except Refused:
+                s.act({"do": "wait", "minutes": 10}, look=False)
+        sums.append(len(breaks(finish(s), s.start)))
+    return round(sum(sums) / times)
 
 
 def soured(w, start, broke):
@@ -336,7 +397,8 @@ def tale(w, start):
     home = w.all[first[2]].home
     say = ([f"x1. It belongs to {one(home)}." if first[2] == top else f"x1. It broke before you came, and this piece of it fell to {one(home)}."])
     if chain:
-        say.append(f"{at(chain[0][0])}  {one(chain[0][3], chain[0][0])} could not manage it and went to {one(chain[0][4], chain[0][0])}.")
+        a, z = one(chain[0][3], chain[0][0]), one(chain[0][4], chain[0][0])
+        say.append(f"{at(chain[0][0])}  " + (f"you gave it to {z}." if a == "you" else f"{a} could not manage it and went to {z}."))
         if len(chain) > 2:
             on = [one(e[4], e[0]) for e in chain[1:-1]]
             say.append(f"Then it went to {on[0]}." if len(on) == 1 else f"Then it went from hand to hand: {', '.join(on[-8:])}.")
@@ -361,7 +423,8 @@ def report(saved):
     late = sum((e[0] // DAY) % 7 > 4 for e in broke)
     heard = {root(w, i).id for t, what, i, a, z, _ in w.events if what == "pass" and z == 0 and t >= s.start}
     away = Counter(root(w, e[2]).id for e in broke)
-    lines = [f"Broke this week: {len(broke)}.  The same week with nobody: {others['nobody']}, with ordinary habit: {others['ordinary habit']}.",
+    lines = [f"Broke this week: {len(broke)}.  The same week with nobody: {others['nobody']}, with ordinary habit: {others['ordinary habit']}, giving everything to just anybody: {blindly(saved['seed'], saved['people'], day, base)}.",
+             "Luck alone makes one such week differ from the next by six or seven, so one week says little about whoever sat there.",
              f"At the desk itself: {sum(e[4] == 0 for e in broke)}.  From something the desk had in its hands this week: {sum(root(w, e[2]).id in heard for e in broke)}.",
              f"In the weekend: {late}.  Broke on somebody straight from the desk: {soured(w, s.start, broke)}x.",
              "What did it:  " + ", ".join(f"{a} {n}x" for a, n in Counter(x["do"] for x in saved["actions"]).most_common())]
@@ -376,6 +439,7 @@ def serve(seed, people, port, save, host="127.0.0.1", day=2, clothes=None):
     import threading
     from http.server import ThreadingHTTPServer
     from pathlib import Path
+    from .clothes import NAMES
     from .server import _handler
     seat, lock = Seat(seed, people, day=day), threading.Lock()
     wear = clothes.wear if clothes else lambda x, seat, dial=False: x
@@ -388,7 +452,10 @@ def serve(seed, people, port, save, host="127.0.0.1", day=2, clothes=None):
             if (method, path) == ("GET", "/api/desk"):
                 return wear(seat.desk(), seat)
             if (method, path) == ("GET", "/page/desk"):         # for the page, which draws with the numbers
-                return {**wear(seat.desk(), seat, True), **({"kinds": clothes.kinds, "title": clothes.title} if clothes else {})}
+                return {**wear(seat.desk(), seat, True), "day": day, "progress": (seat.w.now - seat.start) / DAY, "dressed": bool(clothes),
+                        "came": sorted({x["from"] for x in seat.where.values() if x.get("from", "yourself") != "yourself"}),
+                        "names": [clothes.who(n) if clothes else f"Number {n}" for n in range(1, people)], "unique": bool(clothes) and people <= len(set(NAMES)),
+                        "kinds": clothes.kinds if clothes else [f"about {p} o'clock" for p in range(12)], "title": clothes.title if clothes else ""}
             if (method, path) == ("POST", "/api/act"):
                 try:
                     return wear(seat.act(body), seat)
