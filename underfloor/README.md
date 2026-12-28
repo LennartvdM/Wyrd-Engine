@@ -32,7 +32,9 @@ widow's house. Most of what follows describes the
 first; everything about the control room holds for both.
 
 ## One law instead of a list
-`./run beat` writes `beat.html`: a week made by `beat.py`, which knows no names, no situations and no words. Burdens grow, are carried, are passed on and break. Everything else follows. It can be seen and heard, next to the same calls at random moments. It is not yet connected to the desk: the two weeks above are still written by hand.
+`./run beat` writes `beat.html`: a week made by `beat.py`, which knows no names, no situations and no words. Burdens grow, are carried, are passed on and break. Everything else follows. It can be seen and heard, next to the same calls at random moments. 
+`./run seat` lets a person (open the page) or an agent (`/api`) sit at that desk from Monday to Friday. Everything has a point, like the hand of a clock: what people bring, and what people are good at. Nothing has a name. The run is kept in `seat.json`, and `./run seat --report seat.json` tells you, not the subject, what it came to, next to the same Monday with nobody at the desk and with somebody who does what anybody does. `--seed 10` is another place, `--host 0.0.0.0` lets others in.
+The two weeks above are still written by hand and are kept to compare with.
 
 ## The control room
 

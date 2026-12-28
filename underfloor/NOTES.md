@@ -7,7 +7,33 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
-## One law (0.26.0, `beat.py`)
+## A seat, and a better law (0.27.0, `seat.py`)
+**The seat.** A subject gets what a desk would notice: who comes, when, how loud, and roughly where it points; on a visit, how full somebody is and what they are good at. Every teller is off by up to 1.5 hours of the dial, always the same way. Verbs: work, hand, visit, take, wait. The page draws the desk as a clock face.
+**One week tells players apart.** 16 places, the same Monday for all: nobody 89 breaks, whoever is loudest first 80, ordinary habit 71, sees direction and does what it is good at itself 43, sees everything 34. A weight changed by one percent moves the result by 4. In the first law these were 31, 25, 12 and 9: habit was nearly enough there.
+**What the blind players changed.** Three strong ones played the first law (breaks 17, 24, 10; nobody 49, 49, 44; habit 14). Two of them concluded that what is left after work has turned and wants somebody else. That was an illusion, made by tellers who are off. It was also better than the law, so now it is the law: **only the part that faces the carrier comes off.** This one change mended three things on the list of faults below it:
+- the place is steady from the first quarter (it took over a year);
+- Mondays are 1.9 times an ordinary day (1.2);
+- 60 calls a week instead of 20. The weeks written by hand have 73 and 51.
+With it came: what is too light to mention is put down half done, and is back the sooner; and everybody can take one thing at a time (13 people stood there at 08:30, before the subject could do anything).
+**Measured again**, 12 places of 100, weeks 9 to 26, desk by habit: burstiness 0.34 (random -0.02), 49% about the same trouble as in the last 14 days, 59% brought by somebody else than where it lives, 66 breaks a week, 46% of them not at the desk in the 14 days before, loudest quarter 66% broke within a week and quietest 54%.
+**Taken back:** in 0.26 the unrest came from expectations (what goes well is asked for more). In this law it does not: 72 breaks with that rule, 77 without, only more uneven. Pieces hardly matter either (70). Healing does: without it 70% breaks unheard instead of 44%. (These switch-offs were measured before "one thing at a time".) Expectations and pieces are candidates for removal.
+**Second three players**, on the new law:
+| place | breaks | nobody | habit |
+|---|---|---|---|
+| 10 | 48 | 98 | 97 |
+| 10 | 27 | 98 | 97 |
+| 6 | 18 | 44 | 32 |
+A script that visits everybody in turn and hands on by direction got 55 on place 10 and 35 on place 6. (The weeks are not quite those of today: names and news were mended afterwards, the law was not.)
+**The story nobody wrote.** Same Monday, 48 against 27. Number 1 had one small thing that they dealt with themselves, twice a day. On Thursday they passed it on; through 21 and 73 it reached the desk. One player kept it, "expecting it to break whoever got it", and worked on it seven times without getting anywhere. On Friday at 18:10, an hour after closing, it broke on the desk, and by eleven that evening there were 14 breaks on eleven different carriers. In the other run it was passed from hand to hand for days and broke once.
+**What they said was unfair or dead**, still open:
+- Monday begins full, and four or five things break before anybody can know that handing on is the answer.
+- From Wednesday a good desk is nearly idle, while elsewhere things go on breaking that nobody tells it about. All three had seen no break outside their own desk. Breaks elsewhere are the larger part.
+- Nobody refuses, remembers or gets annoyed. The ties do change, but the desk cannot notice.
+- Nothing marks what grows fast. Probably fair: it can be weighed twice.
+Mended: visits listed things long gone (so `take` failed), "It broke" about the wrong thing, own things of the desk had no name, one measure for weight, the small things that fill people are mentioned.
+
+## One law, first version (0.26.0, `beat.py`)
+The figures here belong to the first version. The text at the top of `beat.py` is always the present one.
 Burdens and carriers; grow, carry, pass, break. The text at the top of the file is the whole law. It must never learn a noun.
 **How it got there.** Every step was a run that went wrong, and the repair had to be something true of people in general, not a number:
 - Everybody kept working on what they only made worse: ran away in hours. People stop when it gets nowhere.
@@ -38,7 +64,7 @@ Burstiness is Goh and Barabasi's (sd - mean) / (sd + mean) of the gaps in office
 - Everybody gets up at seven, so nights make everybody swell at once. Mondays are hardly heavier than other days (1.2 times), which is probably too little.
 - The number that says how much of a break reaches others (`SHARE`) sets how violent it gets: above .25 there are weeks with hundreds of breaks. Burstiness hardly depends on it.
 - Nobody can sit at this desk yet. `choose` is the place for it.
-**Next:** let a subject sit at it, with only what a desk would notice: who, when, how loud, and a blurred look at the direction. Words come last and are only clothes: any organisation's nouns over the same week.
+**Next:** let the desk notice what the law already knows about ties: somebody who stops coming, somebody who will not take it. Then the owner's picture of a played week. Words come last and are only clothes: any organisation's nouns over the same week.
 
 ## Rules that hold it together
 - The engine is never random about why. Randomness only decides how a message is distorted.

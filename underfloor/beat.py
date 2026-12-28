@@ -5,10 +5,12 @@ direction in which it is any use, a point at which it asks somebody else, and ti
 
   grow    a burden nobody is working on changes by its own pace. Nothing is ever quite finished, so what was put down
           starts again from almost nothing. That alone makes routines, each with a period of its own.
-  carry   a carrier works on whatever presses most. How much that helps depends on the two directions: it can be a lot,
-          nothing, or it can make things worse. The fuller its hands, the slower it goes.
-  pass    what is too heavy for the one who has it goes to whoever helped before, if they are there to take it. Ties
-          strengthen when it ends well and weaken when it does not, so people stop asking where asking did not help.
+  carry   a carrier works on whatever presses most. Only the part that faces them comes off. What is left has turned and
+          wants somebody else, unless it is too light to mention: then it is put down, and back the sooner. On what faces
+          away, work makes it a little worse. The fuller the hands, the slower it goes.
+  pass    what is too heavy for the one who has it goes to whoever helped before. They can take one thing at a time, and
+          nothing in their sleep; people wait for the one they trust, and try again. Ties strengthen when it ends
+          well and weaken when it does not, so people stop asking where asking did not help.
   break   when it is all together too much, the heaviest thing breaks. That is harm. The pieces land on everybody who
           leans on the one it broke on, turned a little, so they do not look like what they came from. Whoever it broke
           on can bear less from then on, and the thing itself is still there.
@@ -36,6 +38,7 @@ class Burden:
     cause: int = None               # the burden it broke off
     home: int = None                # where it comes back to when it has been put down
     path: list = field(default_factory=list)
+    first: float = 0                # the direction it had to begin with, and has again when it comes back
     tried: int = 0                  # minutes its carrier has been at it without getting anywhere
 
 
@@ -56,7 +59,7 @@ class Beat:
 
     def __init__(self, seed, carriers=40, each=4, choose=None, off=()):
         r = random.Random(seed)
-        self.now, self.events, self.choose, self.off = 0, [], choose, set(off)
+        self.now, self.events, self.choose, self.off, self.engaged = 0, [], choose, set(off), {}
         self.c = [Carrier(i, r.uniform(0, math.tau), r.lognormvariate(0, .4), r.lognormvariate(-.9, .7), r.lognormvariate(.5, .3)) for i in range(carriers)]
         known = [r.lognormvariate(0, 1) for _ in self.c]            # some are leaned on by many, most by hardly anybody
         for c in self.c:
@@ -77,7 +80,7 @@ class Beat:
                 self._new(i, math.exp(r.uniform(math.log(DUST), math.log(.3))), math.log(1 / DUST) / period, self.c[i].way + math.pi * r.uniform(-1, 1) * math.log(period) / math.log(60))
 
     def _new(self, at, weight, pace, way, cause=None):
-        self.b.append(Burden(len(self.all), at, weight, pace, way, cause, at, [at]))
+        self.b.append(Burden(len(self.all), at, weight, pace, way, cause, at, [at], way))
         self.all.append(self.b[-1])
 
     def awake(self, c):
@@ -95,11 +98,10 @@ class Beat:
             busy = None
             if self.awake(c):
                 pressing = [b for b in pile if b.weight > NOTICE]
-                if pressing:
-                    if c.id == 0 and self.choose:
-                        busy = self.choose(self, c, pressing)
-                    else:
-                        busy = self.habit(c, pressing)
+                if c.id == 0 and self.choose:
+                    busy = self.choose(self, c, pressing or pile) if pile else None
+                elif pressing:
+                    busy = self.habit(c, pressing)
             if busy and busy.at == c.id:
                 self.carry(busy, c, sum(b.weight for b in pile))
             for b in pile:
@@ -127,15 +129,22 @@ class Beat:
         return None
 
     def carry(self, b, c, load):
-        use = math.cos(b.way - c.way)
-        use = use if use > 0 else use * .1
-        b.weight -= c.speed * use * STEP / 60 / (1 + load)
-        b.tried = b.tried + STEP if use < .2 else 0
-        if b.weight <= DUST:
+        """Only the part that faces the carrier comes off. What is left has turned, and wants somebody else."""
+        turn = b.way - c.way
+        facing, aside = b.weight * math.cos(turn), b.weight * math.sin(turn)
+        did = c.speed * STEP / 60 / (1 + load)
+        if facing > 0:
+            facing = max(0, facing - did)
+            b.weight, b.way = math.hypot(facing, aside), c.way + math.atan2(aside, facing)
+            b.tried = 0 if facing else 60       # that was all one person can do
+        else:
+            b.weight += did * .1 * -math.cos(turn)
+            b.tried += STEP
+        if b.weight <= DUST or b.tried and b.weight <= NOTICE:      # done, or done enough. Then it is back the sooner
             self.log("done", b, c.id, b.home)
             self.learn(b, 1.25)
             self.expect(b, 1.005)
-            b.weight, b.at, b.path, b.tried = DUST, b.home, [b.home], 0
+            b.weight, b.way, b.at, b.path, b.tried = max(DUST, b.weight), b.first, b.home, [b.home], 0
             if b.cause is not None:         # a piece can be over. What it broke off cannot
                 b.weight = 0
 
@@ -144,8 +153,9 @@ class Beat:
         if to is None and not open_to:
             return None
         j = -max(open_to)[1] if to is None else to
-        if not self.awake(self.c[j]):       # nobody takes it over in their sleep, and people wait for the one they trust
-            return None
+        if not self.awake(self.c[j]) or self.engaged.get(j) == self.now:    # asleep, or somebody else is just handing over.
+            return None                                                     # People wait for the one they trust, and try again
+        self.engaged[j] = self.now
         self.log("pass", b, c.id, j)
         b.at, b.tried = j, 0
         b.path.append(j)
@@ -171,7 +181,7 @@ class Beat:
         self.expect(b, .8)
         c.bears *= .9
         whole = b.weight
-        b.weight, b.tried, b.at, b.path = (NOTICE if b.cause is None else 0), 0, b.home, [b.home]     # a break lets the pressure out. The cause stays
+        b.weight, b.tried, b.at, b.path, b.way = (NOTICE if b.cause is None else 0), 0, b.home, [b.home], b.first     # a break lets the pressure out. The cause stays
         if "break" in self.off:
             return
         for other in self.c:                # it comes down on whoever leans on this one, as hard as they lean

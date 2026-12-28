@@ -1,4 +1,4 @@
-"""python -m underfloor [serve|play|fair|report|beat|pack]"""
+"""python -m underfloor [serve|play|fair|report|beat|seat|pack]"""
 import argparse
 import json
 import sys
@@ -46,6 +46,13 @@ def main():
     b.add_argument("--seed", type=int, default=11)
     b.add_argument("--people", type=int, default=100)
     b.add_argument("--out", type=Path, default=Path("beat.html"))
+    n = sub.add_parser("seat", help="sit at the desk of that week, person or agent")
+    n.add_argument("--seed", type=int, default=11)
+    n.add_argument("--people", type=int, default=100)
+    n.add_argument("--host", default="127.0.0.1")
+    n.add_argument("--port", type=int, default=8700)
+    n.add_argument("--save", default="seat.json", help="the run, written after every action")
+    n.add_argument("--report", type=Path, metavar="seat.json", help="do not play: tell the owner what a saved run came to")
     k = sub.add_parser("pack", help="build the tarball")
     k.add_argument("--out", default="dist")
     argv = sys.argv[1:]
@@ -71,6 +78,17 @@ def main():
         from .beat import page
         a.out.write_text(page(a.seed, a.people), encoding="utf-8")
         print(a.out)
+    elif a.cmd == "seat":
+        from . import seat
+        if a.report:
+            print(seat.report(json.loads(a.report.read_text())))
+        else:
+            http = seat.serve(a.seed, a.people, a.port, a.save, a.host)
+            print(f"The desk: http://{a.host}:{a.port}/   (agents: /api)\nSaved in {a.save}. Ctrl-C to stop.", flush=True)
+            try:
+                http.serve_forever()
+            except KeyboardInterrupt:
+                pass
     elif a.cmd == "pack":
         from .pack import build
         print(build(Path(a.out)))
