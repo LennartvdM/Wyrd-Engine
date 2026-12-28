@@ -9,8 +9,11 @@ direction in which it is any use, a point at which it asks somebody else, and ti
           wants somebody else, unless it is too light to mention: then it is put down, and back the sooner. On what faces
           away, work makes it a little worse. The fuller the hands, the slower it goes.
   pass    what is too heavy for the one who has it goes to whoever helped before. They can take one thing at a time, and
-          nothing in their sleep; people wait for the one they trust, and try again. Ties strengthen when it ends
-          well and weaken when it does not, so people stop asking where asking did not help.
+          nothing in their sleep; people wait for the one they trust, and try again. Each time it is passed on again it
+          weighs a bit more. Ties strengthen when it ends well and weaken when it does not, so people stop asking where
+          asking did not help.
+  refuse  who is over their limit already says no, and sooner to somebody whose things broke on them before. Asked in vain,
+          people try somebody else next time. Only the desk cannot say no.
   break   when it is all together too much, the heaviest thing breaks. That is harm. The pieces land on everybody who
           leans on the one it broke on, turned a little, so they do not look like what they came from. Whoever it broke
           on can bear less from then on, and the thing itself is still there.
@@ -25,6 +28,8 @@ DAY, STEP = 1440, 10
 SHARE = .1                          # how much of a break reaches somebody who leans on it with their whole weight
 DUST = .02                          # what is left of a finished thing
 NOTICE = .1                         # lighter than this and nobody looks at it
+WEARY = .1                          # how much heavier it gets each time it is passed on again
+STRANGER = .3                       # how much somebody is trusted who was never met
 HEAL = 30                           # days it takes to get mostly over something
 
 
@@ -57,9 +62,9 @@ class Carrier:
 class Beat:
     """events: (minute, what, burden, from, to, weight). Everything there is to know is in them."""
 
-    def __init__(self, seed, carriers=40, each=4, choose=None, off=()):
+    def __init__(self, seed, carriers=40, each=4, choose=None, off=(), guard=0):
         r = random.Random(seed)
-        self.now, self.events, self.choose, self.off, self.engaged = 0, [], choose, set(off), {}
+        self.now, self.events, self.choose, self.off, self.engaged, self.guard = 0, [], choose, set(off), {}, guard
         self.c = [Carrier(i, r.uniform(0, math.tau), r.lognormvariate(0, .4), r.lognormvariate(-.9, .7), r.lognormvariate(.5, .3)) for i in range(carriers)]
         known = [r.lognormvariate(0, 1) for _ in self.c]            # some are leaned on by many, most by hardly anybody
         for c in self.c:
@@ -156,10 +161,23 @@ class Beat:
         if not self.awake(self.c[j]) or self.engaged.get(j) == self.now:    # asleep, or somebody else is just handing over.
             return None                                                     # People wait for the one they trust, and try again
         self.engaged[j] = self.now
+        if j and "refuse" not in self.off and not self.room(j, c.id, b.weight):
+            c.ties[j] = max(.05, c.ties.get(j, STRANGER) * .9)      # asked in vain: next time perhaps somebody else.
+            self.log("refuse", b, c.id, j)                          # Only the desk cannot say no. That is what makes it the desk
+            return None
         self.log("pass", b, c.id, j)
+        if len(b.path) > 1 and "weary" not in self.off:         # the first time you ask is free. After that it is the runaround
+            b.weight *= 1 + WEARY
         b.at, b.tried = j, 0
         b.path.append(j)
         return b
+
+    def room(self, j, giver, weight):
+        """Hardly anybody says no in time: only when they are over their limit already, and sooner to somebody who burdened
+        them before. guard makes everybody say no sooner: 0 is as people are, 1 is nobody takes on what they cannot hold."""
+        c = self.c[j]
+        full = sum(b.weight for b in self.b if b.at == j) + self.guard * weight
+        return full <= c.holds * min(1, .4 + .6 * c.ties.get(giver, STRANGER) / STRANGER) * (1 - .4 * self.guard)
 
     def learn(self, b, by):
         if "learn" in self.off:
@@ -178,6 +196,8 @@ class Beat:
         c = self.c[b.at]
         self.log("break", b, b.cause, b.at)
         self.learn(b, .6)
+        if "resent" not in self.off and len(b.path) > 1 and b.path[-2] in c.ties:       # and whoever gave it to them will find out
+            c.ties[b.path[-2]] = max(.05, c.ties[b.path[-2]] * .6)
         self.expect(b, .8)
         c.bears *= .9
         whole = b.weight
@@ -216,7 +236,7 @@ def page(seed=11, carriers=100, weeks=13):
         while w.all[i].cause is not None:
             i = w.all[i].cause
         return i
-    week = [[t - start, what, b, a, z, root(b)] for t, what, b, a, z, _ in w.events if t >= start]
+    week = [[t - start, what, b, a, z, root(b)] for t, what, b, a, z, _ in w.events if t >= start and what != "refuse"]
     calls = [e for e in week if e[1] == "pass" and e[4] == 0]
     before, again = set(), 0
     for e in calls:

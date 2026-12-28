@@ -7,6 +7,28 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## The desk is the one who cannot say no (0.28.0)
+Two rules were added to the law and shown at the seat. **Refuse:** who is over their limit says no, sooner to somebody whose things broke on them. **Weary:** each time something is passed on again it weighs 10% more. At the seat: a no takes ten minutes, whoever got something from you that broke comes by to say so, "done" comes from those who trust you, and on a visit you see how they greet you. The owner's report counts both.
+**What makes a desk a desk.** 16 places of 100, with refusals:
+| | calls/week | burstiness | Monday | breaks unheard |
+|---|---|---|---|---|
+| desk cannot refuse | 63 | 0.32 | 1.7x | 44% |
+| desk can refuse too | 50 | 0.27 | 1.7x | 60% |
+| others say no in time (guard .5), desk cannot | 70 | 0.35 | 1.8x | 29% |
+| others say no in time, desk can too | 39 | 0.21 | 1.4x | 68% |
+| nobody takes on what they cannot hold (guard 1), desk cannot | 85 | 0.30 | 1.7x | 17% |
+Nobody wrote a rule that this carrier is where things come together. It follows from being the only one who has to take it. When others look after themselves it does not get better in total (69, 60, 72 breaks): it moves to the desk. `guard` is a parameter of `Beat`, not yet of the command.
+**Passing the buck nearly worked.** Handing the heaviest thing to the next number in line did as well as visiting people first: 57 and 57 breaks over 20 new places. That is the fault the players of 0.27 felt as "a sorting table". With weary it is 79 against 57 (paired difference 22, standard error 7).
+**But not for everybody.** The gain is against somebody who sends round everything, crumbs included. A desk that sends round only what presses still beats an empty desk: 71 against 86 with weary, 65 against 77 without (40 places). For that one weary makes no difference that can be measured. I first claimed that dumping was no better than leaving it. A test said no.
+**Tried and left out: "that is not my department."** People refusing what faces away from them. It gives the desk the noes the players missed (85 a week instead of 1), but then dumping (55) beats looking (63): every no sorts the thing for you, for free. It also lowers burstiness (.34 to .28) and unheard breaks (40% to 19%). Refusing only what is nearly opposite: 15 noes a week, looking still better, but unheard drops to 26%. If this comes back, a no has to cost more than ten minutes.
+**Players 7 and 8**, strong, blind:
+| place | breaks | nobody | habit |
+|---|---|---|---|
+| 10 | 37 | 48 | 41 |
+| 6 | 85 | 105 | 110 |
+They got one no between them. Tuesday to Thursday was called the most real part this time ("92's displeasure stung", "taking a burden off 52 felt like management"), in 0.27 it was called idle. One player each per place, so an impression and no more. Still open: Friday is routine, the week ends without closure, nothing tells why somebody greets you coolly, ten minutes per handover whatever the size.
+**My mistake:** both had a notes folder with leftovers of an earlier round (I reused the names). One saw it only after the week, the other did not mention it. New names every round.
+
 ## A seat, and a better law (0.27.0, `seat.py`)
 **The seat.** A subject gets what a desk would notice: who comes, when, how loud, and roughly where it points; on a visit, how full somebody is and what they are good at. Every teller is off by up to 1.5 hours of the dial, always the same way. Verbs: work, hand, visit, take, wait. The page draws the desk as a clock face.
 **One week tells players apart.** 16 places, the same Monday for all: nobody 89 breaks, whoever is loudest first 80, ordinary habit 71, sees direction and does what it is good at itself 43, sees everything 34. A weight changed by one percent moves the result by 4. In the first law these were 31, 25, 12 and 9: habit was nearly enough there.
@@ -64,7 +86,7 @@ Burstiness is Goh and Barabasi's (sd - mean) / (sd + mean) of the gaps in office
 - Everybody gets up at seven, so nights make everybody swell at once. Mondays are hardly heavier than other days (1.2 times), which is probably too little.
 - The number that says how much of a break reaches others (`SHARE`) sets how violent it gets: above .25 there are weeks with hundreds of breaks. Burstiness hardly depends on it.
 - Nobody can sit at this desk yet. `choose` is the place for it.
-**Next:** let the desk notice what the law already knows about ties: somebody who stops coming, somebody who will not take it. Then the owner's picture of a played week. Words come last and are only clothes: any organisation's nouns over the same week.
+**Next:** handing something over well should take longer than dropping it (a dropped thing arrives blurred or heavier). That may do what weary only half does. Then the owner's picture of a played week. Words come last and are only clothes: any organisation's nouns over the same week.
 
 ## Rules that hold it together
 - The engine is never random about why. Randomness only decides how a message is distorted.

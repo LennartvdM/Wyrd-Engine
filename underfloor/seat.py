@@ -9,7 +9,7 @@ import math
 import random
 from collections import Counter
 
-from .beat import DAY, NOTICE, STEP, Beat
+from .beat import DAY, NOTICE, STEP, STRANGER, Beat
 
 WEEKS = 13                          # how old the place is on the first morning. Compare only places of the same age
 OPEN, SHUT = 510, 1020
@@ -19,7 +19,7 @@ People come to you with something that weighs on them. What it is, nobody will t
 GET  /api/desk   what you can see now
 POST /api/act    one thing at a time, as JSON. Time passes while you do it, and people keep coming.
   {{"do": "work", "id": "c3", "minutes": 60}}   work on it yourself. You will feel whether it helps
-  {{"do": "hand", "id": "c3", "to": 17}}        give it to somebody (10 minutes)
+  {{"do": "hand", "id": "c3", "to": 17}}        give it to somebody (10 minutes). They can say no
   {{"do": "visit", "to": 17}}                   go and see somebody (30 minutes): what they carry, how much more they can take, what they are good at
   {{"do": "take", "id": "v2"}}                  take over something you saw on a visit (10 minutes). It is then on your desk
   {{"do": "wait", "minutes": 60}}               without minutes: until somebody comes
@@ -45,6 +45,7 @@ class Seat:
         self.start, self.w.choose = self.w.now, self._busy
         self.hands = None
         self.names, self.where, self.news, self.actions, self.read = {}, {}, [], [], len(self.w.events)
+        self.given, self.given_to = {}, {}
         self.felt = set()           # what the desk has worked on itself, and so knows at first hand
         self.known = {}             # who has been visited, and what was seen there last
         self.end = self.start + 4 * DAY + SHUT
@@ -81,8 +82,12 @@ class Seat:
             elif what == "break" and z == 0:
                 n = next((n for n, x in reversed(self.names.items()) if x == i), "Something")
                 self.news.append(f"{when(t)}  {n} slips from your hands and breaks. It was too much altogether.")
+            elif what == "break" and self.given_to.get(i) == z:
+                self.news.append(f"{when(t)}  Number {z} comes by, and is not pleased: {self.given.pop(i)}, which you gave them, broke.")
             elif what == "done" and a and i in self.given and w.c[a].ties.get(0, 0) > .6:
                 self.news.append(f"{when(t)}  Number {a} lets you know: {self.given.pop(i)} is done.")
+            if what in ("break", "done") or what == "pass" and a:      # it is no longer with the one who got it from the desk
+                self.given_to.pop(i, None)
             if what in ("break", "done") and not b.home:        # your own things come round again, and then they are new
                 self.names.update({n: None for n, x in self.names.items() if x == i})
         for b in w.b:
@@ -91,7 +96,6 @@ class Seat:
         self.read = len(w.events)
 
     taking = False
-    given = property(lambda self: self.__dict__.setdefault("_given", {}))
 
     def mine(self):
         """What is on the desk now, by its latest name."""
@@ -162,12 +166,17 @@ class Seat:
             said = "It broke." if broke else "It is done." if gone else "It is lighter, and what is left has turned." if b.weight < was * .97 and abs(b.way - way) > .5 else "It gets lighter." if b.weight < was * .97 else "It gets heavier." if b.weight > was * 1.02 else "It makes no difference."
         elif do == "hand":
             to = self._who(a.get("to"))
-            if not w.hand(b, w.c[0], to):
+            if not w.awake(w.c[to]) or w.engaged.get(to) == w.now:
                 raise Refused(f"Number {to} is engaged.")
-            self.given[b.id] = a["id"]
+            if w.hand(b, w.c[0], to):
+                self.given[b.id], self.given_to[b.id] = a["id"], to
+                said = f"Number {to} has it now."
+            elif sum(x.weight for x in w.b if x.at == to) > w.c[to].holds * .9:
+                said = f"Number {to} says no: they have their hands full."
+            else:
+                said = f"Number {to} says no. Not from you, not now."
             self._look()
             self._pass_time(10)
-            said = f"Number {to} has it now."
         elif do == "visit":
             to = self._who(a.get("to"))
             self._pass_time(30)
@@ -179,13 +188,14 @@ class Seat:
                 self.where[n] = {"id": n, "at": to, "point": self._point(b.way, b.id, to), "weight": round(100 * b.weight / w.c[0].holds, 1)}
                 sees.append(self.where[n])
             load = round(100 * sum(b.weight for b in pile) / c.holds)
-            said = {"number": to, "carries": sees, "and_small_things": len(pile) - len(sees), "full_percent": load, "good_at_point": self._point(c.way, "self", to)}
+            said = {"number": to, "carries": sees, "and_small_things": len(pile) - len(sees), "full_percent": load, "good_at_point": self._point(c.way, "self", to),
+                    "greets_you": "warmly" if c.ties.get(0, STRANGER) > .8 else "as anybody" if c.ties.get(0, STRANGER) >= STRANGER * .8 else "coolly"}
             self.known[to] = {**said, "seen": when(w.now)}
         elif do == "take":
             i = self.names.get(a.get("id")) if str(a.get("id"))[:1] == "v" else None
             b = next((b for b in w.b if b.id == i and b.at == self.where[a["id"]]["at"] and b.weight > NOTICE), None)
             if not b:
-                raise Refused("It is not there any more. You can only take over what you saw on a visit.")
+                raise Refused("It is not there any more." if i is not None else "You can only take over what you saw on a visit.")
             giver = w.c[b.at]
             self.taking = True
             took = w.hand(b, giver, 0)
@@ -236,6 +246,20 @@ def beside(seed, people, base):
     return out
 
 
+def soured(w, start, broke):
+    """What the desk gave away and broke on the very one who took it."""
+    last, n = {}, 0
+    for e in w.events:
+        if e[0] < start:
+            continue
+        if e[1] == "pass":
+            last[e[2]] = e[3]
+        elif e[1] in ("break", "done"):
+            n += e[1] == "break" and last.get(e[2]) == 0 and e[4] != 0
+            last.pop(e[2], None)
+    return n
+
+
 def report(saved):
     base = Beat(saved["seed"], saved["people"]).run(WEEKS * 7)
     s = Seat(saved["seed"], saved["people"], saved["actions"], base)
@@ -245,6 +269,7 @@ def report(saved):
     away = Counter(root(w, e[2]).id for e in broke)
     lines = [f"Broke this week: {len(broke)}.  The same week with nobody: {others['nobody']}, with ordinary habit: {others['ordinary habit']}.",
              f"At the desk itself: {sum(e[4] == 0 for e in broke)}.  From something the desk had in its hands this week: {sum(root(w, e[2]).id in heard for e in broke)}.",
+             f"Said no to the desk: {sum(e[1] == 'refuse' and e[3] == 0 and s.start <= e[0] < s.end for e in w.events)}x.  Broke on somebody straight from the desk: {soured(w, s.start, broke)}x.",
              "What did it:  " + ", ".join(f"{a} {n}x" for a, n in Counter(x["do"] for x in saved["actions"]).most_common())]
     for i, n in away.most_common(8):
         r = w.all[i]

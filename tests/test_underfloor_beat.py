@@ -85,15 +85,16 @@ def test_monday_is_heavier_though_nobody_said_so():
     assert per_day[0] > 1.3 * st.mean(per_day[1:5]) and not per_day[5] + per_day[6]
 
 
-def test_seeing_what_somebody_needs_is_worth_a_great_deal():
-    def sees(w, c, pile):
-        b = max(pile, key=lambda b: b.weight)
-        full = {i.id: 0 for i in w.c}
-        for x in w.b:
-            full[x.at] += x.weight
-        w.hand(b, c, max(w.c[1:], key=lambda x: math.cos(b.way - x.way) * x.speed / (1 + full[x.id])).id)
-        return b
+def sees(w, c, pile):
+    b = max(pile, key=lambda b: b.weight)
+    full = {i.id: 0 for i in w.c}
+    for x in w.b:
+        full[x.at] += x.weight
+    w.hand(b, c, max(w.c[1:], key=lambda x: math.cos(b.way - x.way) * x.speed / (1 + full[x.id])).id)
+    return b
 
+
+def test_seeing_what_somebody_needs_is_worth_a_great_deal():
     def harm(choose):
         n = 0
         for s in SEEDS:                     # the same past for both, and then one week
@@ -166,3 +167,44 @@ def test_after_friday_there_is_nothing_more_to_do():
         except Refused:
             continue
         raise AssertionError(bad)
+
+
+def test_the_desk_is_told_no_and_hears_what_it_did():
+    s = Seat(3, 40)
+    b = next(iter(s.mine().values()))
+    n = next(n for n, x in s.mine().items() if x is b)
+    full = s.w.c[5]
+    full.holds = .01                        # nobody has room for anything with this one
+    r = s.act({"do": "hand", "id": n, "to": 5})
+    assert "says no" in r["result"] and b.at == 0 and s.w.now > s.start + 510
+    assert [e[1:5] for e in s.w.events if e[1] == "refuse"][-1] == ("refuse", b.id, 0, 5)
+    assert s.actions[-1]["do"] == "hand", "a no is part of the week, and is replayed"
+    full.holds = 100
+    weight = b.weight
+    assert "has it now" in s.act({"do": "hand", "id": n, "to": 5})["result"]
+    assert max(e[5] for e in s.w.events if e[1] == "pass" and e[2] == b.id) >= weight
+    b.weight, b.at, full.holds, full.speed = 5, 5, .01, 0
+    b.path = [b.home, 0, 5]
+    s.given[b.id], s.given_to[b.id] = n, 5
+    assert any("not pleased" in x for x in s.act({"do": "wait", "minutes": 60})["news"])
+
+
+def test_sending_things_round_is_much_worse_than_looking_who_it_is_for():
+    def round_and_round():
+        k = [0]
+
+        def pass_it_on(w, c, pile):
+            k[0] = k[0] % 99 + 1
+            b = max(pile, key=lambda b: b.weight)
+            w.hand(b, c, k[0])
+            return b
+        return pass_it_on
+
+    def harm(choose):
+        n = 0
+        for s in SEEDS:
+            w = copy.deepcopy(half_year(s))
+            w.choose = choose()
+            n += sum(e[1] == "break" and e[0] >= 126 * DAY for e in w.run(7).events)
+        return n
+    assert harm(lambda: sees) < .7 * harm(round_and_round)
