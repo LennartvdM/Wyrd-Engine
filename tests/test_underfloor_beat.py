@@ -300,6 +300,7 @@ def test_what_they_say_became_of_what_you_gave_them_is_what_became_of_it():
             for c in re.findall(r"I still have (c\d+)", said):
                 heard["still"] += 1
                 assert s.w.b[s.of[c]].at == who
+                assert (f"I still have {c}, but it weighs next to nothing now." in said) == (s.w.b[s.of[c]].weight <= beat.NOTICE), "a visit does not show it then"
             for c, z in re.findall(r"left of (c\d+) was not for me. I gave it to number (\d+)", said):
                 heard["on"] += 1
                 assert any(e[1:5] == ("pass", s.of[c], who, int(z)) and e[0] >= s.start for e in s.w.events)

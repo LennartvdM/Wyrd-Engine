@@ -7,6 +7,35 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## What does not end the to and fro, and five agents who aim well and are too slow (0.49.1)
+**Five agents sat the exam of law 10**, 40 people: **55** of 100 blind weeks, chance 36 in 100. No better than blind.
+| per week | gave away | the first two days | desk, how full | on Friday evening | fit | beats |
+|---|---|---|---|---|---|---|
+| agents | 46 | 15 | 57% | 45% | 85 | 55 |
+| the script | 96 | 37 | 30% | 20% | 80 | 80 |
+| blind | 204 | 91 | 12% | 6% | 46 | 50 |
+
+At two desks they lost badly (0 and 13): each kept one heavy thing over the weekend for want of the right person (11 to 41 to 63; 14 to 33 to 50). At two they won all 100, by going round and taking the heavy things from those they did not suit. It is what the first five said of the last exam too: too slow, too full. Nobody works it out in time for themselves; those who were told beat 95. All five complain that the good ones are gone. That is the place.
+
+**What a loop looks like.** Between two people, strictly by turns, how often does it go on after so many turns?
+| turns | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| mail | .36 | .55 | .47 | .61 | .51 | .68 | .57 | .64 | .61 | .70 |
+| law 10 | .45 | .68 | .58 | .75 | .66 | .80 | .71 | .82 | .76 | .86 |
+
+The zigzag is the same, and nobody put it in: whoever began goes on sooner. But in the mail it levels off at six in ten, and in the law it climbs to nine: a few loops never stop. Followed step by step they are three things: a trifle nobody can do anything about, between two people; somebody whose own it is and who knows only one person for it, who has done their part long since; and somebody who gives one new thing after another to the one who always gives them straight back.
+
+**Tried and not in.** All plausible, none of them closer:
+- *Whoever has done all they can with a thing stands at a right angle to it exactly, and rounding makes that a little use.* It seemed to be the whole explanation. Mended: .19 to .16, all together .15 +- .12 further off.
+- *A refusal teaches who gave it, as a break does.* "Same as last time" better (.24 to .29), endless .18 to .16, all together .12 +- .09 further off. With the first: .13, and .26 +- .08 further off.
+- *Not everything that is finished is reported.* The law counts every finished thing as an answer to whose it is. Counting half: .08 +- .02 nearer, endless .14. The mail cannot say how many answers are missing, so that number would be made up. Out.
+
+**The yardstick is blind here.** Each of the 21 measures counts for five spreads at most, and endless is past that at .19 as well as at .13. Twenty of the 21 are within two spreads of the mail now, half of them within one. The one that is not is this one. Whoever goes on with it should look at endless itself and see that the rest does not get worse, and not wait for the sum to move.
+
+**Mended:** on a visit somebody said "I still have c25" and was shown with nothing: it was too light to be seen. They say so now.
+
+**Next:** somebody whose own it is and who knows only one person for it. In the mail people find somebody new (9% of what is given in the second half is between two who never had to do with each other; in the law 1 to 3). Perhaps that is the same fault: nobody here ever meets anybody.
+
 ## Law 10: what is no use to you, you give straight back (0.49.0)
 **The question** had been open since the first comparison: why does it go back so seldom to whoever last came? This time the mail was asked first *when* it goes back.
 

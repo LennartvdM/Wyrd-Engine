@@ -134,7 +134,7 @@ class Seat:
                 break
             if e:
                 del self.gave[who][i]
-            say.append(f"I still have {n}." if not e else f"{n} is done." if e[1] == "done" else f"{n} broke on me." if e[1] == "break"
+            say.append(f"I still have {n}" + (", but it weighs next to nothing now." if self.w.b[i].weight <= NOTICE else ".") if not e else f"{n} is done." if e[1] == "done" else f"{n} broke on me." if e[1] == "break"
                        else f"{n} went back to you." if e[4] == 0 else f"What was left of {n} was not for me. I gave it to number {e[4]}.")
         return " ".join(say)
 
