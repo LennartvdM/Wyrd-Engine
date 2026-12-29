@@ -7,6 +7,42 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## Law 7: while they are together anyway. And a right curve for a wrong reason (0.46.0)
+**One rule in:** when somebody goes to somebody with a thing, each also gives the other what else they are stuck with and the other might take. `off=("meet",)` takes it out. It goes back more often to whoever came last, the fault that had been there longest:
+| | back | back without the rule |
+|---|---|---|
+| mail | .33 to .41 | |
+| 16 places | **.32** | .24 (+.086, +- .013; up at 15 of 16) |
+| 16 other places, clean version | **.31** | .25 |
+
+All the rest stays where it was. Both ways is needed: giving only, back is .18.
+
+**How it nearly went wrong.** The question was why the law has no middle-sized waves.
+1. Counted in stretches in which somebody should get 1, 2, 4 ... 64 things, the mail is 2.0 to 10 times as uneven as chance and law 6 1.7 to 18. So: too little at once, and slow waves that are too large.
+2. With hours for everybody and **five days a week of their own** the whole curve fell into place: 2.2 2.8 3.5 4.4 6.0 7.8 10.4, the mail 2.0 2.6 3.3 4.6 5.5 8.0 10.2. At 16 new places too. The days did it: without them 1.4.
+3. Then the question whether it was right for the right reason. What is peculiar to a person in the first half of the mail, does it come back in the second? Their **hours** do (.36 to .53; .0 for somebody else). Their **days do not** (-.05 to .05). In the law .86. So people in the mail have no days of their own. The curve was right and the reason was not. Out again.
+4. The curve itself was the wrong measure. It depends on how much happens: the law has five times as many hand-overs a day as the mail. What does not depend on it: **who was busy today, how much more than chance are they so many days later?**
+
+| days later | 0 | 1 | 2 | 3 | 5 | 10 | 20 | 30 | 45 |
+|---|---|---|---|---|---|---|---|---|---|
+| mail, sends | 1.89 | 1.32 | 1.28 | 1.21 | 1.16 | 1.11 | 1.06 | 1.05 | 1.03 |
+| law 6 | 1.21 | 1.22 | 1.19 | 1.17 | 1.15 | 1.11 | 1.06 | 1.04 | 1.01 |
+| with days of their own | 1.6 | .9 | 1.0 | 1.0 | 1.0 | .95 | .9 | 1.0 | .9 (and 1.5 after seven) |
+
+**So the law was right from one day to a month, and nobody had put that in.** It is what comes of things that take days and go through hands. `beat --against` tells it now: the next day, five days, twenty days. Shuffled it is 1.00.
+- What is left is the same day. Part of that is counting: ten mails to and fro in an hour are one conversation, and in the law one meeting is one hand-over. With an hour as one conversation the mail has 1.47 (sends) and 1.27 (gets), the law 1.23 to 1.25.
+- Hours of their own are true of the mail and are not in the law: with 2 to 16 hours a day the slow waves get a little weaker (1.16 the next day), and 23 things break a week instead of 1. Not in. A hospital or a shop does have days of its own, so it may come back as another first day, not as the law.
+- Giving up after half an hour instead of an hour: bursts as in the mail (.21), but between two still stronger (.47). Not in.
+- First do what one can and then go round with the rest: weaker everywhere. Not in.
+
+**Lesson:** a measure that fits is not a reason. Before a rule goes in: look in the record whether the thing itself is there.
+
+**The exam is drawn again** (80 places of 40, 30 of 100). Of 100 blind weeks beaten: knows everything 99 and 100, the script 79 and 76, nobody 1 and 0. When somebody at the desk gives something away, they may now get something back at once. No agent has sat this one.
+
+**Also:** the help said a finished thing stays with whoever finished it while its owner is away. That was law 3. Mended.
+
+**Next:** between two it still goes in bursts that are twice too strong (.43, mail .22 to .28), and both ways too seldom (.65, mail .72 to .83). And agents a second time at another place, to see what their lessons are worth.
+
 ## A better script, and agents who do not reach it (0.45.0)
 **Does fetching make the difference?** A little. The script got one habit more at a time (40 people, five exam desks):
 | the script | beats of 100 blind weeks |
@@ -35,7 +71,6 @@ That is choosing the best of thirteen on five desks, so held against 20 new plac
 
 **A fault in the verdict.** "Luck alone makes a difference of" came from five blind weeks, and said .07 at one desk and 1.48 at another, where sixty weeks say .15 and 1.13. Players drew conclusions from it. Twelve weeks now.
 
-**Next:** the same five at a second place after their first, to see whether what they say they learned is worth anything. And in the law: middle-sized waves. Without the longest 2% of silences the mail keeps .11 to .14, the law .04.
 
 ## Agents pass for the first time. And what goes to and fro for ever stays, for now (0.44.1)
 **Five strong agents at the new exam (40 people), one desk each, without a note:**

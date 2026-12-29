@@ -20,6 +20,9 @@ MEASURES = {                        # how each is told to the owner
     "sends": "what one person passes on goes in bursts",
     "pair": "between two people it goes in bursts",
     "memory": "a long silence follows a long silence",
+    "day": "who was busy on one day is so on the next, times what chance gives",
+    "week": "and five days later",
+    "month": "and twenty days later",
     "top": "the busiest tenth of the people get",
     "favourite": "of what somebody passes on, their favourite gets",
     "same": "it goes to the same one as the last time",
@@ -28,6 +31,7 @@ MEASURES = {                        # how each is told to the owner
     "endless": "between two it goes back and forth more than ten times in a row",
     "new": "in the second half, between two who never had to do with each other",
 }
+LATER = {"day": 1, "week": 5, "month": 20}
 SHARES = ("top", "favourite", "same", "back", "both", "endless", "new")
 
 
@@ -80,7 +84,27 @@ def _memory(at):
     return statistics.correlation(g[:-1], g[1:]) if len(set(g[:-1])) > 1 < len(set(g[1:])) else 0
 
 
-def measure(log):
+def _ebb(sent, times, day):
+    """Whoever passes on much today, how much more than usual do they so many days later? 1: no more than chance would have it.
+    Days on which hardly anybody does anything do not count. It does not matter how much of what happened is in the record."""
+    many = Counter(int(t // day) for t in times)
+    usual = statistics.median(many.values())
+    days = [d for d in sorted(many) if many[d] > usual / 3]
+    if len(days) < 60:
+        return dict.fromkeys(LATER)
+    at, total = {d: i for i, d in enumerate(days)}, sum(many[d] for d in days)
+    share, seen, due = [many[d] / total for d in days], Counter(), Counter()
+    for mine in sent.values():
+        if len(mine) >= 60:
+            did = Counter(at[d] for i in mine if (d := int(times[i] // day)) in at)
+            for k, lag in LATER.items():
+                seen[k] += sum(n * did[i + lag] for i, n in did.items())
+                due[k] += sum(did.values()) ** 2 * sum(x * y for x, y in zip(share, share[lag:]))
+    return {k: seen[k] / due[k] if due[k] else None for k in LATER}
+
+
+def measure(log, day=DAY):
+    """day: how long one is in the record."""
     sent, got, pair = defaultdict(list), defaultdict(list), defaultdict(list)
     last_from, last_to, seen, turns, rows = {}, {}, set(), {}, []
     same, back, new = [], [], []
@@ -106,7 +130,7 @@ def measure(log):
     crowd = sorted((len(x) for x in got.values()), reverse=True)
     return {"gets": mean(_burst(x) for x in got.values() if len(x) >= 30), "sends": mean(_burst(x) for x in sent.values() if len(x) >= 30),
             "pair": mean(_burst(x) for x in pair.values() if len(x) >= 15), "memory": mean(_memory(x) for x in got.values() if len(x) >= 60),
-            "top": sum(crowd[:max(1, len(set(sent) | set(got)) // 10)]) / len(log), "favourite": mean(most[a] / len(x) for a, x in sent.items() if len(x) >= 20),
+            **_ebb(sent, [e[0] for e in log], day), "top": sum(crowd[:max(1, len(set(sent) | set(got)) // 10)]) / len(log), "favourite": mean(most[a] / len(x) for a, x in sent.items() if len(x) >= 20),
             "same": mean(same), "back": mean(back), "both": mean((b, a) in pair for a, b in pair), "endless": sum(n for n in rows if n > 10) / len(log), "new": mean(new)}
 
 
@@ -114,7 +138,7 @@ def against(log, seeds=(11, 12, 13)):
     """What a real record and places of the same size under the law have in common, as text for the owner."""
     n = len({x for e in log for x in e[1:]})
     size = min(150, max(12, n))
-    real, chance = measure(log), measure(shuffled(log))
+    real, chance = measure(log, 86400), measure(shuffled(log), 86400)
     runs = [passes(s, size) for s in seeds]
     law = [measure(r) for r in runs]
     say = lambda k, x: "-" if x is None else f"{100 * x:.0f}%" if k in SHARES else f"{x:.2f}"
@@ -125,4 +149,4 @@ def against(log, seeds=(11, 12, 13)):
         span = f"{say(k, min(have))} to {say(k, max(have))}" if have else "-"
         near = have and real[k] is not None and min(have) - .1 <= real[k] <= max(have) + .1
         out.append(f"{what:68}{say(k, real[k]):>8}{say(k, chance[k]):>10}{span:>16}" + ("" if near or real[k] is None or not have else "   far off"))
-    return "\n".join(out + ["", "Bursts: 0 is as chance would have it, 1 is all at once. Shuffled: the same hand-overs at each other's moments.", "Far off: more than .1, or 10 of 100, outside what the places under the law come to."])
+    return "\n".join(out + ["", "Bursts: 0 is as chance would have it, 1 is all at once. Times what chance gives: 1 is chance. Shuffled: the same hand-overs at each other's moments.", "Far off: more than .1, or 10 of 100, outside what the places under the law come to."])

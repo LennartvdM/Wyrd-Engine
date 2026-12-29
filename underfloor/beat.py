@@ -12,6 +12,7 @@ direction in which it is any use, a limit to what it can hold, and ties. Four th
           matters takes days.
   pass    when somebody gets nowhere with it any more, it goes to whoever was good for this sort of thing before and is
           not full, or back to whose it is, who is always somebody one would ask. How heavy it is they do not consider.
+          While they are together anyway, each also gives the other whatever else they are stuck with and the other might take.
           A tie is an arrow: how much, and for what. People can take one thing at a time, and nothing in their sleep; others wait for the one they want, and try again.
           When it ends well, everybody it went through hears who did it, and their arrow to that one grows that way,
           also if they had never met. When it breaks, the arrow to the one they gave it to shrinks. Time heals: slowly the arrows are again what they were.
@@ -28,9 +29,10 @@ import random
 from dataclasses import dataclass, field
 
 DAY, STEP = 1440, 10
-LAW = 6                             # goes up when the law changes. A saved week can only be run by the law it was sat under
+LAW = 7                             # goes up when the law changes. A saved week can only be run by the law it was sat under
 DUST = .02                          # what is left of a finished thing
 NOTICE = .1                         # lighter than this and nobody looks at it
+TRIES = 60                          # minutes before somebody sees that they get nowhere with it
 MOVED = .15                         # how far what comes back has gone towards what was left of it
 HEARD = .25                         # how much somebody counts for more once they have done it
 PACE = .15                          # what somebody gets done in an hour at best. Most of what matters takes days
@@ -122,7 +124,7 @@ class Beat:
             pile = piles.get(c.id, [])
             busy = None
             if self.awake(c):
-                pressing = [b for b in pile if b.weight > NOTICE]
+                pressing = [b for b in pile if b.at == c.id and b.weight > NOTICE]
                 if c.id == 0 and self.choose:
                     busy = self.choose(self, c, pressing or pile) if pile else None
                 elif pressing:
@@ -147,7 +149,7 @@ class Beat:
     def habit(self, c, pressing):
         """What anybody does: the heaviest first, ask when it gets nowhere, leave what nobody will take."""
         for b in sorted(pressing, key=lambda b: -b.weight):
-            if b.tried < 60 or self.hand(b, c):
+            if b.tried < TRIES or self.hand(b, c):
                 return b
         return None
 
@@ -159,7 +161,7 @@ class Beat:
         if facing > 0:
             facing = max(0, facing - did)
             b.weight, b.way = math.hypot(facing, aside), c.way + math.atan2(aside, facing)
-            b.tried = 0 if facing else 60       # that was all one person can do
+            b.tried = 0 if facing else TRIES    # that was all one person can do
         else:
             b.weight += did * .1 * -math.cos(turn)
             b.tried += STEP
@@ -178,7 +180,7 @@ class Beat:
             good += HOME
         return good if "room" in self.off else good * max(0, 1 - self.load[j] / self.c[j].holds)
 
-    def hand(self, b, c, to=None):
+    def hand(self, b, c, to=None, meet=True):
         open_to = [(w, -j) for j in {*c.ties, b.home} if j != c.id and (w := self._likes(c, j, b)) > .1] if to is None else []
         if to is None and not open_to:
             return None
@@ -186,11 +188,22 @@ class Beat:
         if not self.awake(self.c[j]) or self.engaged.get(j) == self.now:    # asleep, or somebody else is just handing over.
             return None                                                     # People wait for the one they trust, and try again
         self.engaged[j] = self.now
-        self.log("pass", b, c.id, j)
-        b.asked.append((c.id, j, b.way))
+        self._give(b, c.id, j)
+        if meet and "meet" not in self.off:
+            for x, y in ((c, self.c[j]), (self.c[j], c)):
+                if x.id or not self.choose:                                 # who sits at the desk decides for themselves
+                    for d in [d for d in self.b if d.at == x.id and d is not b and d.tried >= TRIES and d.weight > NOTICE]:
+                        if (y.id in x.ties or y.id == d.home) and self._likes(x, y.id, d) > .1:
+                            self._give(d, x.id, y.id)
+        return b
+
+    def _give(self, b, i, j):
+        self.log("pass", b, i, j)
+        b.asked.append((i, j, b.way))
         b.at, b.tried = j, 0
         b.path.append(j)
-        return b
+        self.load[i] -= b.weight
+        self.load[j] += b.weight
 
     def learn(self, b, by=None):
         """by: who finished it. Nobody: it broke."""

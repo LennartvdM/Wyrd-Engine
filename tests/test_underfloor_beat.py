@@ -259,7 +259,7 @@ def test_what_was_said_stays_said():
 
 # -- what people tell ----------------------------------------------------------------
 def test_everything_they_tell_happened():
-    s, told = Seat(15, 40), 0
+    s, told = Seat(35, 40), 0
     while not s.desk()["over"] and told < 25:
         new = len(s.names)
         s.act({"do": "wait"})
@@ -277,7 +277,7 @@ def test_everything_they_tell_happened():
 
 
 def test_what_they_say_became_of_what_you_gave_them_is_what_became_of_it():
-    s, heard = Seat(15, 40), Counter()
+    s, heard = Seat(43, 40), Counter()
     for n in range(70):
         if s.w.now >= s.end:
             break
@@ -413,7 +413,7 @@ def test_a_note_takes_no_time_and_changes_nothing():
 
 
 def test_somebody_can_look_after_a_quiet_thing_of_the_desk():
-    s, k = Seat(20, 40), 0
+    s, k = Seat(5, 40), 0
     while not (quiet := s.desk()["asleep"]) or s.w.now % DAY > 900:     # what somebody has done for the desk goes quiet
         mine, k = [b for b in s.desk()["on_your_desk"] if b["from"] == "yourself"], k + 1
         try:
@@ -490,19 +490,40 @@ def test_without_healing_nobody_keeps_going_to_the_same_one():
     assert st.mean(again(s) for s in range(1, 6)) > .08 + st.mean(again(s, ("heal",)) for s in range(1, 6))
 
 
+def test_who_meets_gives_all_there_is_to_give_and_so_more_comes_back():
+    from underfloor.life import measure
+    def back(s, off=()):
+        w = Beat(s, 60, off=off).run(119)
+        return measure([(e[0], e[3], e[4]) for e in w.events if e[1] in ("pass", "done") and e[0] >= 63 * DAY and e[3] != e[4]])["back"]
+    assert st.mean(back(s) for s in range(1, 7)) > .03 + st.mean(back(s, ("meet",)) for s in range(1, 7))
+    w = Beat(3, 40).run(60)
+    at = Counter((e[0], frozenset(e[3:5])) for e in w.events if e[1] == "pass")
+    assert max(at.values()) > 1
+
+
+def test_the_desk_gives_nothing_by_itself():
+    """When somebody comes to the desk, whoever sits there decides for themselves what they get in return."""
+    s = Seat(3, 40)
+    while s.w.now < s.end:
+        s.act({"do": "wait"}, look=False)
+    assert not [e for e in s.w.events if e[0] >= s.start and e[1] == "pass" and e[3] == 0]
+
+
 def test_it_beats_like_mail_does():
     """Four departments of a research institute, one mail one hand-over: gets .19 to .20, sends .22 to .27, memory .10 to .12,
-    favourite .33 to .44, back .33 to .42, both .70 to .82. Not yet right: between two it comes in bursts of .21 to .27."""
+    favourite .33 to .44, back .33 to .42, both .70 to .82, who is busy today is so tomorrow
+    1.25 to 1.49 times what chance gives, after five days 1.13 to 1.24, after twenty 1.04 to 1.09. Not yet right: between two it comes in bursts of .21 to .27."""
     from underfloor.life import measure, passes
     m = [measure(passes(s, 100)) for s in (11, 12)]
     m = {k: st.mean(x[k] for x in m) for k in m[0]}
     assert m["gets"] > .1 and m["sends"] > .1 and .05 < m["memory"] < .3
+    assert 1.1 < m["day"] < 1.6 and 1.05 < m["week"] < 1.4 and m["day"] > m["week"] > m["month"] > .95
     assert .3 < m["favourite"] < .5 and .15 < m["back"] < .45 and m["both"] > .5 and m["same"] < .55
 
 
 def test_you_are_told_when_something_of_your_own_broke_elsewhere():
     """It is back on the desk at once, also in the weekend. Whoever sits there should not have to guess why."""
-    s, told = Seat(58, 40), 0
+    s, told = Seat(50, 40), 0
     dice = random.Random(1)
     while s.w.now < s.end:
         mine = {**s.mine(), **s.asleep()}

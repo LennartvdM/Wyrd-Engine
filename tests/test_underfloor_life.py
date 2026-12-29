@@ -19,7 +19,19 @@ def by_chance(n=6000, people=20, seed=1):
 def test_chance_has_no_beat():
     m = measure(by_chance())
     assert all(abs(m[k]) < .05 for k in ("gets", "sends", "pair", "memory"))
+    assert all(.93 < m[k] < 1.07 for k in ("day", "week", "month"))
     assert .02 < m["same"] < .09 and m["both"] > .99
+
+
+def test_a_busy_week_is_seen_the_next_day_and_not_three_weeks_later():
+    r, log = random.Random(3), []
+    for person in range(10):                # each has a busy week now and then, and little to do in between
+        for week in range(40):
+            for _ in range(r.choice((2, 2, 2, 30))):
+                log.append((week * 7 * 1440 + r.randrange(7 * 1440), person, r.choice([p for p in range(10) if p != person])))
+    m = measure(sorted(log))
+    assert m["day"] > 1.5 and m["day"] > m["week"] + .3 and m["month"] < 1.2
+    assert measure(sorted(log)[:200])["day"] is None, "too few days to say"
 
 
 def test_shuffling_leaves_who_and_whom_and_takes_the_beat():

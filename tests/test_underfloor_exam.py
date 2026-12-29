@@ -103,7 +103,7 @@ def test_a_desk_counts_once_and_only_when_sat_to_the_end():
 
 def test_what_broke_before_the_desk_was_taken_is_not_counted_and_not_blamed():
     from underfloor.seat import OPEN, breaks, finish, tale
-    s = Seat(54, PEOPLE, (), week(54), DAY_ONE)          # a place where it happens
+    s = Seat(3, PEOPLE, (), week(3), DAY_ONE)          # a place where it happens
     w = finish(s)
     early = [e for e in w.events if e[1] == "break" and s.start <= e[0] < s.start + OPEN]
     assert early and not set(early) & set(breaks(w, s.start))
@@ -145,7 +145,7 @@ def test_the_story_does_not_say_two_things_at_once():
     """What the desk gave away on the first morning had been there, also when it came long before. And what it took over was not brought."""
     from underfloor.seat import finish, tale
     gave = 0
-    for seed in (42, 7):                    # at the first it comes about
+    for seed in (38, 7):                    # at the first it comes about
         s = Seat(seed, PEOPLE)
         w = s.w
         while s.mine() and w.now < s.start + DAY:
