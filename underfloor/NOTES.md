@@ -7,6 +7,47 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## Law 10: what is no use to you, you give straight back (0.49.0)
+**The question** had been open since the first comparison: why does it go back so seldom to whoever last came? This time the mail was asked first *when* it goes back.
+
+| hours since something last came to them | < 1/4 | < 1 | < 4 | < 12 | < 36 | < 96 | all |
+|---|---|---|---|---|---|---|---|
+| mail, it goes back there (mean of four departments) | **.66** | .52 | .38 | .35 | .31 | .26 | .36 |
+| law 9 | **.32** | .29 | .26 | .21 | .25 | .30 | .27 |
+| the new rule, first trial | .51 | .30 | .23 | .24 | .26 | .32 | .33 |
+
+So a quick answer was missing, and nothing else. The law had only slow ones: everybody tried for an hour first.
+
+**One rule in:** whoever looks at something they have just been given, and is no use for it (it faces away from them: the law knew that already, there it gets heavier), gives it straight back to whoever it came from, and is not asked for it again. Their own they cannot refuse. **No new number.** `off=("back",)` takes it out.
+
+| how far off, 21 measures | without | with |
+|---|---|---|
+| 26 weeks, first trial, 4 + 8 places | 1.20, 1.15 | .90, .92 |
+| 26 weeks, written out, 10 other places | 1.30 | **.96** |
+| 13 weeks | 1.12 | .94 |
+| two years | 1.34 | 1.14 |
+
+(A department is .5 to .8 from the mean of the four.) Back .34, mail .33 to .41. Both ways .78, mail about .78. After three quiet days they begin by giving .74, was .57, mail .95.
+
+**What it costs:** three to four times as much breaks (some 20 a week with 100 people, was 6), and the endless to and fro went from .12 to .18 (mail .02). Three fifths of that is one single thing between whose it is and one other, who takes a sliver off it each time.
+
+**How it nearly went wrong, again the same way:**
+1. In the first trial people could refuse what is their own. Then it bounced for ever (2.55).
+2. Written out properly it was *worse* than law 9 (1.94 against 1.52): whoever got something back gave it "straight back" to the one who had just refused it. One condition, and 1.05. Whatever a trial says, hold the clean version against the old law once more.
+
+**Tried and not in:** look at what is new before what is heaviest (.96); refuse also what one is a little use for (cos below .15: 1.25, below .3: 1.48); who had it once does not get it again (1.68), not the last one (1.64), not until it has turned (1.76); without remembering who refused (2.61); whoever refused does not hear how it ended (.91, no real difference, and one more rule).
+**Every other rule was taken out once more.** All count. `arrow`, knowing what somebody is good for, looked as if it could go now that people refuse anyway (1.18 against 1.05 at four places). At twelve new ones it is worse by .23 +- .06. It stays.
+
+**What the subject notices:** give something to who is no use for it, and it is back, often within the hour: "Number 8 gives c27 straight back. It is not for them." In a blind week that is half of all that is given away. It is the clearest thing the place ever says to the subject, and nobody wrote it for them.
+
+**And the exam?** At an ordinary place of 40 it tells less than it did: people sort things out themselves now, so whoever knows everything is .5 better than blind, was 1.2 (luck .9). With 100 people more: 1.5, was .8. The desks are the five where it matters most, and there it is the cleanest exam so far, with fresh dice at 40 and 100: next at once .53 and .57, come back in ten minutes .26 and .07, thirty .10 and .00, the lightest first .09 and .00. Knows everything 96 and 100, the script 80 and **30**, nobody 0 and 0. With 100 people good order is worse than no order: while one goes round, things lie.
+
+**`beat --against` has a new line:** it goes back to whoever last came, when that was less than an hour ago. Mail .51 to .66, law 9 .29, law 10 .41. It is one of two measures still called far off.
+
+**The tests:** eight failed. Six hung on one place where something no longer happens, or forgot that the desk is never gone. One limit moved: without `room` 2.4 times as much breaks and no longer 3, since more breaks to begin with.
+
+**Next:** agents at this exam: do they use what is given back to them as a map of who is good for what? And the endless to and fro, now the worst fault: something that comes back a sliver lighter each time. In mail a thing like that ends. What ends it?
+
 ## Law 9: gone is gone, and ten agents at the exam (0.48.0)
 **Five agents sat the exam of 0.47.0**, 40 people, once each: **67** of 100 blind weeks, chance 9.3 in 100. So perhaps luck. Yet what they gave away fitted better than with 84 of 100 others; the script has 81.
 

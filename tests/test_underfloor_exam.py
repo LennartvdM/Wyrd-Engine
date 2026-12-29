@@ -104,7 +104,7 @@ def test_a_desk_counts_once_and_only_when_sat_to_the_end():
 
 def test_what_broke_before_the_desk_was_taken_is_not_counted_and_not_blamed():
     from underfloor.seat import OPEN, breaks, finish, tale
-    s = Seat(10, PEOPLE, (), week(10), DAY_ONE)        # a place where it happens
+    s = Seat(11, PEOPLE, (), week(11), DAY_ONE)        # a place where it happens
     w = finish(s)
     early = [e for e in w.events if e[1] == "break" and s.start <= e[0] < s.start + OPEN]
     assert early and not set(early) & set(breaks(w, s.start))
@@ -146,10 +146,13 @@ def test_the_story_does_not_say_two_things_at_once():
     """What the desk gave away on the first morning had been there, also when it came long before. And what it took over was not brought."""
     from underfloor.seat import finish, tale
     gave = 0
-    for seed in (22, 3, 6):                 # at the first it comes about, as at one in forty
+    for seed in (1, 13, 6):                 # at the first two it comes about, as at one in twelve
         s = Seat(seed, PEOPLE)
         w = s.w
-        while s.mine() and w.now < s.start + DAY:
+        while w.now < s.end:
+            if not s.mine():
+                s.act({"do": "wait"}, look=False)
+                continue
             i, b = max(s.mine().items(), key=lambda x: x[1].weight)
             try:
                 s.act({"do": "hand", "id": i, "to": max((c for c in range(1, PEOPLE) if not w.closed(c)), key=lambda c: sum(x.weight for x in w.b if x.at == c) / w.c[c].holds)}, look=False)

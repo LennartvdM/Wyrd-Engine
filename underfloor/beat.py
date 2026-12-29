@@ -12,6 +12,7 @@ direction in which it is any use, a limit to what it can hold, and ties. Four th
           matters takes days.
   pass    when somebody gets nowhere with it any more, it goes to whoever was good for this sort of thing before and is
           not full, or back to whose it is, who is always somebody one would ask. How heavy it is they do not consider.
+          Whoever gets something and is no use for it gives it straight back, and is not asked for it again. Their own they cannot refuse.
           Who has finished something of their own and has nothing else that presses is gone, and takes nothing, until something weighs on them again.
           A tie is an arrow: how much, and for what. People can take one thing at a time, and nothing in their sleep; others wait for the one they want, and try again.
           When it ends well, everybody it went through hears who did it, and their arrow to that one grows that way,
@@ -21,7 +22,7 @@ direction in which it is any use, a limit to what it can hold, and ties. Four th
 
 That is all. The desk is one of the carriers. Chance draws who is who on the first day and never speaks again.
 The first day is uneven: some have much to look after, most have little, and who has much is also who people lean on.
-Ten more rules have been in here. Taking them out made no difference, or made it better (NOTES, 0.29.0, 0.42.0, 0.44.0 and 0.47.0).
+Ten more rules have been in here. Taking them out made no difference, or made it better (NOTES, 0.29.0, 0.42.0, 0.44.0, 0.47.0 and 0.49.0).
 Taking out any of these does: `off` names them, for whoever wants to see."""
 import cmath
 import math
@@ -29,7 +30,7 @@ import random
 from dataclasses import dataclass, field
 
 DAY, STEP = 1440, 10
-LAW = 9                             # goes up when the law changes. A saved week can only be run by the law it was sat under
+LAW = 10                            # goes up when the law changes. A saved week can only be run by the law it was sat under
 DUST = .02                          # what is left of a finished thing
 NOTICE = .1                         # lighter than this and nobody looks at it
 TRIES = 60                          # minutes before somebody sees that they get nowhere with it
@@ -55,6 +56,7 @@ class Burden:
     path: list = field(default_factory=list)
     first: float = 0                # the direction it had to begin with, and has again when it comes back
     tried: int = 0                  # minutes its carrier has been at it without getting anywhere
+    no: set = field(default_factory=set)            # who gave it straight back
     asked: list = field(default_factory=list)       # who gave it to whom, and what it was then. For when it ends
 
 
@@ -156,6 +158,8 @@ class Beat:
     def habit(self, c, pressing):
         """What anybody does: the heaviest first, ask when it gets nowhere, leave what nobody will take."""
         for b in sorted(pressing, key=lambda b: -b.weight):
+            if self.useless(b, c) and b.path[-2] not in b.no and not self.closed(b.path[-2]) and self.hand(b, c, b.path[-2]):
+                return b
             if b.tried < TRIES or self.hand(b, c):
                 return b
         return None
@@ -177,15 +181,19 @@ class Beat:
             self.learn(b, c.id)
             if "moved" not in self.off:
                 b.first += MOVED * math.remainder(b.way - b.first, math.tau)
-            b.weight, b.way, b.at, b.path, b.tried = max(DUST, b.weight), b.first, b.home, [b.home], 0
+            b.weight, b.way, b.at, b.path, b.tried, b.no = max(DUST, b.weight), b.first, b.home, [b.home], 0, set()
 
     def closed(self, j):
         """Whether somebody is not to be had: they finished something of their own and nothing has weighed on them since."""
         return j in self.gone and "gone" not in self.off and j != 0      # at a desk there is somebody, in its hours
 
+    def useless(self, b, c):
+        """Whether somebody has only just got something and sees that they are no use for it. Their own they cannot refuse."""
+        return not b.tried and b.home != c.id and math.cos(b.way - c.way) <= 0 and "back" not in self.off
+
     def _likes(self, c, j, b):
         """How much somebody would like to give this one that thing: what they were good for, as far as there is room."""
-        if self.closed(j):
+        if self.closed(j) or j in b.no:
             return 0
         t = c.ties.get(j, 0)
         good = abs(t) if "arrow" in self.off else (abs(t) + (t * cmath.rect(1, -b.way)).real) / 2
@@ -201,6 +209,8 @@ class Beat:
         if not self.awake(self.c[j]) or self.engaged.get(j) == self.now:    # asleep, or somebody else is just handing over.
             return None                                                     # People wait for the one they trust, and try again
         self.engaged[j] = self.now
+        if self.useless(b, c) and j == b.path[-2]:
+            b.no.add(c.id)
         self.log("pass", b, c.id, j)
         b.asked.append((c.id, j, b.way))
         b.at, b.tried = j, 0
@@ -225,7 +235,7 @@ class Beat:
         c = self.c[b.at]
         self.log("break", b, None, b.at)
         self.learn(b)
-        b.weight, b.tried, b.at, b.path, b.way = NOTICE, 0, b.home, [b.home], b.first       # it lets the pressure out. The cause stays
+        b.weight, b.tried, b.at, b.path, b.way, b.no = NOTICE, 0, b.home, [b.home], b.first, set()       # it lets the pressure out. The cause stays
 
     def run(self, days):
         end = self.now + days * DAY
