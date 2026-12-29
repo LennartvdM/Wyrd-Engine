@@ -7,6 +7,36 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## A better script, and agents who do not reach it (0.45.0)
+**Does fetching make the difference?** A little. The script got one habit more at a time (40 people, five exam desks):
+| the script | beats of 100 blind weeks |
+|---|---|
+| as it was: keeps nothing | 82 |
+| and fetches what lies with the wrong one | 85 to 89 |
+| and keeps what suits nobody it has met, till the desk is 80% full | 96 |
+| keeps till 50%, only to who suits it closely, rather to the emptier one, and does not fetch | 95 |
+| only to who stays under 60% | 81 |
+
+That is choosing the best of thirteen on five desks, so held against 20 new places: ahead of blind by .11 (keeps nothing), .41 to .55 (keeps), .61 to .64 (keeps and fetches), each give or take .1 to .2; luck in one week is .5. **Keeping what suits nobody yet is what helps most.** Fetching adds a little. With 100 people (six new places) all are ahead by .06 to .27 give or take .1 to .2: nothing to be told apart.
+- Looking first is bad: 20 visits before anything is given away halves the lead (.73 to .38), 40 turns it round (-.49).
+- Keeping things over the weekend costs nothing that can be measured. (The players all think it does.)
+- `sensible` is that script now: **92 with 40 people, 76 with 100**, in 60 weeks each. So in 0.44.1 "agents 86, script 82" was a script that was too weak. Agents have not beaten a good one.
+
+**Five strong agents with 100 people, no note:**
+| | desk 1 | 2 | 3 | 4 | 5 | together |
+|---|---|---|---|---|---|---|
+| of 100 blind weeks beaten | 65 | 58 | 54 | 84 | 33 | **59** (by luck 1 in 4) |
+| given away in all | 88 | 104 | 92 | 117 | 65 | 466, aim 85 |
+| of which on the first day | 10 | 10 | 19 | 24 | 5 | |
+| fetched | 1 | 7 | 4 | 21 | 2 | |
+
+- Their aim is as good as the script's (85 and 83). The script gives away 134, and 25 on the first day. The desk that came nearest to that did best, the one furthest from it worst. Five desks, so it is a pointer.
+- Four of the five say afterwards: visit less, give sooner. The best one says: visit more on the first day. Nobody can know that in time, for the running score is not shown. That is fair, and it is what a second time is for.
+
+**A fault in the verdict.** "Luck alone makes a difference of" came from five blind weeks, and said .07 at one desk and 1.48 at another, where sixty weeks say .15 and 1.13. Players drew conclusions from it. Twelve weeks now.
+
+**Next:** the same five at a second place after their first, to see whether what they say they learned is worth anything. And in the law: middle-sized waves. Without the longest 2% of silences the mail keeps .11 to .14, the law .04.
+
 ## Agents pass for the first time. And what goes to and fro for ever stays, for now (0.44.1)
 **Five strong agents at the new exam (40 people), one desk each, without a note:**
 | of 100 blind weeks | desk 1 | 2 | 3 | 4 | 5 | together |
@@ -37,7 +67,6 @@ Each takes the endless ones away and with them what was right. None goes in. `be
 **Two suspicions that were wrong.** That the bursts came from these pairs: without what goes on after 24 times "gets" is still .15. And that holidays are missing: silences of more than eight times the usual are as frequent as in the mail (about 1 in 100).
 **How to count an answer.** Everybody a finished thing went through hears who did it. In mail that would be a message each, back the way it came. Counted like that "both ways" goes from .64 to .87 (mail .72 to .83) and to and fro from .36 to .53. Neither way of counting is clearly the right one. Left as it was.
 
-**Next:** let the script fetch, to see whether that is what makes the difference. And sit the exam with 100 people.
 
 ## Law 6: an uneven first day, and two rules fewer (0.44.0)
 **Who are the busiest in the mail?** Not who finishes things, and not who passes them on: they send as much as they get, like everybody. But the busy and the quiet lie twice as far apart as under law 5, and nobody there had an even start. Law 5 gave everybody six things. That was not a rule that was missing. It was a first day that was too fair.

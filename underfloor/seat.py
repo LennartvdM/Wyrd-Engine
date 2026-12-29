@@ -401,9 +401,9 @@ def blind(seed, people, day, base, k):
     return heavy(w, s.start), len(breaks(w, s.start))
 
 
-def blindly(seed, people, day, base=None, times=5):
+def blindly(seed, people, day, base=None, times=12):
     """The mean of a few blind weeks, and how far one lies from the next. Whoever does not do clearly better has not shown to
-    understand anything."""
+    understand anything. With five weeks "how far" came out anywhere from a third to twice of what it is."""
     base = base or Beat(seed, people).run(WEEKS * 7 + day)
     sums = [blind(seed, people, day, base, k) for k in range(times)]
     full = [x[0] for x in sums]

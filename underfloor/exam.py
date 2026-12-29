@@ -15,7 +15,8 @@ from .seat import SHUT, WEEKS, Refused, Seat, breaks, finish, heavy, place
 
 DESKS = {40: (9572, 9577, 9504, 9582, 9548), 100: (9616, 9627, 9603, 9639, 9608)}         # by the number of people
 DAY_ONE, TIMES = 2, 60
-SENSIBLE = {40: 82, 100: 69}          # of 100 blind weeks, what `sensible` beats on average (60 weeks each)
+SUITS, FULL = 2.5, 80                 # for `sensible`: hours on the dial, and percent of the desk
+SENSIBLE = {40: 92, 100: 76}          # of 100 blind weeks, what `sensible` beats on average (60 weeks each)
 BLIND = {
     9572: (38.02, 39.0, 38.53, 37.98, 38.62, 39.7, 37.62, 39.6, 37.89, 38.23, 39.24, 37.94, 39.96, 36.93, 39.08, 40.27, 39.64, 37.55, 38.93, 38.69, 38.97, 37.42, 39.31, 39.0, 36.83, 37.43, 37.74, 37.96, 39.06, 38.31, 39.46, 40.79, 37.83, 36.96, 38.43, 38.0, 39.04, 37.57, 38.28, 39.37, 38.3, 37.6, 38.64, 39.07, 39.53, 37.5, 38.3, 38.73, 38.94, 39.81, 36.76, 38.25, 36.22, 37.78, 38.74, 40.2, 37.23, 36.4, 39.17, 38.47),
     9577: (38.87, 38.43, 36.58, 40.72, 38.23, 38.97, 38.16, 37.45, 36.48, 39.63, 38.74, 37.57, 41.92, 38.77, 38.51, 39.75, 38.17, 37.21, 38.92, 37.12, 38.56, 39.37, 36.79, 36.72, 39.72, 38.04, 38.97, 37.54, 38.29, 38.14, 38.64, 40.31, 37.88, 37.48, 38.66, 39.06, 38.15, 39.24, 37.0, 38.64, 38.66, 37.81, 37.91, 40.1, 36.9, 37.01, 36.91, 38.46, 38.95, 36.32, 37.87, 38.35, 37.11, 38.62, 36.84, 39.16, 36.33, 37.54, 37.88, 38.31),
@@ -31,39 +32,46 @@ BLIND = {
 
 
 def sensible(desk, people, k):
-    """A script that sees no more than a subject. It keeps nothing: the heaviest first, at once, to whoever suits it and had room
-    when last seen, and if there is nobody like that to somebody it does not know yet. It only goes to see people with an empty
-    desk. On Friday afternoon the quiet things leave the desk too. A subject that does no better has not shown more than good order. Returns the seat, at the end."""
+    """A script that sees no more than a subject. The heaviest first, to whoever it has met who suits it best and had room for it.
+    What suits nobody it has met stays, as long as the desk is not nearly full; then it goes to somebody it does not know yet. With
+    nothing to give it fetches what lies with somebody it does not suit, if it knows somebody it does. Else it goes to see somebody.
+    A subject that does no better has not shown more than good order. Returns the seat, at the end."""
     s = Seat(desk, people, (), Beat(desk, people).run(WEEKS * 7 + DAY_ONE), DAY_ONE)
-    dice, given, seen, last, w = random.Random(k), {}, {}, {}, s.w
+    dice, given, seen, last, fetched, w = random.Random(k), {}, {}, {}, set(), s.w
     order = dice.sample(range(1, people), people - 1)
-    while w.now < s.end:
+    while s.w.now < s.end:
         d, act = s.desk(), None
-        friday = w.now // DAY % 7 == 4
-        things = sorted(d["on_your_desk"], key=lambda b: -b["weight"]) + (d["asleep"] if friday and w.now % DAY >= SHUT - 70 else [])
-        if things:
-            b, fits = things[0], []
-            for p in d["visited"]:
-                off = abs(p["good_at_point"] - b["point"])
-                if p["number"] != b.get("from") and p["room"] - given.get(p["number"], 0) >= 1.1 * b["weight"]:
-                    fits.append((min(off, 12 - off), p["number"]))
-            if fits and min(fits)[0] <= 2.5:
-                to = min(fits)[1]
-            else:
-                rest = [i for i in order if i != b.get("from") and i not in seen] or order
-                to = min(rest, key=lambda i: (last.get(i, -1), dice.random()))
-            act = {"do": "hand", "id": b["id"], "to": to}
-        else:
-            act = {"do": "visit", "to": next((i for i in order if i not in seen), None) or min(seen, key=seen.get)}
+        things = sorted(d["on_your_desk"], key=lambda b: -b["weight"])
+        full = sum(b["weight"] for b in things)
+
+        def suits(b, holder):
+            """How far off the best one is, and who."""
+            off = lambda p: min(o := abs(p["good_at_point"] - b["point"]), 12 - o)
+            return min(((off(p), p["number"]) for p in d["visited"] if p["number"] != holder and p["room"] - given.get(p["number"], 0) >= 1.1 * b["weight"]), default=(12, None))
+        for b in things:
+            off, to = suits(b, b.get("from"))
+            if off <= SUITS:
+                act = {"do": "hand", "id": b["id"], "to": to}
+                break
+        if not act and full > FULL:
+            b = things[0]
+            unknown = [i for i in order if i != b.get("from") and i not in seen] or order
+            act = {"do": "hand", "id": b["id"], "to": min(unknown, key=lambda i: (last.get(i, -1), dice.random()))}
+        if not act:
+            wrong = [(v["weight"], v["id"]) for p in d["visited"] for v in p["carries"] if v["id"] not in fetched and full + v["weight"] < 90
+                     and min(o := abs(p["good_at_point"] - v["point"]), 12 - o) >= 2 and suits(v, p["number"])[0] <= 1]
+            act = {"do": "take", "id": max(wrong)[1]} if wrong else {"do": "visit", "to": next((i for i in order if i not in seen), None) or min(seen, key=seen.get)}
         try:
+            fetched.add(act.get("id"))
             s.act(act, look=False)
             if act["do"] == "hand":
-                given[to], last[to] = given.get(to, 0) + b["weight"], w.now
-            else:
+                given[act["to"]], last[act["to"]] = given.get(act["to"], 0) + b["weight"], w.now
+            elif act["do"] == "visit":
                 seen[act["to"]] = w.now
                 given.pop(act["to"], None)
         except Refused:
-            s.act({"do": "wait", "minutes": 10}, look=False)
+            if act["do"] != "take":
+                s.act({"do": "wait", "minutes": 10}, look=False)
     return s
 
 
@@ -113,5 +121,5 @@ def judge(runs):
         lines.append(f"Not an answer yet: {len(desks) - len(shares)} of the {len(desks)} desks still to be sat.")
     else:
         lines.append("So this was not luck." if p < .05 else "So this may well have been luck. That is not proof of the opposite.")
-        lines.append(f"A script that sees no more than they did, and gives everything away at once in good order, beats {SENSIBLE[people]} of 100 blind weeks.")
+        lines.append(f"A script that sees no more than they did, and gives things away as soon as it has met somebody they suit, beats {SENSIBLE[people]} of 100 blind weeks.")
     return "\n".join(lines)
