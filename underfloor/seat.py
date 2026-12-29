@@ -430,7 +430,8 @@ def tale(w, start, taken=()):
     worst = max(broke, key=lambda e: (times[e[2]], e[5]))[2]
     first = next(e for e in broke if e[2] == worst)
     one = lambda n, t=start + OPEN: f"number {n}" if n else "you" if t >= start + OPEN else "the one who sat here before you"
-    at = lambda t: when(t + STEP) + (", before you came:" if t < start + OPEN else "")
+    ago = lambda t: start // DAY - (t + STEP) // DAY         # the week ends on the day before the one it began on: say which of the two
+    at = lambda t: when(t + STEP) + ("" if t >= start + OPEN else (", that same morning, before you came:", ", the day before you came:")[n] if (n := ago(t)) < 2 else f", {n} days before you came:")
     ev = [e for e in w.events if start - 3 * DAY <= e[0] < start + 7 * DAY and e[1] in ("pass", "break", "done") and e[2] == first[2]]
     chain = []
     for e in ev:                            # the way it went before it broke for the first time

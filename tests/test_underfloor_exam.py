@@ -2,6 +2,7 @@
 import json
 import math
 import random
+import re
 
 import pytest
 
@@ -145,7 +146,7 @@ def test_the_story_does_not_say_two_things_at_once():
     """What the desk gave away on the first morning had been there, also when it came long before. And what it took over was not brought."""
     from underfloor.seat import finish, tale
     gave = 0
-    for seed in (3, 6):                     # at the first it comes about
+    for seed in (22, 3, 6):                 # at the first it comes about, as at one in forty
         s = Seat(seed, PEOPLE)
         w = s.w
         while s.mine() and w.now < s.start + DAY:
@@ -169,7 +170,7 @@ def test_two_exams_are_not_judged_as_one():
 
 
 def test_the_orderly_script_does_what_the_verdict_says_of_it():
-    from underfloor.exam import SENSIBLE, sensible
+    from underfloor.exam import GIVES, SENSIBLE, sensible
     from underfloor.seat import finish, heavy
     for people, desks in ALL.items():
         runs, got = [], []
@@ -178,7 +179,10 @@ def test_the_orderly_script_does_what_the_verdict_says_of_it():
             runs.append({"law": LAW, "seed": d, "people": people, "day": DAY_ONE, "actions": s.actions})
             got.append(share(d, heavy(finish(s), s.start)))
         assert abs(100 * sum(got) / 5 - SENSIBLE[people]) < 30         # the mean of five weeks is off by .13 or so
-        assert f"beats {SENSIBLE[people]} of 100" in judge(runs)
+        said = judge(runs)
+        assert f"beats {SENSIBLE[people]} of 100" in said
+        gave = int(re.search(r"they gave away (\d+) things and spent 0 hours", said)[1])
+        assert abs(gave - GIVES[people]) < 25
 
 
 def test_nothing_of_any_weight_lies_on_the_desk_without_a_name():

@@ -7,6 +7,43 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## Law 9: gone is gone, and ten agents at the exam (0.48.0)
+**Five agents sat the exam of 0.47.0**, 40 people, once each: **67** of 100 blind weeks, chance 9.3 in 100. So perhaps luck. Yet what they gave away fitted better than with 84 of 100 others; the script has 81.
+
+Where the difference is, per week:
+| | gave away | of which the first day | worked themselves | their desk, how full | fit | beats |
+|---|---|---|---|---|---|---|
+| agents | 51 | 7 | 11 hours | 38% | 84 | 67 |
+| the script | 92 | 18 | 0 | 16% | 81 | 90 |
+| anybody blind | 152 | 42 | 0 | 8% | 48 | about 50 |
+
+They know who suits what as well as the script does. They are too slow with it: they go round first, work on things and keep the heavy one for the right person. `--judge` says so now ("In a week they gave away ...").
+
+What each of these costs was tried on the script (16 places, 3 weeks each; points that everybody is fuller, luck is about .6):
+| the script, but | |
+|---|---|
+| ten minutes of its own work on each thing first | +.94 +- .19 |
+| an hour of its own work now and then | +.54 +- .12 |
+| gives nothing away on the first day | +.35 +- .16 |
+| waits ten minutes before each | +1.30 +- .18 |
+
+And waiting for the right one who is gone does not pay either (a player who knows everything, 24 places; against blind, lower is better): give it at once to the best who is there -1.06 +- .30, keep it if the best there suits it less than half -1.10, less than .8 -.80, less than .95 -.30. **So the question of last time is answered: do not wait. Give it to the best one who is there.**
+
+**Then five others sat at the same desks, and were first told what the first five would do differently** (six sentences in their own words, nothing about any one desk). They gave away 70 instead of 51, kept the desk at 26%, aimed a little worse (72) and beat **95** of 100, less than once in 1000 by chance. So this second five did understand something.
+**But it does not show that the advice did it.** Desk by desk everybody was .8 points less full, +- .95, and nearly all of that is one desk (25.9 to 21.7); at another it got worse. Shares of 100 make a small step look large near the edge of what blind weeks do. For that: more desks, with and without the advice.
+
+**What an agent saw and I had not:** "Gone people could still be carrying things." The rule says who has finished something of their own *and has nothing else that presses*. The code forgot the second half: of 290 who went in a week, 37 still had something that weighed. (The eight left now were handed something in that same moment.) Mended, and since places go differently for it, it is law 9. In the figures it is the same law: 1.21 now, 1.23 before, at six places. A subject reading the place closely found a mistake in the law that 21 measures did not.
+
+**Tried and not in:** whoever is handed something learns that the giver is no use for that sort of thing, and so counts on them for the opposite sort. It wakes people up right (.94 .82 .66 after three days, the mail .97 .95 .90; law 8 .78 .58 .46) and stops the endless pairs (.05, was .11). But it goes back too seldom to whoever came last (.21, mail .36), and all together it is further off (1.47 against 1.23). A weaker one (.03) 1.26: no gain. The reverse, they come to count for more in any way at all, brings "back" (.43) and loses the rest (1.53).
+
+**The exam is drawn again,** and the same trap nearly caught me again: the script that draws desks still asked one kind of ignorance only, and at the desks it gave, whoever waits ten minutes beat 71 of 100. Over all 80 places waiting is no better at all (-.02 +- .05); it was the choice. Now a desk only counts if waiting ten or thirty minutes is no better there, and if an empty desk is clearly worse. With fresh dice at 40 and 100 people: next at once .50 and .44, ten minutes .42 and .38, thirty .28 and .12, the lightest first .33 and .13. Knows everything 100 and 99, the script **81** and **60**, nobody 0 and 0.
+
+**The tests:** five failed after the mend, all for looking at too few places, none for the law. Over 16 places: 64 breaks in eight weeks (64 before), without `home` 298 (375), and of what breaks 87% was never at the desk shortly before (85%). They look at more places now; no limit was moved.
+
+**Mended for whoever reads the end:** "Tue 10:50, before you came" did not say which week. It says "the day before you came" now.
+
+**Next:** the four measures below that are still off. "Wakes" and "endless" have one cause now, for what brings them right spoils "back": so look for what makes things go *back* without making them go to and fro.
+
 ## Law 8: who has done their own is gone. Found through a mistake, and nearly spoiled by another (0.47.0)
 **The question:** between two people it went in bursts that were twice too strong (.43, mail .21 to .28). Turning knobs did not mend it: whatever weakened the bursts between two also took them away from each person.
 

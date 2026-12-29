@@ -29,7 +29,7 @@ import random
 from dataclasses import dataclass, field
 
 DAY, STEP = 1440, 10
-LAW = 8                             # goes up when the law changes. A saved week can only be run by the law it was sat under
+LAW = 9                             # goes up when the law changes. A saved week can only be run by the law it was sat under
 DUST = .02                          # what is left of a finished thing
 NOTICE = .1                         # lighter than this and nobody looks at it
 TRIES = 60                          # minutes before somebody sees that they get nowhere with it
@@ -132,7 +132,7 @@ class Beat:
                     busy = self.habit(c, pressing)
             if busy and busy.at == c.id:
                 self.carry(busy, c, self.load[c.id])
-                if busy.at == c.id and busy.weight <= NOTICE:       # it was their own, and it is done
+                if busy.at == c.id and busy.weight <= NOTICE and pressing == [busy]:      # it was their own, it is done, and there is nothing else
                     self.gone.add(c.id)
                 else:
                     self.gone.discard(c.id)
