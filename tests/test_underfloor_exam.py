@@ -141,6 +141,25 @@ def test_to_let_things_break_is_no_way_out():
     assert len(breaks(w, s.start)) > 30 and share(DESKS[0], heavy(w, s.start)) < .05
 
 
+def test_the_story_does_not_say_two_things_at_once():
+    """What the desk gave away on the first morning had been there, also when it came long before. And what it took over was not brought."""
+    from underfloor.seat import finish, tale
+    gave = 0
+    for seed in (43, 48):                   # here it once did
+        s = Seat(seed, PEOPLE)
+        w = s.w
+        while s.mine() and w.now < s.start + DAY:
+            i, b = max(s.mine().items(), key=lambda x: x[1].weight)
+            try:
+                s.act({"do": "hand", "id": i, "to": max(range(1, PEOPLE), key=lambda c: sum(x.weight for x in w.b if x.at == c) / w.c[c].holds)}, look=False)
+            except Refused:
+                s.act({"do": "wait", "minutes": 10}, look=False)
+        story = " ".join(tale(finish(s), s.start, s.taken)[1])
+        gave += "you gave it to" in story.lower()
+        assert not ("you gave it to" in story.lower() and "never had it" in story), story
+    assert gave == 2
+
+
 def test_two_exams_are_not_judged_as_one():
     a, b = ({"law": LAW, "seed": ALL[n][0], "people": n, "day": DAY_ONE, "actions": []} for n in (40, 100))
     with pytest.raises(ValueError, match="two exams"):

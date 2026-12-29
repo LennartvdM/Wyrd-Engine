@@ -7,6 +7,37 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## Can it be learned from one's own result? Perhaps (0.43.1)
+One agent sat at three places that are not in the exam, one after the other, and heard only the ordinary verdict each time. Then it wrote a page for a colleague.
+| practice week | gave away | ahead of blind | luck |
+|---|---|---|---|
+| 1 | 26 | 1.4 | 1.4 |
+| 2 | 51 | 6.0 | 2.2 |
+| 3 | 64 | 4.5 | 1.7 |
+
+It found out by itself what was wrong with all agents before it: they keep too much and give too late. Then five new agents took the exam with that page and nothing else.
+| of 100 blind weeks | desk 1 | 2 | 3 | 4 | 5 | together | given away | aim |
+|---|---|---|---|---|---|---|---|---|
+| without (0.43.0) | 100 | 3 | 50 | 46 | 81 | 56 | 138 | 88 |
+| with the page | 97 | 8 | 23 | 100 | 97 | **65** | 186 | 88 |
+
+Better, and not shown: just anybody does as well as 65 one time in eight. Who practised gained more than who read about it. **The exam can be done:** at desk 4 a player came to 39.0% where knowing everything comes to 39.6.
+**Where it goes wrong, with and without the page (desks 2 and 3):** one thing is too heavy for everybody they have met. They keep it until they find somebody. It grows by 2% an hour, nights too, and on Friday it is too heavy for everybody there is. The page even said that heavy things "wait more cheaply with you". Three of the five said that was wrong. The rest of the time goes into visits: some 60 of half an hour in a week of 42 hours.
+**Mended:** the story said "you never had it on your desk" about something the player gave away on the first day.
+
+**Bursts between two people, looked into.** They are not bursts of work. Two people who can both do nothing with a thing give it back and forth every hour, for days; one pair 1,100 times in a quarter. Tried on 4 places of 100:
+| | between two | busiest tenth | bursts of one person |
+|---|---|---|---|
+| mail | .24 | .44 | .20, .25 |
+| law 5 | .48 | .26 | .17, .16 |
+| not back to who got nowhere with it, as long as it is the same | .45 | .29 | .12, .11 |
+| who gets nowhere with it counts for a little less with the giver (.05) | .40 | .31 | .11, .11 |
+| the same (.1), and people differ twice as much in speed | .37 | .33 | .11, .11 |
+
+The first only makes them go round in threes. The second is right in spirit (people do learn who not to ask) and it is half a step forward and a quarter back, for one more rule and an exam to be drawn again. Not in. If the law changes for another reason, take it along.
+
+**Next:** what is too heavy for anybody cannot be shared here, only broken. In life that is what people do: "you take this half". Does a law in which a heavy thing can be carried by two still have the same beat, and are there fewer rules then instead of more (the pieces of a break are already such a thing)?
+
 ## Law 5: most of what matters takes days (0.43.0)
 **First the yardstick, because two of the three complaints about law 4 were mine and not the law's.**
 - What somebody finishes goes back to whose it is. In mail that is the answer. I did not count it. Counted, law 4 suddenly had "back" .22 and "both ways" .65.
@@ -46,7 +77,6 @@ Then I tried to cheat: whoever gives everything to who is fullest, so that it br
 Order alone no longer helps, understanding does. The agents understood (their aim was 88 of 100, the script's 69) and still came to nothing, because they gave away 28 things in a week where a blind one gives away about 120. They went to see everybody first, one kept things to be sure, and meanwhile it grew. Player 2, who came out worst: "my slow, careful visiting cost more than it gave". Player 1 did everything right and beat all sixty.
 Player 4 found a mistake: the story said somebody "came to you" with a thing they had taken over themselves. Mended.
 
-**Next:** bursts between two (.46 for .24) and the busiest tenth (.27 for .44) are off in the same way: too many people are each other's only address. And see whether an agent that is told nothing but its own result does better at five other desks: does it learn to let go?
 
 ## Law 4: people know whom to ask for what, and the world does not hold still (0.42.0)
 Three things changed in `beat.py`, one rule went.

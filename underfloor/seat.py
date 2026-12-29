@@ -474,7 +474,7 @@ def tale(w, start, taken=()):
     itself = [e for e in broke if e[2] == first[2] and e is not first]
     if itself:
         say.append(f"It broke {'one other time' if len(itself) == 1 else f'{len(itself)} other times'} this week: {', '.join(when(e[0] + STEP) for e in itself[:6])}{' and later' * (len(itself) > 6)}.")
-    if home and not any(e[4] == 0 for e in ev if e[1] != "done"):
+    if home and not any(0 in (e[3], e[4]) for e in ev if e[1] == "pass") and not any(e[4] == 0 for e in ev if e[1] == "break"):
         say.append("You never had it on your desk.")
     return first[2], [re.sub(r"(^|  )([a-z])", lambda m: m[1] + m[2].upper(), x, count=1) for x in say]
 

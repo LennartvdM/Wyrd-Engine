@@ -50,7 +50,7 @@ def main():
     n = sub.add_parser("seat", help="sit at the desk of that week, person or agent")
     n.add_argument("--seed", type=int, default=9012)
     n.add_argument("--people", type=int, default=40, help="in 25 you can get to know everybody in a week, in 100 you cannot")
-    n.add_argument("--day", type=int, default=2, choices=range(5), help="where the five working days begin. 0 is Monday: then the flood comes before you know anybody")
+    n.add_argument("--day", type=int, default=2, choices=range(5), help="where the five working days begin. 0 is Monday: then the weekend comes when the work is done")
     n.add_argument("--clothes", default="housing", help="words over the same week: housing, school, a text file of your own with twelve lines, or none")
     n.add_argument("--host", default="127.0.0.1")
     n.add_argument("--port", type=int, default=8700)
