@@ -202,3 +202,6 @@ def test_work_that_runs_into_the_evening_says_so():
     s.act({"do": "wait", "minutes": 500}, look=False)
     said = s.act({"do": "work", "id": next(iter(s.mine())), "minutes": 480})
     assert said["now"].endswith("08:30") and said["result"].startswith("The day was over before you were.")
+    s.act({"do": "wait", "minutes": 490}, look=False)
+    said = s.act({"do": "work", "id": next(iter(s.mine())), "minutes": 20})      # until five sharp
+    assert said["now"].endswith("08:30") and said["result"].startswith("That was the day.")

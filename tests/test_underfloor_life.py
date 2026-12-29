@@ -42,6 +42,12 @@ def test_a_burst_and_a_clock_are_told_apart():
     assert measure(bursts)["gets"] > .4
 
 
+def test_what_never_ends_between_two_is_counted():
+    talk = [("a", "b"), ("b", "a")] * 10                       # twenty times to and fro, and then a hundred short ones
+    log = [(i, *e) for i, e in enumerate(talk + [(f"x{k // 2}", "y") for k in range(80)])]
+    assert measure(log)["endless"] == .2 and measure(by_chance())["endless"] < .05
+
+
 def test_a_record_is_read_and_a_poor_one_is_refused(tmp_path):
     f = tmp_path / "log.csv"
     f.write_text("when,from,to\n" + "\n".join(f"2026-01-{1 + i // 40:02} 10:{i % 60:02},p{i % 7},p{(i * 3 + 1) % 7}" for i in range(900)))

@@ -7,6 +7,38 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## Agents pass for the first time. And what goes to and fro for ever stays, for now (0.44.1)
+**Five strong agents at the new exam (40 people), one desk each, without a note:**
+| of 100 blind weeks | desk 1 | 2 | 3 | 4 | 5 | together |
+|---|---|---|---|---|---|---|
+| beaten | 100 | 75 | 100 | 100 | 55 | **86** (by luck once in 1000) |
+| taken over from others | 42 | 28 | 31 | 52 | 23 | |
+| given away | 39 | 29 | 27 | 48 | 39 | 182, aim 87 |
+
+- Under law 5 the like of them came to 56, with the same aim. So it is not that they choose better. It can be the law (less luck in a week) or this group. Not to be told apart from one round.
+- What they do and the script (82) does not: **fetch** what lies with somebody it does not suit, and bring it to somebody it does. The three who beat everything did that most. Five players, so this is a guess to be tested: let the script fetch.
+- Between 86 and 82 there is nothing to be told with five desks.
+- Three of the five believed a thing weighs least on their own desk, because it holds most. It does not matter where it lies: all the weight counts against all that everybody can hold. The help said it badly. Mended.
+- "The day was over before you were" was also said to who finished at five sharp. Mended.
+- They still go on some 55 visits of half an hour, and still give away only 3 to 8 things on the first day.
+
+**To and fro without end, looked into.** The picture of a week shows striped blocks: two people who hand each other the same thing every hour, for days. In the mail it goes to and fro as often (.45 to .48 of the time; law .28 to .40), but never more than 24 times in a row. Under the law up to 297. Nine in ten are the owner of a thing and somebody the owner trusts who can do nothing with it.
+| 8 to 12 places of 100 | gets | back | more than 10 in a row | longest (mean) |
+|---|---|---|---|---|
+| mail | .21 | .33 to .41 | 2 to 3% | 17 to 24 |
+| law 6 | .16 | .22 | 7% | 252 |
+| never back to who had it, unless it got lighter | .12 | .08 | 2% | 60 |
+| the same, but whose it is always takes it | .10 | .12 | 2% | 44 |
+| at most five times | .13 | .17 | 3% | 47 |
+| the more hands, the longer one tries | | | | 300 breaks a week |
+| the newest first instead of the heaviest | .12 | .22 | 5% | 157 |
+
+Each takes the endless ones away and with them what was right. None goes in. `beat --against` now tells it as a number of its own, so the owner sees the fault too.
+**Two suspicions that were wrong.** That the bursts came from these pairs: without what goes on after 24 times "gets" is still .15. And that holidays are missing: silences of more than eight times the usual are as frequent as in the mail (about 1 in 100).
+**How to count an answer.** Everybody a finished thing went through hears who did it. In mail that would be a message each, back the way it came. Counted like that "both ways" goes from .64 to .87 (mail .72 to .83) and to and fro from .36 to .53. Neither way of counting is clearly the right one. Left as it was.
+
+**Next:** let the script fetch, to see whether that is what makes the difference. And sit the exam with 100 people.
+
 ## Law 6: an uneven first day, and two rules fewer (0.44.0)
 **Who are the busiest in the mail?** Not who finishes things, and not who passes them on: they send as much as they get, like everybody. But the busy and the quiet lie twice as far apart as under law 5, and nobody there had an even start. Law 5 gave everybody six things. That was not a rule that was missing. It was a first day that was too fair.
 1. **Some have much to look after and most have little**, and they are the ones who were leaned on already (one draw, to the power .8). What somebody can hold hangs half on who they are and half on what they have.
@@ -38,9 +70,8 @@ So: no more situations, letters, people or answers written by hand. The two week
 | the quick script | **82** | 69 |
 | nobody | 1 | 0 |
 
-So to keep nothing now does better than it did, and a subject that thinks has to beat 82. **No agent has sat this one yet.**
+So to keep nothing now does better than it did, and a subject that thinks has to beat 82.
 
-**Next:** open `./run beat` and look at the end of the week: thick striped blocks, two people who hand the same thing back and forth every hour for days. It is the least lifelike thing left, and it is the "bursts between two" as well. Then agents at this exam. And "back": who gets nowhere with a thing gives it back too seldom to whoever brought it. Look at what comes back in the mail: is it the same thing, or an answer?
 
 ## Two rules tried, three weighed again. The law stays as it is (0.43.2)
 **Carrying together does not go in.** Nobody takes more than they have room for, the rest stays where it was, and each part goes its own way.

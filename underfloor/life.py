@@ -25,9 +25,10 @@ MEASURES = {                        # how each is told to the owner
     "same": "it goes to the same one as the last time",
     "back": "it goes to whoever last came to them",
     "both": "pairs in which it goes both ways",
+    "endless": "between two it goes back and forth more than ten times in a row",
     "new": "in the second half, between two who never had to do with each other",
 }
-SHARES = ("top", "favourite", "same", "back", "both", "new")
+SHARES = ("top", "favourite", "same", "back", "both", "endless", "new")
 
 
 def read(file):
@@ -81,7 +82,7 @@ def _memory(at):
 
 def measure(log):
     sent, got, pair = defaultdict(list), defaultdict(list), defaultdict(list)
-    last_from, last_to, seen = {}, {}, set()
+    last_from, last_to, seen, turns, rows = {}, {}, set(), {}, []
     same, back, new = [], [], []
     for i, (_, a, b) in enumerate(log):
         sent[a].append(i), got[b].append(i), pair[a, b].append(i)
@@ -89,10 +90,15 @@ def measure(log):
             same.append(last_to[a] == b)
         if a in last_from:
             back.append(last_from[a] == b)
+        who, n = turns.get(p := frozenset((a, b)), (a, 0))
+        if n and who == a:                  # the same one again: whatever went on between them is over
+            rows.append(n)
+        turns[p] = a, 1 if who == a else n + 1
         if i >= len(log) / 2:
             new.append((a, b) not in seen)
         last_to[a], last_from[b] = b, a
         seen.add((a, b))
+    rows += [n for _, n in turns.values()]
     mean = lambda x: statistics.mean(x) if (x := list(x)) else None
     most = Counter()
     for (a, _), at in pair.items():
@@ -101,7 +107,7 @@ def measure(log):
     return {"gets": mean(_burst(x) for x in got.values() if len(x) >= 30), "sends": mean(_burst(x) for x in sent.values() if len(x) >= 30),
             "pair": mean(_burst(x) for x in pair.values() if len(x) >= 15), "memory": mean(_memory(x) for x in got.values() if len(x) >= 60),
             "top": sum(crowd[:max(1, len(set(sent) | set(got)) // 10)]) / len(log), "favourite": mean(most[a] / len(x) for a, x in sent.items() if len(x) >= 20),
-            "same": mean(same), "back": mean(back), "both": mean((b, a) in pair for a, b in pair), "new": mean(new)}
+            "same": mean(same), "back": mean(back), "both": mean((b, a) in pair for a, b in pair), "endless": sum(n for n in rows if n > 10) / len(log), "new": mean(new)}
 
 
 def against(log, seeds=(11, 12, 13)):
