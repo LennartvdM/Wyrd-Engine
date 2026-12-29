@@ -44,7 +44,7 @@ So a quick answer was missing, and nothing else. The law had only slow ones: eve
 
 **`beat --against` has a new line:** it goes back to whoever last came, when that was less than an hour ago. Mail .51 to .66, law 9 .29, law 10 .41. It is one of two measures still called far off.
 
-**The tests:** eight failed. Six hung on one place where something no longer happens, or forgot that the desk is never gone. One limit moved: without `room` 2.4 times as much breaks and no longer 3, since more breaks to begin with.
+**The tests:** six failed. Five hung on one place where something no longer happens, or forgot that the desk is never gone. One limit moved: without `room` 2.4 times as much breaks and no longer 3, since more breaks to begin with.
 
 **Next:** agents at this exam: do they use what is given back to them as a map of who is good for what? And the endless to and fro, now the worst fault: something that comes back a sliver lighter each time. In mail a thing like that ends. What ends it?
 

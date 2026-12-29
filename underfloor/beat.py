@@ -22,7 +22,7 @@ direction in which it is any use, a limit to what it can hold, and ties. Four th
 
 That is all. The desk is one of the carriers. Chance draws who is who on the first day and never speaks again.
 The first day is uneven: some have much to look after, most have little, and who has much is also who people lean on.
-Ten more rules have been in here. Taking them out made no difference, or made it better (NOTES, 0.29.0, 0.42.0, 0.44.0, 0.47.0 and 0.49.0).
+Ten more rules have been in here. Taking them out made no difference, or made it better (NOTES, 0.29.0, 0.42.0, 0.44.0 and 0.47.0).
 Taking out any of these does: `off` names them, for whoever wants to see."""
 import cmath
 import math
