@@ -3,6 +3,7 @@
 Everything has a point, like the hand of a clock: what somebody brings, and what somebody is good at. The points are told
 by people, and everybody is off by a bit in a way of their own. Hearing the same thing from two people helps.
 A run is (seed, people, day, actions). The same four give the same week, for the owner to look at from every side."""
+import cmath
 import copy
 import json
 import math
@@ -28,6 +29,7 @@ POST /api/act    one thing at a time, as JSON. Time passes while you do it, and 
   {{"do": "hand", "id": "c3", "to": 17}}        give it to somebody (10 minutes)
   {{"do": "visit", "to": 17}}                   go and see somebody (30 minutes): what they carry, how much more they can take, what they are good at
   {{"do": "take", "id": "v2"}}                  take over something you saw on a visit (10 minutes). It is then on your desk
+  {{"do": "tell", "to": 17, "id": "v2", "who": 5}}   tell number 17 that number 5 is the one to go to with things like v2 (10 minutes). It has to be with them now, or on your desk. How much they make of it depends on how much they trust you, and it wears off in weeks
   {{"do": "wait", "minutes": 60}}               without minutes: until somebody comes
   {{"do": "note", "text": "..."}}               for whoever sits here after you. Takes no time, and can also be done when it is over. A new note replaces the old one
 point: 0 to 11.5, like the hand of a clock. Who trusts you tells you exactly, others are a little off, and who greets you coolly is further off. So the same can sound different on another day: believe what was said when they greeted you most warmly. What you have worked on yourself, however short, you know exactly from then on. loud: 1 to 5, how it sounds.
@@ -65,6 +67,7 @@ class Seat:
         self.gave = defaultdict(dict)       # who got what from the desk, and when. For them to come back to
         self.named = {}                     # when each name was given
         self.taken = set()                  # what the desk fetched itself
+        self.told = []                      # whom it told to go to whom, and with what. For the owner
         self.past = defaultdict(list)       # what happened to each thing, for people to tell about
         for e in self.w.events:
             self.past[e[2]].append(e)
@@ -110,6 +113,8 @@ class Seat:
         before = [e[0] for e in past if e[1] == "pass" and (e[3], e[4]) == (who, 0) and (e[0], b.id) not in self.taken and STEP < now - e[0] < 14 * DAY]
         if not b.home and who:
             say.append("This one is your own.")
+        if who and b.at == who and math.cos(b.way - self.w.c[who].way) < 1e-9 and not self._knows(who, b):
+            say.append("This is not for me, and I know nobody to go to with it.")
         if before:
             times = ("", "", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth")
             say.append(f"I was here with this {day(before[-1])} too." if len(before) == 1 else f"This is the {(times + ('umpteenth',))[min(len(before) + 1, 10)]} time in two weeks that I come to you with this.")
@@ -124,6 +129,11 @@ class Seat:
         if got and b.home != who and now - got[-1] > DAY:
             say.append(f"I have had it since {day(got[-1])}.".replace("since last week", "for a week"))
         return " ".join(say[:(0, 1, 9)[self._trust(who)]])
+
+    def _knows(self, who, b):
+        """Whether there is anybody they would go to with it now."""
+        c = self.w.c[who]
+        return any(j != who and self.w._likes(c, j, b) > .1 for j in {*c.ties, b.home})
 
     def _became(self, who):
         """What somebody says became of what the desk gave them. Again as far as they trust it, and everything once."""
@@ -338,6 +348,20 @@ class Seat:
             self.known[giver.id]["carries"] = [x for x in self.known[giver.id]["carries"] if self.of[x["id"]] != i]
             self._pass_time(10)
             said = f"You have it. It is {next(n for n, x in reversed(self.names.items()) if x == i and n[0] == 'c')} now."
+        elif do == "tell":
+            to, who, i = self._who(a.get("to")), self._who(a.get("who")), self.names.get(a.get("id"), self.of.get(a.get("id")))
+            if to == who:
+                raise Refused("to and who: two different people.")
+            if i is None or w.b[i].at not in (0, to):
+                raise Refused("It has to be with them now, or on your desk." if i is None else "It is not there any more.")
+            if not w.awake(w.c[to]):
+                raise Refused("Not at this moment.")
+            c, b = w.c[to], w.b[i]
+            self.told.append({"t": w.now, "thing": i, "way": b.way, "to": to, "who": who, "aim": fit(w, b.way, who), "knew": self._knows(to, b)})
+            tie = c.ties.get(who, 0) + cmath.rect(min(1, max(STRANGER, abs(c.ties.get(0, 0)))), b.way)
+            c.ties[who] = tie * min(1, 2 / abs(tie)) if tie else tie
+            said = f"Number {to} will think of number {who} for this."
+            self._pass_time(10)
         elif do == "wait":
             minutes = a.get("minutes")
             if minutes is not None and (not isinstance(minutes, int) or not 10 <= minutes <= 2400):
@@ -345,7 +369,7 @@ class Seat:
             self._pass_time(minutes or 2400, lambda: minutes is None and len(self.news) > seen)
             said = "Time passes."
         else:
-            raise Refused("do: work, hand, visit, take, wait or note.")
+            raise Refused("do: work, hand, visit, take, tell, wait or note.")
         self.actions.append(dict(a))
         if not look:
             return None

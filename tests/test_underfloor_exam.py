@@ -164,6 +164,18 @@ def test_the_story_does_not_say_two_things_at_once():
     assert gave
 
 
+def test_the_judge_says_how_often_they_told_somebody_whom_to_go_to():
+    """The blind weeks never do that, and it helps even when it is done blindly."""
+    s = Seat(DESKS[0], PEOPLE, (), Beat(DESKS[0], PEOPLE).run(26 * 7 + DAY_ONE), DAY_ONE)
+    b = max((b for b in s.mine().items() if s.where[b[0]]["from"] != "yourself"), key=lambda x: x[1].weight)
+    a = s.where[b[0]]["from"]
+    s.act({"do": "tell", "to": a, "id": b[0], "who": 1 + a % (PEOPLE - 1)})
+    while s.w.now < s.end:
+        s.act({"do": "wait"})
+    said = judge([{"law": LAW, "seed": DESKS[0], "people": PEOPLE, "day": DAY_ONE, "actions": s.actions}])
+    assert "1 times they told somebody whom to go to" in said and "beats 63 of 100, not 50" in said
+
+
 def test_two_exams_are_not_judged_as_one():
     a, b = ({"law": LAW, "seed": ALL[n][0], "people": n, "day": DAY_ONE, "actions": []} for n in (40, 100))
     with pytest.raises(ValueError, match="two exams"):

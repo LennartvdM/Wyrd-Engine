@@ -54,7 +54,7 @@ def rerun(saved, base, steps, at, thing=None, to=None, idle=10):
                 if w.now < until:
                     do({"do": "wait", "minutes": until - w.now if until // DAY == w.now // DAY else DAY})
                 continue
-            if i is not None and a["do"] != "take":
+            if i is not None and a["do"] not in ("take", "tell"):
                 a = {**a, "id": _held(s)[i]} if i in _held(s) else {"do": "wait", "minutes": 10}
             if w.now >= s.end:
                 break

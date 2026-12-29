@@ -7,6 +7,31 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## Telling somebody whom to go to (0.51.0)
+New at the desk: `tell` (`to`, `id`, `who`, 10 minutes). Their arrow to that one grows towards the thing, by as much as they trust the desk: the same as when they had been there once and it was done. The law itself has nothing new (still law 10). And whoever knows nobody for something says so on a visit, unless they are cool to the desk: "This is not for me, and I know nobody to go to with it." Of what weighs and lies wrong on the first morning, nearly all lies with somebody like that.
+
+**How much is in it** (16 to 24 places, 40 people, how full everybody was, against the same player who does not tell):
+| | |
+|---|---|
+| knows everything, tells at once | **-9.5 +- 1.0**, with 9 times telling |
+| the same, from Thursday, from Friday, from Monday | -6.5, -4.3, -1.1 |
+| only the three heaviest | -4.7 |
+| knows who is stuck, sends them to just anybody | -4.6 |
+| sees no more than a subject (`sensible`), tells who is stuck | -.3 to -.6 +- .3 |
+| the same, and first a day of visits | -1.1 +- .4 |
+| the same, and tells everybody who comes | **+.7 +- .4**: costs time, and they already know somebody |
+| understands nothing, tells just anybody to go to just anybody | -2.2 +- .3 at ordinary desks |
+
+So it is about finding the stuck ones, early. A subject has to walk for that, half an hour each, and by the time it has met everybody it is Friday.
+
+**The exam is a little less sharp for it.** At those five desks blind goes from 58 to 63 of 100 with blind telling. The book is not changed (the blind weeks never tell), but `--judge` says it. The verdict "5 in 100" is too kind for whoever tells a lot.
+
+**Five agents** (`exam-mia`): **52** of 100 (7, 24, 55, 92, 84), chance 43 in 100. The five before them, without telling, 55. All five found it, and used it 2 to 10 times. Whom they named fitted better than 91 of 100. The same weeks with the telling taken out: 0, 0, 55, 82, 70. Better with it at four of five, but what they did afterwards belonged to the world with it, so that is a hint and no measure.
+Of 53 things about which somebody told them "I know nobody", they told 17, took 14 (two both) and **left 24**. 28 of the 34 times they told somebody it was Friday or later. And 16 of the 34 did know somebody already.
+They still give away 46 where the script gives 96, and still aim at 86. Two of them write that giving things to just anybody did better than their careful matching. They are right, and it is the lesson of the place: small, early and roughly beats late and exactly.
+
+**Next:** agents stay at blind for the third time, always for the same reason: too slow. Is that them, or is the desk too stingy with telling them so while it lasts? They hear what it came to only at the end. A second week with their own note would show whether they learn it.
+
 ## Nearly all the harm comes from who knows nobody (0.50.0)
 It began as one more mend for the to and fro: whoever knows nobody for a thing asks those they know whom they would go to. As a law it is no good: at eight places .26 +- .07 further from the mail, and "new" only goes from 2 to 3 in 100 (mail 9). Out.
 

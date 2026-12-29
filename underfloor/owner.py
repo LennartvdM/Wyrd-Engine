@@ -40,6 +40,8 @@ def debrief(saved, clothes=None, again=None):
         hands.append({"t": h["t"] - start, "when": when(h["t"]), "what": thing(h["thing"], h["way"]), "told": thing(h["thing"], point=h["told"]), "weight": round(100 * h["weight"] / w.c[0].holds, 1), "to": who(h["to"]), "aim": h["aim"],
                       "met": h["to"] in h["known"], "best": (lambda b: {"who": who(b[1]), "aim": b[0]} if b else None)(max(((fit(w, h["way"], c), c) for c in h["known"]), default=None)),
                       "end": end and end[1], "ended": end and at(end[0]), "with": end and who(end[4] if end[1] == "break" else end[3])})
+    told = [{"when": when(h["t"]), "to": who(h["to"]), "who": who(h["who"]), "what": thing(h["thing"], h["way"]), "aim": h["aim"], "knew": h["knew"],
+             "went": next((at(w.events[k][0]) for k in past[h["thing"]] if w.events[k][0] >= h["t"] and w.events[k][1] == "pass" and w.events[k][3:5] == (h["to"], h["who"])), None)} for h in s.told]
     broke = []
     for k, e in enumerate(w.events):
         if e[1] != "break" or not start + OPEN <= e[0] < start + 7 * DAY:
@@ -67,7 +69,7 @@ def debrief(saved, clothes=None, again=None):
     aims = [h["aim"] for h in hands]
     turns = again and [{"when": m["when"], "what": thing(m["thing"], m["way"]), "gave": m["gave"] and who(m["gave"]), "aim": m["fits"], "best": [who(c) for c in m["best"]],
                         "others": sorted(m["others"]), "nothing": sorted(m["nothing"])} for m in again["moments"]]
-    return {"turns": turns, "looked_at": again and again["looked_at"], "title": clothes.title if clothes else "", "day": day, "hands": hands, "broke": broke, "aim": sum(aims) / len(aims) if aims else None, "blind": 2 * SPREAD / math.sqrt(len(aims)) if aims else None,
+    return {"turns": turns, "looked_at": again and again["looked_at"], "title": clothes.title if clothes else "", "day": day, "hands": hands, "told": told, "broke": broke, "aim": sum(aims) / len(aims) if aims else None, "blind": 2 * SPREAD / math.sqrt(len(aims)) if aims else None,
             "full": heavy(w, start), "nobody": side["nobody"], "habit": side["ordinary habit"], "random": (luck[0], luck[2]), "luck": luck[1], "did": dict(Counter(a["do"] for a in saved["actions"])), "met": len(s.known), "people": n - 1,
             "story": title, "note": s.note, "over": over, "roots": len({e[2] for e in breaks(w, start)})}
 
@@ -90,6 +92,16 @@ def span(x):
     return f"{min(x)}" if min(x) == max(x) else f"{min(x)} to {max(x)}"
 
 
+def telling(d):
+    """In sentences: whom the desk told to go to whom."""
+    if not d["told"]:
+        return []
+    T, n = d["told"], len(d["told"])
+    return [f"{n} time{'s' * (n > 1)} the desk told somebody whom to go to. {sum(not h['knew'] for h in T)} of those knew nobody for it. The one it named fitted better than {100 * sum(h['aim'] for h in T) / n:.0f} of 100 others, "
+            f"and {sum(bool(h['went']) for h in T)} went there with that very thing."] + [
+            f"{h['when']}: {h['to']} should go to {h['who']} with {h['what']} (fits better than {100 * h['aim']:.0f} of 100). {'They went on ' + h['went'] + '.' if h['went'] else 'They did not go there with it.'}{'' if h['knew'] else ' They had known nobody for it.'}" for h in T]
+
+
 def turned(d):
     """In sentences: the single decisions that made a difference."""
     if d["turns"] is None:
@@ -109,11 +121,11 @@ def text(d):
              f"Luck alone makes one such week differ from the next by about {d['luck']}.", "How well it was aimed: " + verdict(d), "",
              f"What broke: {len(d['broke'])}, and in those other weeks {d['nobody'][1]}, {d['habit'][1]} and {d['random'][1]}. That is mostly luck."] + [f"  {why[k]:3} {v}" for k, v in WHY.items() if why[k]]
     lines += [f"  {sum(b['away'] for b in d['broke'])} of them at night or in the weekend", "",
-              "What they did:  " + ", ".join(f"{a} {n}x" for a, n in sorted(d["did"].items(), key=lambda x: -x[1])) + f". Met {d['met']} of {d['people']}.", "", "What did most harm:"]
+              "What they did:  " + ", ".join(f"{a} {n}x" for a, n in sorted(d["did"].items(), key=lambda x: -x[1])) + f". Met {d['met']} of {d['people']}."] + ["  " + x for x in telling(d)[:1]] + ["", "What did most harm:"]
     lines += ["  " + x for x in d["story"]]
     return "\n".join(lines + (["", "The decision that made the difference:"] + ["  " + x for x in turned(d)] if d["turns"] is not None else []))
 
 
 def page(d):
-    data = json.dumps({**d, "verdict": verdict(d), "turned": turned(d), "whys": WHY}).replace("<", "\\u003c")
+    data = json.dumps({**d, "verdict": verdict(d), "turned": turned(d), "telling": telling(d), "whys": WHY}).replace("<", "\\u003c")
     return (Path(__file__).parent / "static" / "owner.html").read_text(encoding="utf-8").replace("/*DATA*/null", data)

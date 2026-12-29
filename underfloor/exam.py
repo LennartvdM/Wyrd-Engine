@@ -18,6 +18,7 @@ DESKS = {40: (9814, 9858, 9847, 9815, 9811), 100: (9915, 9906, 9930, 9918, 9905)
 DAY_ONE, TIMES = 2, 60
 SUITS, FULL, GONE = 2.5, 80, 240      # for `sensible`: hours on the dial, percent of the desk, and minutes before it tries somebody again who was gone
 SENSIBLE = {40: 80, 100: 30}          # of 100 blind weeks, what `sensible` beats on average (60 weeks each)
+TELLS = 63                            # what somebody blind beats who also tells just anybody to go to just anybody (40 people)
 GIVES = {40: 96, 100: 119}            # how many things it gives away in a week
 BLIND = {
     9814: (32.8, 30.39, 30.5, 28.09, 26.37, 31.04, 31.79, 30.46, 28.56, 30.4, 30.97, 28.57, 30.04, 28.61, 29.97, 30.06, 29.67, 28.61, 31.56, 28.67, 31.96, 31.27, 32.04, 31.3, 28.85, 30.39, 30.22, 31.6, 28.63, 29.01, 29.41, 30.38, 30.14, 26.59, 33.08, 29.84, 32.89, 29.73, 29.37, 28.64, 29.51, 29.32, 30.9, 29.83, 33.19, 28.59, 29.79, 32.38, 29.79, 30.01, 30.55, 31.38, 29.12, 29.2, 27.66, 31.43, 29.9, 28.04, 29.88, 30.83),
@@ -96,7 +97,7 @@ def chance(shares):
 
 def judge(runs):
     """What the owner hears. runs: saved weeks of one subject, one for each desk."""
-    seen, broke, lines, aims, own = {}, {}, [], [], 0
+    seen, broke, lines, aims, own, told, fits = {}, {}, [], [], 0, 0, 0
     if len({saved["people"] for saved in runs}) > 1:
         raise ValueError("These are desks of two exams, one with fewer people and one with more. Judge them apart.")
     people = runs[0]["people"]
@@ -117,6 +118,7 @@ def judge(runs):
         w = finish(s)
         seen[n], broke[n] = heavy(w, s.start), len(breaks(w, s.start))
         aims += [a["aim"] for a in s.aims]
+        told, fits = told + len(s.told), fits + sum(a["aim"] for a in s.told)
         own += sum(a.get("minutes", 60) for a in s.actions if a["do"] == "work") / 60
     for n in sorted(seen, key=desks.index):
         lines.append(f"Desk {desks.index(n) + 1}: everybody was {seen[n]:.1f}% full. With somebody blind {sum(BLIND[n]) / TIMES:.1f}% on average, from {min(BLIND[n]):.1f} to {max(BLIND[n]):.1f}. Better than {100 * share(n, seen[n]):.0f} of 100 blind weeks. ({broke[n]} things broke.)")
@@ -126,6 +128,8 @@ def judge(runs):
     if aims:
         lines.append(f"What they gave away fitted better than with {100 * sum(aims) / len(aims):.0f} of 100 others ({len(aims)} hand-overs; just anybody comes to about 50).")
         lines.append(f"In a week they gave away {len(aims) / len(shares):.0f} things and spent {own / len(shares):.0f} hours on working at things themselves. The script gives away {GIVES[people]} and does nothing itself. Whoever aims well and still does no better than blind is mostly too slow.")
+    if told:
+        lines.append(f"{told} times they told somebody whom to go to, and the one they named fitted better than {100 * fits / told:.0f} of 100 others." + (f" The blind weeks do not do that. Somebody blind who also tells just anybody to go to just anybody beats {TELLS} of 100, not 50: read the chance above as too kind." if people == 40 else ""))
     if len(shares) < len(desks):
         lines.append(f"Not an answer yet: {len(desks) - len(shares)} of the {len(desks)} desks still to be sat.")
     else:

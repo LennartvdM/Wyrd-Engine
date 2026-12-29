@@ -558,6 +558,38 @@ def test_where_people_ask_around_hardly_anything_breaks_and_the_law_itself_does_
     assert "nobody (the law)" in text(rows, 40) and "everybody" in text(rows, 40)
 
 
+def test_the_desk_can_tell_somebody_whom_to_go_to():
+    """They think of that one from then on, for that kind of thing, and the desk carries nothing."""
+    went = tried = 0
+    for seed in range(1, 7):
+        s = Seat(seed, 40)
+        w = s.w
+        stuck = [b for b in w.b if b.at and b.weight > .4 and w.awake(w.c[b.at]) and math.cos(b.way - w.c[b.at].way) < 0 and not s._knows(b.at, b)]
+        for b in stuck[:2]:
+            a = b.at
+            if s.w.now >= s.end or not s.act({"do": "visit", "to": a}):
+                continue
+            v = next((v for v in s.known[a]["carries"] if s.of[v["id"]] == b.id), None)
+            who = max((c for c in range(1, 40) if c != a and c not in b.no and not w.closed(c)), key=lambda c: math.cos(b.way - w.c[c].way))
+            if not v or b.at != a or not w.awake(w.c[a]):
+                continue
+            before = w._likes(w.c[a], who, b)
+            try:
+                said = s.act({"do": "tell", "to": a, "id": v["id"], "who": who})
+            except Refused:
+                continue
+            tried += 1
+            assert said["result"] == f"Number {a} will think of number {who} for this." and s.told[-1]["aim"] > .8
+            s.act({"do": "wait", "minutes": 600})
+            went += any(e[1] == "pass" and e[2] == b.id and e[3:5] == (a, who) and e[0] >= s.told[-1]["t"] for e in w.events)
+        for bad in ({"to": 3, "id": "v99", "who": 4}, {"to": 3, "id": "v99", "who": 3}, {"to": 0, "id": "v99", "who": 3}):
+            with pytest.raises(Refused):
+                s.act({"do": "tell", **bad})
+        again = Seat(seed, 40, s.actions)
+        assert again.w.events == w.events
+    assert tried >= 4 and went >= tried / 2, (tried, went)
+
+
 def test_nobody_goes_away_from_something_that_still_weighs():
     """An agent at the exam noticed it: people were gone and still had things. They went when one of theirs was done, whatever else they had."""
     w, seen = Beat(5, 40).run(182), 0
