@@ -40,7 +40,7 @@ So: no more situations, letters, people or answers written by hand. The two week
 
 So to keep nothing now does better than it did, and a subject that thinks has to beat 82. **No agent has sat this one yet.**
 
-**Next:** agents at this exam. And "back": who gets nowhere with a thing gives it back too seldom to whoever brought it. Look at what comes back in the mail: is it the same thing, or an answer?
+**Next:** open `./run beat` and look at the end of the week: thick striped blocks, two people who hand the same thing back and forth every hour for days. It is the least lifelike thing left, and it is the "bursts between two" as well. Then agents at this exam. And "back": who gets nowhere with a thing gives it back too seldom to whoever brought it. Look at what comes back in the mail: is it the same thing, or an answer?
 
 ## Two rules tried, three weighed again. The law stays as it is (0.43.2)
 **Carrying together does not go in.** Nobody takes more than they have room for, the rest stays where it was, and each part goes its own way.
