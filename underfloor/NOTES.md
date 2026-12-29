@@ -7,6 +7,39 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## The law knows no circles, and that is what is most wrong with it (0.52.0)
+It began with a question from the list: people in the mail find somebody new, 9 times in 100, and in the law 1 to 3. How do they find them?
+- **They do not, not that often.** With the whole history known a pair is new in 1.2 to 2.5 of 100 (in the smallest department 5 to 6), in the law .9 to 1.6. The 9 came from records that begin in the middle.
+- **Whom they find is hardly ever a stranger.** 85 to 96 of 100 are somebody their own people know (chance: 10 in three departments), and in half of the cases somebody known to *the very last one they had to do with* (chance: 4 or 5). In the law everybody knows everybody within two steps, so this cannot even be asked.
+
+So: do they live in circles? New in `life.py`, and in `beat --against`: `circles`. Pairs with three or more hand-overs, against a net in which everybody keeps as many but not the same ones; as much said by each.
+| | has to do with | of those, two with each other, times chance |
+|---|---|---|
+| mail, half a year, four departments | 7.8, 9.2, 12.7, 8.1 | 10, 5.8, 1.6, 6.4 |
+| law 10, 100 people, four places | 16 to 18 | **1.2** |
+| law 10, 250 people | 16 | 2.0 |
+
+None of the 21 measures sees this, so the distance never did. The third department (some 80 people) has hardly any circles either.
+
+**What washes them out** (3 places; everybody begins with people who sit near):
+| without | has to do with | times chance | breaks a week | distance |
+|---|---|---|---|---|
+| nothing | 19.5 | 1.4 | 25 | 1.38 |
+| *heard*: whoever passed it on hears who finished it | 6.8 | **3.9** | 97 | 1.88 |
+| *gone* | 6.7 | **5.3** | 40 | 2.44 |
+| any other | 11 to 22 | 1.2 to 2.0 | | |
+
+- To begin in circles does not help: after half a year they are gone (1.4 against 1.2).
+- *heard* connects everybody who had it with whoever finished it, however far away. The mail suggests something nearer: you hear to whom *the one you gave it to* went. Tried: 1.9, and from people who sit near 3.3. The right way, not enough, and dearer: distance 1.39 -> 1.9 to 2.0, bursts too strong, endless twice as much, breaks 18 -> 30 to 35. Not in.
+
+**Wrong for an hour:** the same trials first gave 6.3 times chance for that rule, with 11 people each: all that the mail has. The scripts were running law 8: `busy.py` puts an old copy first. It was in these notes already. What gave it away: "without back" was the same as "without nothing" to the last digit. `real11/now.py` loads the law as it is and refuses to run with another.
+
+**Next, and this is the law and not the exam:** circles. What is true in the mail and not here: whom you can go to at all is a matter of who you know through whom. *gone* breaks it because then people go to whoever else is there. Perhaps the two are one: when the one you would go to is gone, you go to somebody *they* have to do with.
+
+## A second week in the exam (0.52.0)
+`exam --desk 1 --who ben --after ana`, and `--judge second-ben-after-ana-*.json`. The book cannot know those mornings, so the judge sits 60 blind weeks and 3 of the script from each (`from_there`), 3 to 4 minutes for five desks on four cores. On the fifteen weeks below it says what my own count said: 98, 80, 39, with the script at 74.
+What is not known: how sharp it is. The five desks were chosen because blind and good lie far apart there *in the first week*. After a week with somebody good there is less to be won, and a blind week differs less from the next. The script beats 74 there and 80 in the first week, so it cannot be much worse; at desk 1 of `exam-mia` it beat 8.
+
 ## They learn it, and it fits in a note (0.51.1)
 The five agents of `exam-mia` (52 of 100, no better than blind) sat a second week at the same desk, a week on, with what they remembered and what they had been told it came to. The mornings are other mornings than those of the exam, so there are two more groups at the same five: new agents with only the note, and new agents with nothing. Each beside 48 blind weeks from that same morning.
 | how full everybody was; in brackets: beats, of 100 | desk 1 | 2 | 3 | 4 | 5 | mean |
@@ -26,7 +59,7 @@ Against a new one with nothing: the same agent -2.8 +- .6, the note -2.2 +- 1.0,
 
 **And a sentence that was not true**, found by one of them: "I know nobody to go to with it" was also said when the one they would go to was just gone, or full. About one in five. Now they say that: "whoever I would go to with it is gone, or full." These fifteen weeks were sat with the old sentence.
 
-**Next:** the exam measures a first week, and the first week is mostly getting to know people. Whoever wants to know what a subject can do once it knows the place needs the second week. Should the exam have one?
+**Next:** the exam measures a first week, and the first week is mostly getting to know people. Whoever wants to know what a subject can do once it knows the place needs the second week. (It has one now.)
 
 ## Telling somebody whom to go to (0.51.0)
 New at the desk: `tell` (`to`, `id`, `who`, 10 minutes). Their arrow to that one grows towards the thing, by as much as they trust the desk: the same as when they had been there once and it was done. The law itself has nothing new (still law 10). And whoever knows nobody for something says so on a visit, unless they are cool to the desk: "This is not for me, and I know nobody to go to with it." Of what weighs and lies wrong on the first morning, nearly all lies with somebody like that.

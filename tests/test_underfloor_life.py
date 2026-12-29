@@ -74,3 +74,12 @@ def test_a_record_is_read_and_a_poor_one_is_refused(tmp_path):
         f.write_text(bad)
         with pytest.raises(ValueError, match=why):
             read(f)
+
+
+def test_circles_are_seen_and_chance_is_none():
+    from underfloor.life import circles
+    dice = random.Random(3)
+    teams = [(i, a := dice.randrange(60), a // 6 * 6 + (a + dice.randrange(1, 6)) % 6 if dice.random() < .9 else (a + dice.randrange(1, 60)) % 60) for i in range(6000)]
+    anybody = [(i, a := dice.randrange(60), (a + dice.randrange(1, 60)) % 60) for i in range(6000)]
+    assert circles(teams)[1] > 3 and .8 < circles(anybody)[1] < 1.25
+    assert circles(anybody, 10)[0] < circles(anybody)[0], "who says less meets fewer"

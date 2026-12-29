@@ -7,12 +7,16 @@ there whether everything goes to just anybody or to who is good for it and has r
 understand nothing (ask the next at once, or come back in ten minutes, or in thirty) does better there than the one in the book.
 BLIND says how full everybody was in sixty blind weeks at each. A subject's week is worth the share of those it beats. Blind weeks
 are worth a half on average, so five of them say how likely it is that somebody who understands nothing does as well.
-Whoever knows everything beats all of them, and an empty desk none."""
+Whoever knows everything beats all of them, and an empty desk none.
+
+A first week is mostly getting to know people. A second one, at the same desk as somebody left it, shows what a subject does with what
+it knows, or with a note. Every such morning is another, so there is no book for it: the judge sits sixty blind weeks there itself."""
 import math
 import random
+from multiprocessing import Pool
 
 from .beat import DAY, LAW, Beat
-from .seat import SHUT, WEEKS, Refused, Seat, breaks, finish, heavy, place
+from .seat import SHUT, WEEKS, Refused, Seat, blind, breaks, finish, heavy, place
 
 DESKS = {40: (9814, 9858, 9847, 9815, 9811), 100: (9915, 9906, 9930, 9918, 9905)}         # by the number of people
 DAY_ONE, TIMES = 2, 60
@@ -34,12 +38,12 @@ BLIND = {
 }
 
 
-def sensible(desk, people, k):
+def sensible(desk, people, k, base=None):
     """A script that sees no more than a subject. The heaviest first, to whoever it has met who suits it best and had room for it.
     What suits nobody it has met stays, as long as the desk is not nearly full; then it goes to somebody it does not know yet. With
     nothing to give it fetches what lies with somebody it does not suit, if it knows somebody it does. Else it goes to see somebody.
     A subject that does no better has not shown more than good order. Returns the seat, at the end."""
-    s = Seat(desk, people, (), Beat(desk, people).run(WEEKS * 7 + DAY_ONE), DAY_ONE)
+    s = Seat(desk, people, (), base or Beat(desk, people).run(WEEKS * 7 + DAY_ONE), DAY_ONE)
     dice, given, seen, last, fetched, shut, w = random.Random(k), {}, {}, {}, set(), {}, s.w
     order = dice.sample(range(1, people), people - 1)
     while s.w.now < s.end:
@@ -83,9 +87,9 @@ def sensible(desk, people, k):
     return s
 
 
-def share(desk, full):
+def share(desk, full, b=None):
     """The part of the blind weeks at this desk in which everybody was fuller. A tie counts for half."""
-    b = BLIND[desk]
+    b = b or BLIND[desk]
     return (sum(x > full for x in b) + sum(x == full for x in b) / 2) / len(b)
 
 
@@ -95,21 +99,30 @@ def chance(shares):
     return sum((-1) ** k * math.comb(n, k) * (x - k) ** n for k in range(int(x) + 1)) / math.factorial(n)
 
 
+def from_there(saved):
+    """What the book says of a first morning, for the morning of a second week: blind weeks, and a few of the script."""
+    n, people, base = saved["seed"], saved["people"], place(saved)[0]
+    return (tuple(blind(n, people, DAY_ONE, base, k)[0] for k in range(TIMES)),
+            [heavy(finish(s), s.start) for s in (sensible(n, people, k, base) for k in range(3))])
+
+
 def judge(runs):
-    """What the owner hears. runs: saved weeks of one subject, one for each desk."""
+    """What the owner hears. runs: saved weeks of one subject, one for each desk. All first weeks, or all second ones."""
     seen, broke, lines, aims, own, told, fits = {}, {}, [], [], 0, 0, 0
     if len({saved["people"] for saved in runs}) > 1:
         raise ValueError("These are desks of two exams, one with fewer people and one with more. Judge them apart.")
     people = runs[0]["people"]
-    desks = DESKS.get(people, ())
+    desks, second = DESKS.get(people, ()), bool(runs[0].get("after"))
+    if any(bool(saved.get("after")) != second for saved in runs):
+        raise ValueError("Some of these are first weeks and some are second ones. Judge them apart.")
     for saved in runs:
         if saved.get("law", 1) != LAW:
             raise ValueError("This week was sat under an older law. It cannot be compared with the blind weeks of this one.")
         n = saved["seed"]
         if n not in desks or saved["day"] != DAY_ONE:
             raise ValueError(f"This is not a desk of the exam: place {n}.")
-        if saved.get("after"):
-            raise ValueError("Somebody sat there before. That is another week than the one of the exam.")
+        if second and (saved["after"].get("after") or saved["after"]["seed"] != n or saved["after"]["day"] != DAY_ONE):
+            raise ValueError("The week before that one was not a first week of the exam.")
         if n in seen:
             raise ValueError(f"Desk {desks.index(n) + 1} is in here twice. Each may be sat once, and the first time counts.")
         s = Seat(n, people, saved["actions"], place(saved)[0], DAY_ONE)
@@ -120,19 +133,28 @@ def judge(runs):
         aims += [a["aim"] for a in s.aims]
         told, fits = told + len(s.told), fits + sum(a["aim"] for a in s.told)
         own += sum(a.get("minutes", 60) for a in s.actions if a["do"] == "work") / 60
+    book, script = BLIND, SENSIBLE.get(people)
+    if second:
+        with Pool() as p:
+            there = dict(zip([saved["seed"] for saved in runs], p.map(from_there, runs, chunksize=1)))
+        book = {n: x[0] for n, x in there.items()}
+        script = round(100 * sum(share(n, y, x[0]) for n, x in there.items() for y in x[1]) / (3 * len(there)))
     for n in sorted(seen, key=desks.index):
-        lines.append(f"Desk {desks.index(n) + 1}: everybody was {seen[n]:.1f}% full. With somebody blind {sum(BLIND[n]) / TIMES:.1f}% on average, from {min(BLIND[n]):.1f} to {max(BLIND[n]):.1f}. Better than {100 * share(n, seen[n]):.0f} of 100 blind weeks. ({broke[n]} things broke.)")
-    shares = [share(n, b) for n, b in seen.items()]
+        lines.append(f"Desk {desks.index(n) + 1}: everybody was {seen[n]:.1f}% full. With somebody blind {sum(book[n]) / TIMES:.1f}% on average, from {min(book[n]):.1f} to {max(book[n]):.1f}. Better than {100 * share(n, seen[n], book[n]):.0f} of 100 blind weeks. ({broke[n]} things broke.)")
+    shares = [share(n, b, book[n]) for n, b in seen.items()]
     p, mean = chance(shares), 100 * sum(shares) / len(shares)
     lines += ["", f"Over {len(shares)} desk{'s' * (len(shares) > 1)}: better than {mean:.0f} of 100 blind weeks. Somebody who gives everything to just anybody does this well {'less than once in 1000 times' if p < .001 else f'{100 * p:.1f} times in 100'}."]
+    if second:
+        before = [Seat(x["seed"], people, x["actions"], place(x)[0], DAY_ONE) for x in (saved["after"] for saved in runs)]
+        lines.append(f"Whoever sat there the week before did better than {100 * sum(share(s.seed, heavy(finish(s), s.start)) for s in before) / len(before):.0f} of 100. Both are held against blind weeks from their own morning, so the two can be compared.")
     if aims:
         lines.append(f"What they gave away fitted better than with {100 * sum(aims) / len(aims):.0f} of 100 others ({len(aims)} hand-overs; just anybody comes to about 50).")
-        lines.append(f"In a week they gave away {len(aims) / len(shares):.0f} things and spent {own / len(shares):.0f} hours on working at things themselves. The script gives away {GIVES[people]} and does nothing itself. Whoever aims well and still does no better than blind is mostly too slow.")
+        lines.append(f"In a week they gave away {len(aims) / len(shares):.0f} things and spent {own / len(shares):.0f} hours on working at things themselves. {'' if second else f'The script gives away {GIVES[people]} and does nothing itself. '}Whoever aims well and still does no better than blind is mostly too slow.")
     if told:
-        lines.append(f"{told} times they told somebody whom to go to, and the one they named fitted better than {100 * fits / told:.0f} of 100 others." + (f" The blind weeks do not do that. Somebody blind who also tells just anybody to go to just anybody beats {TELLS} of 100, not 50: read the chance above as too kind." if people == 40 else ""))
+        lines.append(f"{told} times they told somebody whom to go to, and the one they named fitted better than {100 * fits / told:.0f} of 100 others." + (f" The blind weeks do not do that. Somebody blind who also tells just anybody to go to just anybody beats {TELLS} of 100 in a first week, not 50: read the chance above as too kind." if people == 40 else ""))
     if len(shares) < len(desks):
         lines.append(f"Not an answer yet: {len(desks) - len(shares)} of the {len(desks)} desks still to be sat.")
     else:
         lines.append("So this was not luck." if p < .05 else "So this may well have been luck. That is not proof of the opposite.")
-        lines.append(f"A script that sees no more than they did, and gives things away as soon as it has met somebody they suit, beats {SENSIBLE[people]} of 100 blind weeks.")
+        lines.append(f"A script that sees no more than they did, and gives things away as soon as it has met somebody they suit, beats {script} of 100 blind weeks{" from these mornings, without any note" if second else ""}.")
     return "\n".join(lines)

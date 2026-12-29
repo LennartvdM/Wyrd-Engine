@@ -157,6 +157,33 @@ def measure(log, day=DAY):
             "same": mean(same), "back": mean(back), "soon": mean(soon), "both": mean((b, a) in pair for a, b in pair), "endless": sum(n for n in rows if n > 10) / len(log), "new": mean(new)}
 
 
+def circles(log, each=None, seed=1):
+    """With how many somebody has to do, and how often two of those have to do with each other, times what chance gives. Chance: everybody
+    keeps as many, but not the same ones. each: take only so many hand-overs per person, by chance, for who says more meets more."""
+    dice, people = random.Random(seed), {x for e in log for x in e[1:]}
+    log = dice.sample(log, min(len(log), round((each or len(log)) * len(people))))
+    often = Counter(frozenset(e[1:]) for e in log)
+    ties = [tuple(sorted(p, key=str)) for p, n in often.items() if n >= 3]      # twice may be chance
+
+    def closed(ties):
+        near = defaultdict(set)
+        for a, b in ties:
+            near[a].add(b), near[b].add(a)
+        shares = [sum(b in near[a] for a in x for b in x if a != b) / (len(x) * (len(x) - 1)) for x in near.values() if len(x) > 1]
+        return sum(shares) / max(1, len(shares))
+
+    true, there = closed(ties), set(map(frozenset, ties))
+    for _ in range(20 * len(ties)):                     # two pairs swap partners, again and again
+        i, j = dice.randrange(len(ties)), dice.randrange(len(ties))
+        (a, b), (c, d) = ties[i], ties[j][::dice.choice((1, -1))]
+        if len({a, b, c, d}) == 4 and not {frozenset((a, d)), frozenset((c, b))} & there:
+            there -= {frozenset((a, b)), frozenset((c, d))}
+            there |= {frozenset((a, d)), frozenset((c, b))}
+            ties[i], ties[j] = (a, d), (c, b)
+    by_chance = closed(ties)
+    return 2 * len(often) / len(people), true / by_chance if by_chance else None
+
+
 def against(log, seeds=(11, 12, 13)):
     """What a real record and places of the same size under the law have in common, as text for the owner."""
     n = len({x for e in log for x in e[1:]})
@@ -172,4 +199,9 @@ def against(log, seeds=(11, 12, 13)):
         span = f"{say(k, min(have))} to {say(k, max(have))}" if have else "-"
         near = have and real[k] is not None and min(have) - .1 <= real[k] <= max(have) + .1
         out.append(f"{what:68}{say(k, real[k]):>8}{say(k, chance[k]):>10}{span:>16}" + ("" if near or real[k] is None or not have else "   far off"))
+    here, there = circles(log), [circles(r, len(log) / n) for r in runs]            # as much said by each, or it is no comparison
+    for k, (what, far) in enumerate((("with how many somebody has to do", 1.5), ("how often two of those have to do with each other, times chance", 2))):
+        have = [x[k] for x in there if x[k]]
+        if here[k] and have:
+            out.append(f"{what:68}{here[k]:>8.1f}{'':>10}{f'{min(have):.1f} to {max(have):.1f}':>16}" + ("" if min(have) / far <= here[k] <= max(have) * far else "   far off"))
     return "\n".join(out + ["", "Bursts: 0 is as chance would have it, 1 is all at once. Times what chance gives: 1 is chance. Shuffled: the same hand-overs at each other's moments.", "Far off: more than .1, or 10 of 100, outside what the places under the law come to."])

@@ -9,7 +9,7 @@ import pytest
 from underfloor.beat import DAY, LAW, Beat
 from underfloor.exam import BLIND, DAY_ONE, TIMES, chance, judge, share
 from underfloor.exam import DESKS as ALL
-from underfloor.seat import WEEKS, Refused, Seat, blind
+from underfloor.seat import WEEKS, Refused, Seat, blind, place
 
 PEOPLE, DESKS = 40, ALL[40]
 
@@ -173,7 +173,30 @@ def test_the_judge_says_how_often_they_told_somebody_whom_to_go_to():
     while s.w.now < s.end:
         s.act({"do": "wait"})
     said = judge([{"law": LAW, "seed": DESKS[0], "people": PEOPLE, "day": DAY_ONE, "actions": s.actions}])
-    assert "1 times they told somebody whom to go to" in said and "beats 63 of 100, not 50" in said
+    assert "1 times they told somebody whom to go to" in said and "beats 63 of 100 in a first week, not 50" in said
+
+
+def test_a_second_week_is_held_against_blind_weeks_from_its_own_morning():
+    """No book can know that morning. And whoever gives things to just anybody again is somewhere among them."""
+    def week(after=None):
+        first = {"law": LAW, "seed": DESKS[0], "people": PEOPLE, "day": DAY_ONE, **({"after": after} if after else {})}
+        base, note = place(first)
+        s, r = Seat(DESKS[0], PEOPLE, (), base, DAY_ONE, note), random.Random(5)
+        while s.w.now < s.end:
+            mine = [n for n, b in s.mine().items() if b.weight > 1]
+            try:
+                s.act({"do": "hand", "id": mine[0], "to": r.randrange(1, PEOPLE)} if mine else {"do": "wait"}, look=False)
+            except Refused:
+                s.act({"do": "wait", "minutes": 10}, look=False)
+        return {**first, "actions": s.actions}
+    one = week()
+    two = week(one)
+    said = judge([two])
+    assert "With somebody blind" in said and "the week before did better than" in said and "4 of the 5 desks" in said
+    assert "The script gives away" not in said
+    for wrong in ([one, two], [{**two, "after": two}]):
+        with pytest.raises(ValueError):
+            judge(wrong)
 
 
 def test_two_exams_are_not_judged_as_one():
