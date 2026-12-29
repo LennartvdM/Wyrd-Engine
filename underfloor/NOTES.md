@@ -7,6 +7,38 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## What a week at the desk leaves behind (trials, nothing in the law)
+The question was whether a subject can be told whom they brought together. They can, but it is not worth telling. Something else came up. The exam stops after seven days; here the desk goes back to habit then, and the place runs on. 40 people, always the same place with and without. Scripts: `real11/legacy.py`, `lasts.py`, `lies.py`, `clear.py`, `parts.py`, `teach.py`, `nolearn.py`.
+
+**It lasts.** Breaks a week, against a week of habit (`sensible`, 32 places; full in brackets):
+| | weeks 1-4 | 5-13 | 14-26 |
+|---|---|---|---|
+| after a week of habit | 9.3 (27.1%) | 8.0 (26.4%) | 7.1 (25.6%) |
+| after a week of the script | -5.5 +- .6 (-3.9) | -4.3 +- .6 (-3.3) | -3.6 +- .5 (-2.4) |
+
+One good week, and half a year later half as much breaks. A blind week leaves nearly as much (weeks 1-8: full -2.9 against -3.7; 24 places).
+
+**It is not the introductions.** A blind week makes 37 of them, the script 28, habit 5. In the four weeks after, 6 to 7 are used. Cut them all: full +.2 to +.3 +- .15 (4 places only).
+
+**Nor the clearing up.** 13 heavy things fewer lie about, so that was the first idea, and it was wrong. Take the 13 heaviest away as if by magic, more weight than the script takes: -3.5 breaks in the first four weeks, then **nothing** (+.4 +- .5, +.2 +- .5). The same for the oldest, those that went round most, those with the fullest people.
+
+**It is what people still learn from it.** Every thing carries the chain of those who had it, and when it is finished all of them hear who did it. (28 places, breaks a week)
+| what is taken over from the good week | 1-4 | 5-13 | 14-26 |
+|---|---|---|---|
+| everything | -5.1 | -3.7 | -3.5 (+- .6 to .8) |
+| who knows what of whom, and the things, but their chains wiped | -3.5 | -1.6 | -1.7 (+- .5 to .6) |
+| only the chains | -.7 | -.2 | -.1 (+- .2 to .4) |
+| only what lies where | -2.9 | -1.9 | -1.2 (+- .4 to .6) |
+| learning switched off afterwards, 24 places | -4.0 | -.2 | -.5 (+- .5 to .8) |
+
+A chain alone does nothing and a good place alone does part. Together: the thing lies with somebody who can finish it, *and* everybody who had it will hear who that was. (The row with learning off is a rough check: such a place falls apart by itself, 78 breaks a week in the end.)
+
+**It does not tell who understands anything.** The saved agent weeks, 5 desks each, against 10 blind weeks from the same morning, full in the four weeks after: first week -1.2 +- .8 (one desk does all of it), second week -.2 +- .2, a new one with the note +.1 +- .1, the script -.7 +- .6 and +.1 +- .3. In the week itself the second week was -2.3 +- .7 and the note -1.6 +- 1.2. So what an exam week shows is gone afterwards; what lasts comes from handing on at all. Not in the exam.
+
+**Wrong on the way:** "it cleared the backlog" was said before it was tested.
+
+**Next:** habit is the odd one out, not the good week. Everybody but the desk lives by habit: keep it, try for an hour, go to one of the few one knows. What is it in a blind week that habit does not do? If it is only handing on sooner or wider, the law has a slow state it could leave by itself, and the question is whether the mail is in it.
+
 ## The desk is what dissolves the circles (trials, nothing in the law)
 All with law 10, 100 people, half a year counted, always against the same places under the law as it is. Scripts: `real11/chain.py`, `village.py`, `third.py`, `nodesk.py`, `confirm.py`, `sit.py`.
 
