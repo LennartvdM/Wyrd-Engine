@@ -12,7 +12,7 @@ direction in which it is any use, a limit to what it can hold, and ties. Four th
           matters takes days.
   pass    when somebody gets nowhere with it any more, it goes to whoever was good for this sort of thing before and is
           not full, or back to whose it is, who is always somebody one would ask. How heavy it is they do not consider.
-          While they are together anyway, each also gives the other whatever else they are stuck with and the other might take.
+          Who has finished something of their own and has nothing else that presses is gone, and takes nothing, until something weighs on them again.
           A tie is an arrow: how much, and for what. People can take one thing at a time, and nothing in their sleep; others wait for the one they want, and try again.
           When it ends well, everybody it went through hears who did it, and their arrow to that one grows that way,
           also if they had never met. When it breaks, the arrow to the one they gave it to shrinks. Time heals: slowly the arrows are again what they were.
@@ -21,7 +21,7 @@ direction in which it is any use, a limit to what it can hold, and ties. Four th
 
 That is all. The desk is one of the carriers. Chance draws who is who on the first day and never speaks again.
 The first day is uneven: some have much to look after, most have little, and who has much is also who people lean on.
-Nine more rules have been in here. Taking them out made no difference, or made it better (NOTES, 0.29.0, 0.42.0 and 0.44.0).
+Ten more rules have been in here. Taking them out made no difference, or made it better (NOTES, 0.29.0, 0.42.0, 0.44.0 and 0.47.0).
 Taking out any of these does: `off` names them, for whoever wants to see."""
 import cmath
 import math
@@ -29,17 +29,18 @@ import random
 from dataclasses import dataclass, field
 
 DAY, STEP = 1440, 10
-LAW = 7                             # goes up when the law changes. A saved week can only be run by the law it was sat under
+LAW = 8                             # goes up when the law changes. A saved week can only be run by the law it was sat under
 DUST = .02                          # what is left of a finished thing
 NOTICE = .1                         # lighter than this and nobody looks at it
 TRIES = 60                          # minutes before somebody sees that they get nowhere with it
 MOVED = .15                         # how far what comes back has gone towards what was left of it
-HEARD = .25                         # how much somebody counts for more once they have done it
-PACE = .15                          # what somebody gets done in an hour at best. Most of what matters takes days
+HEARD = .12                         # how much somebody counts for more once they have done it
+PACE = .25                          # what somebody gets done in an hour at best. Most of what matters takes days
 SOONEST, LATEST = 7, 180            # days before a finished thing weighs 1 again when nobody looks after it
 HOME = .4                           # how far whose it is counts as somebody to go to, besides whom one trusts
 WIDE = .8                           # how much people differ in what they have to look after. 0: everybody the same
 ROOM = 1.7                          # what somebody can hold who has as much to look after as most
+KNOW = 2                            # how many people somebody knows on the first day, besides the desk
 HEAL = 30                           # days it takes to trust somebody again, mostly
 
 
@@ -71,10 +72,10 @@ class Carrier:
 class Beat:
     """events: (minute, what, burden, from, to, weight). Everything there is to know is in them."""
 
-    def __init__(self, seed, carriers=40, each=6, choose=None, off=()):
+    def __init__(self, seed, carriers=40, each=4, choose=None, off=()):
         r = random.Random(seed)
         self.ways = []                      # the direction each thing had when its event happened, for the owner
-        self.now, self.events, self.choose, self.off, self.engaged, self.load = 0, [], choose, set(off), {}, [0] * carriers
+        self.now, self.events, self.choose, self.off, self.engaged, self.load, self.gone = 0, [], choose, set(off), {}, [0] * carriers, set()
         self.c = [Carrier(i, r.uniform(0, math.tau), PACE * r.lognormvariate(0, .4), r.lognormvariate(.5, .3)) for i in range(carriers)]
         known = [r.lognormvariate(0, 1) for _ in self.c]            # some are leaned on by many, most by hardly anybody
         some = [k ** WIDE for k in known[1:]]
@@ -83,12 +84,12 @@ class Beat:
             for c, m in zip(self.c, much):
                 c.holds = (c.holds + ROOM * m) / 2
         for c in self.c:
-            while len(c.ties) < 4:
+            while len(c.ties) < KNOW:
                 j = r.choices(range(1, carriers), known[1:])[0]
                 if j != c.id:
                     c.ties[j] = r.random()
             if c.id:
-                c.ties[0] = r.uniform(.3, 1.2)
+                c.ties[0] = r.random()
         desk = self.c[0]
         desk.hours, desk.days, desk.holds = (510, 1020), 5, 5
         desk.ties = {j: r.random() for j in range(1, carriers)}
@@ -131,6 +132,12 @@ class Beat:
                     busy = self.habit(c, pressing)
             if busy and busy.at == c.id:
                 self.carry(busy, c, self.load[c.id])
+                if busy.at == c.id and busy.weight <= NOTICE:       # it was their own, and it is done
+                    self.gone.add(c.id)
+                else:
+                    self.gone.discard(c.id)
+            elif self.awake(c) and pressing:
+                self.gone.discard(c.id)
             for b in pile:
                 if b is not busy:
                     b.weight *= math.exp(b.pace * STEP / DAY)
@@ -172,15 +179,21 @@ class Beat:
                 b.first += MOVED * math.remainder(b.way - b.first, math.tau)
             b.weight, b.way, b.at, b.path, b.tried = max(DUST, b.weight), b.first, b.home, [b.home], 0
 
+    def closed(self, j):
+        """Whether somebody is not to be had: they finished something of their own and nothing has weighed on them since."""
+        return j in self.gone and "gone" not in self.off and j != 0      # at a desk there is somebody, in its hours
+
     def _likes(self, c, j, b):
         """How much somebody would like to give this one that thing: what they were good for, as far as there is room."""
+        if self.closed(j):
+            return 0
         t = c.ties.get(j, 0)
         good = abs(t) if "arrow" in self.off else (abs(t) + (t * cmath.rect(1, -b.way)).real) / 2
         if j == b.home and "home" not in self.off:
             good += HOME
         return good if "room" in self.off else good * max(0, 1 - self.load[j] / self.c[j].holds)
 
-    def hand(self, b, c, to=None, meet=True):
+    def hand(self, b, c, to=None):
         open_to = [(w, -j) for j in {*c.ties, b.home} if j != c.id and (w := self._likes(c, j, b)) > .1] if to is None else []
         if to is None and not open_to:
             return None
@@ -188,22 +201,13 @@ class Beat:
         if not self.awake(self.c[j]) or self.engaged.get(j) == self.now:    # asleep, or somebody else is just handing over.
             return None                                                     # People wait for the one they trust, and try again
         self.engaged[j] = self.now
-        self._give(b, c.id, j)
-        if meet and "meet" not in self.off:
-            for x, y in ((c, self.c[j]), (self.c[j], c)):
-                if x.id or not self.choose:                                 # who sits at the desk decides for themselves
-                    for d in [d for d in self.b if d.at == x.id and d is not b and d.tried >= TRIES and d.weight > NOTICE]:
-                        if (y.id in x.ties or y.id == d.home) and self._likes(x, y.id, d) > .1:
-                            self._give(d, x.id, y.id)
-        return b
-
-    def _give(self, b, i, j):
-        self.log("pass", b, i, j)
-        b.asked.append((i, j, b.way))
+        self.log("pass", b, c.id, j)
+        b.asked.append((c.id, j, b.way))
         b.at, b.tried = j, 0
         b.path.append(j)
-        self.load[i] -= b.weight
+        self.load[c.id] -= b.weight
         self.load[j] += b.weight
+        return b
 
     def learn(self, b, by=None):
         """by: who finished it. Nobody: it broke."""
@@ -230,8 +234,8 @@ class Beat:
         return self
 
 
-def page(seed=11, carriers=100, weeks=13):
-    """One week of it, after a quarter of a year of the same, as a page that stands on its own."""
+def page(seed=11, carriers=100, weeks=26):
+    """One week of it, after half a year of the same, as a page that stands on its own."""
     import json
     from collections import Counter
     from pathlib import Path

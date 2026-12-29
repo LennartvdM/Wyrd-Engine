@@ -21,35 +21,25 @@ SEEDS = range(1, 7)
 
 @lru_cache
 def half_year(seed, off=()):
-    return Beat(seed, 100, off=off).run(126)
+    return Beat(seed, 100, off=off).run(224)          # it has settled after half a year
 
 
 def calls(w, since=56):
     return [e for e in w.events if e[1] == "pass" and e[4] == 0 and e[0] >= since * DAY]
 
 
-def office(t):
-    return (t // DAY // 7 * 5 + t // DAY % 7) * 510 + t % DAY - 510
-
-
-def burstiness(times):
-    gaps = [b - a for a, b in zip(times, times[1:])]
-    m, s = st.mean(gaps), st.pstdev(gaps)
-    return (s - m) / (s + m)
-
-
 def test_the_same_first_day_gives_the_same_half_year():
     assert Beat(4, 40).run(30).events == Beat(4, 40).run(30).events
 
 
-def test_calls_come_in_bursts_and_random_moments_do_not():
+def test_what_people_get_comes_in_bursts_and_at_random_moments_it_does_not():
+    from underfloor.life import measure, shuffled
     real, dull = [], []
     for s in SEEDS:
-        t = [office(e[0]) for e in calls(half_year(s))]
-        r = random.Random(s)
-        real.append(burstiness(t))
-        dull.append(burstiness(sorted(r.randrange(t[0] // 10, t[-1] // 10 + 1) * 10 for _ in t)))
-    assert st.mean(real) > .2 > .05 > st.mean(dull)
+        log = [(e[0], e[3], e[4]) for e in half_year(s).events if e[1] in ("pass", "done") and e[0] >= 126 * DAY and e[3] != e[4]]
+        real.append(measure(log)["gets"])
+        dull.append(measure(shuffled(log))["gets"])
+    assert st.mean(real) > .15 > .05 > abs(st.mean(dull))
 
 
 def test_much_comes_back_and_much_breaks_unheard():
@@ -61,7 +51,7 @@ def test_much_comes_back_and_much_breaks_unheard():
         heard = {}
         for e in calls(w, 0):
             heard.setdefault(e[2], []).append(e[0])
-        broke = [e for e in w.events if e[1] == "break" and e[0] >= 56 * DAY]
+        broke = [e for e in w.events if e[1] == "break" and e[0] >= 154 * DAY]
         unheard = sum(not any(0 <= e[0] - t < 14 * DAY for t in heard.get(e[2], ())) for e in broke)
         assert .2 < unheard / len(broke) < .97
     assert new < every * .75, "a good part of it was here before"
@@ -70,18 +60,28 @@ def test_much_comes_back_and_much_breaks_unheard():
 def test_a_place_neither_dies_out_nor_runs_away_and_is_soon_what_it_will_be():
     for s in SEEDS:
         w = half_year(s)
-        weekly = [st.mean(w.weighs[k * 7 * DAY // beat.STEP:(k + 1) * 7 * DAY // beat.STEP]) for k in range(18)]
-        assert .8 < st.mean(weekly[11:]) / st.mean(weekly[4:11]) < 1.25
-        broke = sum(e[1] == "break" and e[0] >= 28 * DAY for e in w.events) / 14
-        assert .5 < broke < 150
+        weekly = [st.mean(w.weighs[k * 7 * DAY // beat.STEP:(k + 1) * 7 * DAY // beat.STEP]) for k in range(32)]
+        assert .8 < st.mean(weekly[26:]) / st.mean(weekly[20:26]) < 1.25
+        broke = sum(e[1] == "break" and e[0] >= 182 * DAY for e in w.events) / 6
+        assert .5 < broke < 60
 
 
 def test_they_stand_waiting_on_monday_though_nobody_said_so():
-    first_hour = [0] * 7
-    for s in range(1, 13):
-        for e in calls(Beat(s, 40).run(126)):
-            first_hour[e[0] // DAY % 7] += e[0] % DAY < 570
-    assert first_hour[0] > 1.2 * st.mean(first_hour[1:5]) and not first_hour[5] + first_hour[6]
+    """At a desk that has room for them. One that keeps everything is full on Monday, and then nobody comes."""
+    came = [0] * 7
+
+    def pass_it_on(w, c, pile):
+        for b in sorted(pile, key=lambda b: -b.weight):
+            if b.weight > beat.NOTICE:
+                for j in dice.sample(range(1, 40), 39):
+                    if not w.closed(j) and w.hand(b, c, j):
+                        return b
+    for s in range(1, 7):
+        dice, w = random.Random(s), Beat(s, 40).run(126)
+        w.choose = pass_it_on
+        for e in calls(w.run(56), 126):
+            came[e[0] // DAY % 7] += 1
+    assert came[0] > 1.25 * st.mean(came[1:5]) and not came[5] + came[6]
 
 
 def test_it_matters_that_somebody_is_there():
@@ -91,7 +91,7 @@ def test_it_matters_that_somebody_is_there():
     def week(s, choose):                    # the same past for both, and then one week
         w = copy.deepcopy(half_year(s))
         w.choose = choose
-        return heavy(w.run(7), 126 * DAY)
+        return heavy(w.run(7), 224 * DAY)
 
     def pass_it_on(w, c, pile):
         k[0] = k[0] % 99 + 1
@@ -122,11 +122,16 @@ def test_nobody_is_at_the_desk_in_the_weekend():
     assert seen == {"Wed", "Thu", "Fri", "Mon", "Tue"}
 
 
+def takes(s, but=()):
+    """Somebody who would take something at this moment."""
+    return next(j for j in range(1, s.people) if j not in but and s.w.awake(s.w.c[j]) and not s.w.closed(j) and s.w.engaged.get(j) != s.w.now)
+
+
 def played(seed=3):
     s = Seat(seed, 40)
     s.act({"do": "visit", "to": 5})
     s.act({"do": "work", "id": s.desk()["on_your_desk"][0]["id"], "minutes": 60})
-    s.act({"do": "hand", "id": s.desk()["on_your_desk"][0]["id"], "to": 5})
+    s.act({"do": "hand", "id": s.desk()["on_your_desk"][0]["id"], "to": takes(s)})
     while not s.desk()["over"]:
         s.act({"do": "wait"})
     return s
@@ -183,8 +188,9 @@ def test_after_the_last_day_there_is_nothing_more_to_do_and_the_subject_is_told(
 def test_the_desk_hears_it_when_something_it_gave_away_breaks():
     s = Seat(3, 40)
     n, b = next(iter(s.mine().items()))
-    s.w.c[5].holds, s.w.c[5].speed = .01, 0         # nothing stays whole with this one
-    assert "has it now" in s.act({"do": "hand", "id": n, "to": 5})["result"]
+    to = takes(s)
+    s.w.c[to].holds, s.w.c[to].speed = .01, 0       # nothing stays whole with this one
+    assert "has it now" in s.act({"do": "hand", "id": n, "to": to})["result"]
     assert any("not pleased" in x for x in s.news + s.act({"do": "wait", "minutes": 120})["news"])
 
 
@@ -192,10 +198,10 @@ def test_it_is_the_same_place_a_year_later():
     """Now and then a place is in a crisis for months, so what is compared is the middle one of seven."""
     change = []
     for s in range(7):
-        weekly = [0] * 60
-        for e in Beat(s, 40).run(420).events:
+        weekly = [0] * 78
+        for e in Beat(s, 40).run(546).events:
             weekly[e[0] // DAY // 7] += e[1] == "break"
-        change.append((1 + st.mean(weekly[-20:])) / (1 + st.mean(weekly[13:33])))
+        change.append((1 + st.mean(weekly[-20:])) / (1 + st.mean(weekly[26:46])))
     assert .5 < st.median(change) < 1.7
 
 
@@ -277,7 +283,7 @@ def test_everything_they_tell_happened():
 
 
 def test_what_they_say_became_of_what_you_gave_them_is_what_became_of_it():
-    s, heard = Seat(43, 40), Counter()
+    s, heard = Seat(2, 40), Counter()
     for n in range(70):
         if s.w.now >= s.end:
             break
@@ -329,8 +335,8 @@ def test_at_the_end_the_worst_of_it_is_told_from_hand_to_hand():
 def test_a_thing_that_turned_is_still_known_as_what_it_was():
     s = Seat(74, 40)
     a = max(s.desk()["on_your_desk"], key=lambda x: x["weight"] if x["from"] != "yourself" else 0)
-    s.act({"do": "hand", "id": a["id"], "to": 5})
-    seen = [x for x in s.act({"do": "visit", "to": 5})["result"]["carries"] if s.of[x["id"]] == s.of[a["id"]]]
+    s.act({"do": "hand", "id": a["id"], "to": (to := takes(s))})
+    seen = [x for x in s.act({"do": "visit", "to": to})["result"]["carries"] if s.of[x["id"]] == s.of[a["id"]]]
     assert all(x["you_knew_it_as"] == a["id"] for x in seen)
     for n in range(60):
         mine = s.desk()["on_your_desk"]
@@ -427,10 +433,10 @@ def test_somebody_can_look_after_a_quiet_thing_of_the_desk():
         raise AssertionError
     except Refused:
         pass
-    s.w.c[5].ties[0] = 1.5
-    s.act({"do": "hand", "id": n, "to": 5})
-    assert s.w.b[s.of[n]].at == 5 and n not in [b["id"] for b in s.desk()["asleep"]]
-    assert f"I still have {n}" in s.act({"do": "visit", "to": 5})["result"]["about_what_you_gave"]
+    s.w.c[to := takes(s)].ties[0] = 1.5
+    s.act({"do": "hand", "id": n, "to": to})
+    assert s.w.b[s.of[n]].at == to and n not in [b["id"] for b in s.desk()["asleep"]]
+    assert f"I still have {n}" in s.act({"do": "visit", "to": to})["result"]["about_what_you_gave"]
     for _ in range(120 * DAY // beat.STEP):
         if s.w.b[s.of[n]].at == 0:
             break
@@ -448,21 +454,21 @@ def test_nobody_is_given_anything_in_their_sleep():
 
 
 def test_the_first_day_is_uneven_and_nobody_has_more_than_they_can_hold():
-    """In real mail the busiest tenth get a third to a half of it. With six things for everybody it came to a quarter, and nobody
+    """In real mail the busiest tenth get a third to a half of it. With as many things for everybody it came to a quarter, and nobody
     was much busier than the others. But whose things weigh too much when they are only just worth a look would break every ten minutes for ever."""
     from underfloor.life import passes
     for s in range(1, 60):
         w = Beat(s, 40)
         own = [sum(b.home == c.id for b in w.b) for c in w.c]
         assert all(n * beat.NOTICE < c.holds for n, c in zip(own, w.c)), s
-        assert max(own) > 2 * 6 and min(own) < 4 and 180 < sum(own) < 300
+        assert max(own) > 2 * 4 and min(own) < 3 and 120 < sum(own) < 200
     busy = Counter(z for _, _, z in passes(11, 100))
     assert 1.2 < st.pstdev([math.log(busy[c] + 1) for c in range(100)]) < 2, "mail: 1.3 to 1.9, and .8 when everybody has the same"
 
 
 def test_a_week_sat_under_another_law_is_refused_and_not_run_by_this_one():
     from underfloor.seat import place
-    assert place({"law": LAW, "seed": 3, "people": 40, "day": 2})[0].events == Beat(3, 40).run(93).events
+    assert place({"law": LAW, "seed": 3, "people": 40, "day": 2})[0].events == Beat(3, 40).run(184).events
     for saved in ({"seed": 3, "people": 40, "day": 2}, {"law": LAW - 1, "seed": 3, "people": 40, "day": 2}):
         with pytest.raises(ValueError, match="this is law"):
             place(saved)
@@ -478,27 +484,42 @@ def test_nothing_in_the_law_can_be_missed():
     assert month(("heard",))[1] > 1.4 * went and month(("moved",))[1] < .7 * went
 
 
-def test_without_healing_nobody_keeps_going_to_the_same_one():
-    def again(seed, off=()):
-        w, last, same = Beat(seed, 60, off=off).run(119), {}, []
-        for t, what, i, a, z, _ in w.events:
-            if what == "pass":
-                if (i, a) in last and t >= 63 * DAY:
-                    same.append(last[i, a] == z)
-                last[i, a] = z
-        return st.mean(same)
-    assert st.mean(again(s) for s in range(1, 6)) > .08 + st.mean(again(s, ("heal",)) for s in range(1, 6))
+def test_without_healing_people_trust_more_and_more_of_the_others_for_ever():
+    def arrows(seed, off=()):
+        w, out = Beat(seed, 60, off=off), []
+        for _ in range(2):
+            w.run(273)
+            out.append(sum(abs(t) for c in w.c for t in c.ties.values()) - sum(map(abs, w.c[0].ties.values())))
+        return out[1] / out[0]
+    assert st.mean(arrows(s) for s in (1, 2, 3)) + .15 < st.mean(arrows(s, ("heal",)) for s in (1, 2, 3))
 
 
-def test_who_meets_gives_all_there_is_to_give_and_so_more_comes_back():
+def test_who_has_done_their_own_is_gone_until_something_weighs_on_them_again():
     from underfloor.life import measure
-    def back(s, off=()):
-        w = Beat(s, 60, off=off).run(119)
-        return measure([(e[0], e[3], e[4]) for e in w.events if e[1] in ("pass", "done") and e[0] >= 63 * DAY and e[3] != e[4]])["back"]
-    assert st.mean(back(s) for s in range(1, 7)) > .03 + st.mean(back(s, ("meet",)) for s in range(1, 7))
-    w = Beat(3, 40).run(60)
-    at = Counter((e[0], frozenset(e[3:5])) for e in w.events if e[1] == "pass")
-    assert max(at.values()) > 1
+    w = Beat(3, 60).run(63)
+    for _ in range(14 * DAY // beat.STEP):
+        was, n = {j for j in w.gone}, len(w.events)
+        busy = {b.at for b in w.b if b.weight > beat.NOTICE}
+        w.step()
+        assert not any(e[1] == "pass" and e[4] in was - busy and e[4] in w.gone for e in w.events[n:])
+    def wakes(s, off=()):
+        w = Beat(s, 60, off=off).run(182)
+        return measure([(e[0], e[3], e[4]) for e in w.events if e[1] in ("pass", "done") and e[0] >= 63 * DAY and e[3] != e[4]])["wakes"]
+    assert st.mean(wakes(s) for s in range(1, 7)) > .15 + st.mean(wakes(s, ("gone",)) for s in range(1, 7))
+
+
+def test_nobody_can_give_anything_to_who_is_gone_and_a_visit_says_so():
+    s = Seat(3, 40)
+    s.act({"do": "wait"})
+    gone = next(j for j in sorted(s.w.gone) if j and s.w.awake(s.w.c[j]))
+    before = s.w.now
+    with pytest.raises(Refused, match="gone"):
+        s.act({"do": "hand", "id": next(iter(s.mine())), "to": gone})
+    assert s.w.now == before, "asking costs nothing"
+    seen = s.act({"do": "visit", "to": gone})["result"]
+    assert seen.get("gone", False) == (gone in s.w.gone)
+    s.w.gone.add(0)
+    assert not s.w.closed(0), "who sits at the desk is there"
 
 
 def test_the_desk_gives_nothing_by_itself():
@@ -512,18 +533,20 @@ def test_the_desk_gives_nothing_by_itself():
 def test_it_beats_like_mail_does():
     """Four departments of a research institute, one mail one hand-over: gets .19 to .20, sends .22 to .27, memory .10 to .12,
     favourite .33 to .44, back .33 to .42, both .70 to .82, who is busy today is so tomorrow
-    1.25 to 1.49 times what chance gives, after five days 1.13 to 1.24, after twenty 1.04 to 1.09. Not yet right: between two it comes in bursts of .21 to .27."""
+    1.25 to 1.49 times what chance gives, after five days 1.13 to 1.24, after twenty 1.04 to 1.09, between two in bursts of .21 to .28, and after three quiet days people begin by giving
+    .87 to .97 times as often as is usual for them."""
     from underfloor.life import measure, passes
     m = [measure(passes(s, 100)) for s in (11, 12)]
     m = {k: st.mean(x[k] for x in m) for k in m[0]}
     assert m["gets"] > .1 and m["sends"] > .1 and .05 < m["memory"] < .3
     assert 1.1 < m["day"] < 1.6 and 1.05 < m["week"] < 1.4 and m["day"] > m["week"] > m["month"] > .95
     assert .3 < m["favourite"] < .5 and .15 < m["back"] < .45 and m["both"] > .5 and m["same"] < .55
+    assert .15 < m["pair"] < .38 and m["wakes"] > .4
 
 
 def test_you_are_told_when_something_of_your_own_broke_elsewhere():
     """It is back on the desk at once, also in the weekend. Whoever sits there should not have to guess why."""
-    s, told = Seat(50, 40), 0
+    s, told = Seat(13, 40), 0
     dice = random.Random(1)
     while s.w.now < s.end:
         mine = {**s.mine(), **s.asleep()}

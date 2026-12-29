@@ -14,7 +14,7 @@ from datetime import datetime
 
 from .beat import DAY, Beat
 
-SETTLE = 13                         # weeks before anybody looks
+SETTLE = 26                         # weeks before anybody looks
 MEASURES = {                        # how each is told to the owner
     "gets": "what one person gets comes in bursts",
     "sends": "what one person passes on goes in bursts",
@@ -23,6 +23,7 @@ MEASURES = {                        # how each is told to the owner
     "day": "who was busy on one day is so on the next, times what chance gives",
     "week": "and five days later",
     "month": "and twenty days later",
+    "wakes": "after three quiet days people begin by giving, times what is usual",
     "top": "the busiest tenth of the people get",
     "favourite": "of what somebody passes on, their favourite gets",
     "same": "it goes to the same one as the last time",
@@ -103,6 +104,25 @@ def _ebb(sent, times, day):
     return {k: seen[k] / due[k] if due[k] else None for k in LATER}
 
 
+def _wakes(log, day):
+    """Who has not been in the record for three days or more on which others were: is the first thing after that something they pass
+    on, or do they get something? Set against what each of them does more often anyway. 1: no difference."""
+    many, own = Counter(int(t // day) for t, _, _ in log), defaultdict(list)
+    usual = statistics.median(many.values())
+    at = {d: i for i, d in enumerate(d for d in sorted(many) if many[d] > usual / 3)}
+    for t, a, b in log:
+        if (i := at.get(int(t // day))) is not None:
+            own[a].append((i, 1)), own[b].append((i, 0))
+    first = due = n = 0
+    for x in own.values():
+        if len(x) >= 60:
+            gives = sum(k for _, k in x) / len(x)
+            for (i, _), (j, k) in zip(x, x[1:]):
+                if j - i > 3:
+                    first, due, n = first + k, due + gives, n + 1
+    return first / due if n >= 30 and due else None
+
+
 def measure(log, day=DAY):
     """day: how long one is in the record."""
     sent, got, pair = defaultdict(list), defaultdict(list), defaultdict(list)
@@ -130,7 +150,7 @@ def measure(log, day=DAY):
     crowd = sorted((len(x) for x in got.values()), reverse=True)
     return {"gets": mean(_burst(x) for x in got.values() if len(x) >= 30), "sends": mean(_burst(x) for x in sent.values() if len(x) >= 30),
             "pair": mean(_burst(x) for x in pair.values() if len(x) >= 15), "memory": mean(_memory(x) for x in got.values() if len(x) >= 60),
-            **_ebb(sent, [e[0] for e in log], day), "top": sum(crowd[:max(1, len(set(sent) | set(got)) // 10)]) / len(log), "favourite": mean(most[a] / len(x) for a, x in sent.items() if len(x) >= 20),
+            **_ebb(sent, [e[0] for e in log], day), "wakes": _wakes(log, day), "top": sum(crowd[:max(1, len(set(sent) | set(got)) // 10)]) / len(log), "favourite": mean(most[a] / len(x) for a, x in sent.items() if len(x) >= 20),
             "same": mean(same), "back": mean(back), "both": mean((b, a) in pair for a, b in pair), "endless": sum(n for n in rows if n > 10) / len(log), "new": mean(new)}
 
 

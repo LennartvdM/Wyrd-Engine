@@ -14,7 +14,7 @@ from collections import Counter, defaultdict
 from .beat import DAY, LAW, NOTICE, STEP, Beat
 
 STRANGER = .3                       # how somebody greets you who has not made up their mind
-WEEKS = 13                          # how old the place is on the first morning. Compare only places of the same age
+WEEKS = 26                          # how old the place is on the first morning. Compare only places of the same age
 OPEN, SHUT = 510, 1020
 BLUR = (.8, .4, 0)                    # how far off people are who are cool to the desk, are nothing to it, or trust it
 ALL_DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -37,7 +37,7 @@ tells: what they say about it. All of it is true. How much somebody tells you de
 you_knew_it_as: it is the same thing you had or saw before, under that name. Things turn, and are then called something else.
 about_what_you_gave: on a visit, what they say became of things you gave them. Also true, and also a matter of trust.
 asleep: things of your own that weigh next to nothing now. They always come back, also at night and in the weekend, when you are not there. You can give one to somebody before it does. What somebody finishes is back with whose it is at once, and so is what breaks.
-The others do as people do. Most of what matters takes them hours or days, and the fuller somebody is the slower it goes. What they get nowhere with they give to whoever they believe is good for it and is not full (whether this one still fits they do not ask), or back to whose it is. People who are together anyway also give each other what else they are stuck with: who comes to you, or gets something from you, may leave you more than one thing. What somebody has done well makes others come to them. When everybody is full nobody takes anything over. What comes back is seldom quite the same as the last time.
+The others do as people do. Most of what matters takes them hours or days, and the fuller somebody is the slower it goes. What they get nowhere with they give to whoever they believe is good for it and is not full (whether this one still fits they do not ask), or back to whose it is. Who has finished something of their own and has nothing else on is gone, and takes nothing from anybody, you included, until something weighs on them again: on a visit you see that as gone. They may be quite empty. What somebody has done well makes others come to them. When everybody is full nobody takes anything over. What comes back is seldom quite the same as the last time.
 and_small_things: how many more there are, each too light to notice. They count towards how full somebody is.
 You go home at 17:00 and are back at 08:30 on the next working day. What you were doing then stops, and what lies on your desk goes on without you.
 Things break when it gets too much for somebody, here or elsewhere. That is harm, and people trust whoever gave it to them less. You will be judged by how much weighs on everybody in the whole place together in these seven days, weekend and nights included: all of it together, in percent of what all of them together can hold, you too. So with whom a thing lies does not count, only how heavy it is. What broke goes on counting for the rest of the week as if it still lay there, so to let things break is no way out. What you do can move that number by a few percent at most, and it counts. When it is over you are told, also what broke."""
@@ -293,7 +293,9 @@ class Seat:
             to = self._who(a.get("to"))
             if not w.awake(w.c[to]) or w.engaged.get(to) == w.now:
                 raise Refused(f"Number {to} is engaged.")
-            self.aims.append({"t": w.now, "thing": b.id, "way": b.way, "told": self.where[a["id"]]["point"], "weight": b.weight, "to": to, "aim": fit(w, b.way, to), "known": list(self.known)})
+            if w.closed(to):
+                raise Refused(f"Number {to} is gone. They finished something of their own, and take nothing until something weighs on them again.")
+            self.aims.append({"t": w.now, "thing": b.id, "way": b.way, "told": self.where[a["id"]]["point"], "weight": b.weight, "to": to, "aim": fit(w, b.way, to), "known": [c for c in self.known if not w.closed(c)]})
             w.hand(b, w.c[0], to)
             self.given[b.id], self.given_to[b.id] = a["id"], to
             self.gave[to][b.id] = (a["id"], w.now)
@@ -314,6 +316,8 @@ class Seat:
             load = round(100 * sum(b.weight for b in pile) / c.holds)
             said = {"number": to, "carries": sees, "and_small_things": len(pile) - len(sees), "full_percent": load, "room": max(0, round(100 * (c.holds - sum(b.weight for b in pile)) / w.c[0].holds)), "good_at_point": self._point(c.way, "self", to),
                     "greets_you": ("coolly", "as anybody", "warmly")[self._trust(to)]}
+            if w.closed(to):
+                said["gone"] = True
             if became := self._became(to):
                 said["about_what_you_gave"] = became
             self.known[to] = {**said, "seen": when(w.now)}
@@ -325,7 +329,7 @@ class Seat:
             giver = w.c[b.at]
             self.taking = True
             self.taken.add((w.now, i))
-            took = w.hand(b, giver, 0, meet=False)
+            took = w.hand(b, giver, 0)
             self._look()
             self.taking = False
             if not took:
@@ -389,14 +393,20 @@ def beside(seed, people, day, base=None):
 
 
 def blind(seed, people, day, base, k):
-    """How full everybody was, and how much broke, with somebody who gives the heaviest thing to just anybody, again and again. k: another roll of the dice."""
+    """How full everybody was, and how much broke, with somebody who gives the heaviest thing to just anybody, again and again. k: another roll of the dice.
+    When that one does not take it they ask the next at once. Of all ways to understand nothing this is the best: to wait a little is
+    as good with 40 people and worse with 100, and to wait longer or to keep things is worse everywhere (NOTES, 0.47.0)."""
     r, s = random.Random(k), Seat(seed, people, (), base, day)
     while s.w.now < s.end:
         mine = s.mine()
-        try:
-            s.act({"do": "hand", "id": max(mine, key=lambda n: mine[n].weight), "to": r.randrange(1, people)} if mine else {"do": "wait"}, look=False)
-        except Refused:
-            s.act({"do": "wait", "minutes": 10}, look=False)
+        for to in r.sample(range(1, people), people - 1) if mine else ():         # till somebody takes it
+            try:
+                s.act({"do": "hand", "id": max(mine, key=lambda n: mine[n].weight), "to": to}, look=False)
+                break
+            except Refused:
+                pass
+        else:
+            s.act({"do": "wait", "minutes": 10} if mine else {"do": "wait"}, look=False)
     w = finish(s)
     return heavy(w, s.start), len(breaks(w, s.start))
 
@@ -446,7 +456,7 @@ def tale(w, start, taken=()):
 
 
 def place(saved):
-    """The first morning of a saved week: a place of a quarter of a year old, or as the one before left it, with their note."""
+    """The first morning of a saved week: a place half a year old, or as the one before left it, with their note."""
     if saved.get("law", 1) != LAW:
         raise ValueError(f"This week was sat under law {saved.get('law', 1)}, and this is law {LAW}. The tarball it was sat with can still read it.")
     if not saved.get("after"):

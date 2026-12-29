@@ -7,6 +7,49 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## Law 8: who has done their own is gone. Found through a mistake, and nearly spoiled by another (0.47.0)
+**The question:** between two people it went in bursts that were twice too strong (.43, mail .21 to .28). Turning knobs did not mend it: whatever weakened the bursts between two also took them away from each person.
+
+**One rule in:** whoever has finished something of their own and has nothing else that presses is *gone*, and takes nothing until something weighs on them again. At any moment that is four in ten. `off=("gone",)` takes it out.
+**Two out:** "while they are together anyway" (law 7, one round old). It is no longer worth its place, but it is not nothing: with it things go back to whoever last came .31 of the time, without it .23 to .27 (mail .33 to .41), and all measures together come to the same (1.22 and 1.20 with, 1.14 and 1.24 without; six places, two ages). It is the first thing to try when "back" matters. And that everybody trusts the desk more than others on the first day: they now know it as they know anybody.
+**Numbers:** 4 things each instead of 6, 2 acquaintances instead of 4, PACE .25, HEARD .12. MOVED and HEAL as they were.
+
+How far off, in 21 measures at once, in spreads between the four departments (a department is .5 to .8 from the mean of the four):
+| how old the places are when one begins to look | law 7 | law 8 | nearer at |
+|---|---|---|---|
+| 13 weeks | 1.51 | 1.36 | 4 of 5 places |
+| 26 weeks | 1.80 | **1.26** | 4 of 5 |
+| two years | 1.90 | **1.38** | 5 of 5 |
+
+Both laws as they were packed, at the same new places. Between two: bursts .29 to .31, was .39 to .42. The numbers of law 8 without its rule come to 1.9 to 2.3, so it is the rule that does it and not the numbers.
+
+**How it went, for whoever thinks a good figure is enough:**
+1. The first idea was the opposite: who is *busy* takes nothing, so it goes to the next. In a quick trial that did very well. Written out properly it did nothing. The trial had a mistake in it: who had just finished something of their own and had nothing on went on counting as busy. **The mistake was the finding.**
+2. So it was asked whether the mail says so too, with something nobody had tuned on: when somebody has been silent for three days or more, how does it begin again? If people are gone until something of their own weighs, then by giving. In the mail they begin by giving .87 to .97 times as often as is usual for them. In law 7 .3: a silence ended because somebody came to *them*. Law 8 comes to .6 to .75. The strong form (more giving than usual) is not true, and half of the gap is still there. `beat --against` tells it now ("after three quiet days").
+3. Then the tests found what the figures had not. With the first set of numbers (HEAL 120, MOVED .05) a place never settled: breaks fell from 60 a week to 10 and went on falling, and at three years it was as far off as law 7. It had been fitted to a place that was still moving in. **And law 7 has the same in small:** 1.5 at a quarter of a year, 1.9 at two years. It was only ever looked at young. From now on: measure at more than one age.
+4. A first table here said 2.2 against 1.2. The "law 7" in it had lost one of its rules on the way. Hold a new law against the old one as it was packed, not against what is left of it in the new code.
+
+**So a place is half a year old now on the first morning** (it was a quarter). After that nothing much changes any more.
+
+**What the subject notices:** a person can be nearly empty, very good at it, and gone. A visit says so, and asking costs no time. The desk itself is always there in its hours, so more comes to it. On Monday there is a crowd again, at a desk that has room; at one that keeps everything nobody can come in.
+**Lost:** at the desk itself calls no longer come in clear bursts (.07, was .2). For everybody together they do.
+
+**Mended for the owner:** `--what-if` would have proposed people who were gone.
+
+**Tried and not in:** who is busy takes nothing; people wait for their first, second or third choice; who has begun something finishes it; everybody without anything is gone, also when they only passed the last thing on (nearly as good); gone until they go to somebody themselves; `heal` out (fine for half a year, then trust piles up against its ceiling and things go through five hands); counting an answer as a hand-over (fits "both ways" too well: .94).
+
+**Still off:** who is busy today is a little too seldom busy tomorrow (1.18 to 1.22, mail 1.25 to 1.49; law 7 had 1.21 to 1.29), it goes back too seldom to whoever came last (.24 to .28, mail .33 to .41), both ways too seldom, and now and then something goes to and fro between two for days.
+
+**The exam is drawn again** (80 places of 40, 30 of 100). Of 100 blind weeks beaten: knows everything 98 and 98, the script 90 and **54**, nobody 0 and 0. With 100 people the script is hardly better than blind now: of the few it has met, four in ten are gone.
+
+**The yardstick itself was crooked, twice.** When somebody is gone, what does one who understands nothing do: ask the next at once, or come back in ten minutes? At 24 ordinary places of 40 it is the same (+.05 +- .08), at eight of 100 waiting is worse (+.22 +- .08), and waiting longer, taking the lightest first or keeping things is worse everywhere (up to 4.4 points; luck is .5).
+1. The desks had been chosen for how badly blind weeks go there that ask at once. So whoever waits ten minutes, and understands nothing, beat 66 of 100. A test found it, by failing once with "this was not luck".
+2. With half of the blind weeks of each kind, asking at once beat 66 of 100 with 100 people.
+
+Now the desks are chosen on both, and the weeks in the book are the better kind. With fresh dice: asking at once .49 and .50, waiting .48 and .24, the lightest first .26 and .06. **No way to understand nothing comes above a half.** From now on: after choosing the desks, let several kinds of ignorance sit the exam.
+
+**Next:** agents at this exam. Who is gone makes the desk harder in a new way: does anybody learn to wait for the right one, or do they give it to whoever is there? And the four measures above.
+
 ## Law 7: while they are together anyway. And a right curve for a wrong reason (0.46.0)
 **One rule in:** when somebody goes to somebody with a thing, each also gives the other what else they are stuck with and the other might take. `off=("meet",)` takes it out. It goes back more often to whoever came last, the fault that had been there longest:
 | | back | back without the rule |

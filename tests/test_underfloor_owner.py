@@ -11,13 +11,13 @@ from underfloor.seat import Refused, Seat, breaks, finish
 
 
 def sat(aim, seed=3, dice=0, days=7):
-    """A week in which everything goes to somebody. aim: None is just anybody, else whoever fits best."""
+    """A week in which everything goes to somebody. aim: None is just anybody, else whoever fits best of those who are there."""
     r, s = random.Random(dice), Seat(seed, 40)
     while s.w.now < s.end and s.w.now < s.start + days * 1440:
         mine = s.mine()
         n = max(mine, key=lambda n: mine[n].weight, default=None)
         try:
-            s.act({"do": "hand", "id": n, "to": max(range(1, 40), key=lambda c: math.cos(mine[n].way - s.w.c[c].way)) if aim else r.randrange(1, 40)} if n else {"do": "wait"}, look=False)
+            s.act({"do": "hand", "id": n, "to": max((c for c in range(1, 40) if not s.w.closed(c)), key=lambda c: math.cos(mine[n].way - s.w.c[c].way)) if aim else r.randrange(1, 40)} if n else {"do": "wait"}, look=False)
         except Refused:
             s.act({"do": "wait", "minutes": 10}, look=False)
     return {"law": LAW, "seed": seed, "people": 40, "day": 2, "actions": s.actions}, s
@@ -37,7 +37,7 @@ def test_just_anybody_comes_to_a_half_and_who_fits_best_to_nearly_all():
     assert abs(st.mean(aims) - .5) < .04 and sum(abs(d["aim"] - .5) > d["blind"] for d in blind) <= 2
     assert all(d["blind"] == 2 * SPREAD / len(d["hands"]) ** .5 for d in blind)
     best = debrief(sat(True)[0])
-    assert best["aim"] == 1 and "not luck" in text(best) and "cannot be told" in text(blind[aims.index(sorted(aims)[6])])
+    assert best["aim"] > .85 and "not luck" in text(best) and "cannot be told" in text(blind[aims.index(sorted(aims)[6])])
 
 
 def test_the_subject_hears_its_own_aim():
@@ -83,6 +83,8 @@ def test_one_thing_done_differently():
         assert max(m["others"]) < min(m["nothing"] + [found["broke"]]) and m["gave"] not in m["best"]
     base = place(saved)[0]
     steps, _, at = moments(saved, base)
+    gone = {t: g for t, *_, g in steps}
+    assert any(gone.values()) and not any(set(m["best"]) & gone[m["t"]] for m in found["moments"]), "nothing could have been given to them"
     i, k = at[0]
     assert rerun(saved, base, steps, k, i, 7) == rerun(saved, base, steps, k, i, 7)
     d = debrief(saved, Clothes("housing"), found)

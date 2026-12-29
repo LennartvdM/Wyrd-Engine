@@ -20,11 +20,12 @@ def _held(s):
 
 
 def plan(saved, base):
-    """The decisions with their time, about things instead of names: names are given in the order in which things come."""
+    """The decisions with their time, about things instead of names: names are given in the order in which things come. And who
+    was gone then, for nothing can be given to them."""
     s, out = Seat(saved["seed"], saved["people"], (), copy.deepcopy(base), saved.get("day", 0)), []
     for a in saved["actions"]:
         held = {n: i for i, n in _held(s).items()}
-        out.append((s.w.now, a, held.get(a.get("id"), s.names.get(a.get("id"))), set(held.values()) - {None}))
+        out.append((s.w.now, a, held.get(a.get("id"), s.names.get(a.get("id"))), set(held.values()) - {None}, set(s.w.gone)))
         s.act(a, look=False)
     return out, s
 
@@ -40,7 +41,7 @@ def rerun(saved, base, steps, at, thing=None, to=None, idle=10):
         except Refused:
             if w.now < s.end:
                 s.act({"do": "wait", "minutes": 10}, look=False)
-    for k, (t, a, i, _) in enumerate(steps):
+    for k, (t, a, i, *_) in enumerate(steps):
         if w.now >= s.end:
             break
         if k == at:
@@ -93,10 +94,10 @@ def what_if(saved, workers=None):
     steps, w, found = moments(saved, base)
     jobs, about = [], {}
     for i, k in found:
-        t, a, j, _ = steps[k]
+        t, a, j, _, gone = steps[k]
         gave = a["to"] if a["do"] == "hand" and j == i else None
         way = next((w.ways[x] for x, e in enumerate(w.events) if e[2] == i and e[0] >= t and e[1] in ("pass", "break")), w.b[i].first)
-        best = [c for c in sorted(range(1, saved["people"]), key=lambda c: -fit(w, way, c)) if c != gave][:OTHERS]
+        best = [c for c in sorted(range(1, saved["people"]), key=lambda c: -fit(w, way, c)) if c != gave and c not in gone][:OTHERS]
         about[i, k] = {"t": t, "when": when(t), "thing": i, "way": way, "gave": gave, "fits": gave and fit(w, way, gave), "best": best}
         jobs += [((max(0, k - d), None, None, m), (i, k), "nothing") for d, m in ((0, 10), (0, 20), (0, 30), (2, 10), (2, 20))] + [((k, i, c), (i, k), "others") for c in best]
     out = {"broke": len(breaks(w, w_start(saved))), "looked_at": len(about), "moments": []}
