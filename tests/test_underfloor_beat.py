@@ -1,4 +1,5 @@
 """The law without names. What is tested here is what comes out, because none of it was put in."""
+import cmath
 import copy
 import json
 import math
@@ -556,6 +557,23 @@ def test_where_people_ask_around_hardly_anything_breaks_and_the_law_itself_does_
     law, asked = (st.mean(r["breaks"] for r in rows if r["share"] == x) for x in (0, 1))
     assert law > 3 and asked < law / 4
     assert "nobody (the law)" in text(rows, 40) and "everybody" in text(rows, 40)
+
+
+def test_who_says_they_know_nobody_does_know_nobody():
+    """And when the one they would go to is only gone or full, that is what they say. Found by an agent."""
+    said = Counter()
+    for seed in range(1, 9):
+        s = Seat(seed, 40)
+        for b in sorted(s.w.b, key=lambda b: -b.weight):
+            c = s.w.c[b.at]
+            if not b.at or b.weight < .1 or math.cos(b.way - c.way) > 0 or not s._trust(b.at):
+                continue
+            free = [j for j in range(1, 40) if j != b.at and j not in b.no and abs(c.ties.get(j, 0)) > .5 and math.cos(cmath.phase(c.ties[j]) - b.way) > .5]
+            words = s._tells(b, b.at)
+            said["nobody"] += "know nobody" in words
+            said["gone"] += "gone, or full" in words
+            assert not ("know nobody" in words and free), (seed, b.id, words, free)
+    assert said["nobody"] > 5 and said["gone"] > 1, said
 
 
 def test_the_desk_can_tell_somebody_whom_to_go_to():

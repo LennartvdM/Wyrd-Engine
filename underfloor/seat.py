@@ -12,7 +12,7 @@ import re
 import statistics
 from collections import Counter, defaultdict
 
-from .beat import DAY, LAW, NOTICE, STEP, Beat
+from .beat import DAY, HOME, LAW, NOTICE, STEP, Beat
 
 STRANGER = .3                       # how somebody greets you who has not made up their mind
 WEEKS = 26                          # how old the place is on the first morning. Compare only places of the same age
@@ -114,7 +114,7 @@ class Seat:
         if not b.home and who:
             say.append("This one is your own.")
         if who and b.at == who and math.cos(b.way - self.w.c[who].way) < 1e-9 and not self._knows(who, b):
-            say.append("This is not for me, and I know nobody to go to with it.")
+            say.append("This is not for me, and " + ("whoever I would go to with it is gone, or full." if self._thinks(who, b) else "I know nobody to go to with it."))
         if before:
             times = ("", "", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth")
             say.append(f"I was here with this {day(before[-1])} too." if len(before) == 1 else f"This is the {(times + ('umpteenth',))[min(len(before) + 1, 10)]} time in two weeks that I come to you with this.")
@@ -134,6 +134,11 @@ class Seat:
         """Whether there is anybody they would go to with it now."""
         c = self.w.c[who]
         return any(j != who and self.w._likes(c, j, b) > .1 for j in {*c.ties, b.home})
+
+    def _thinks(self, who, b):
+        """The same, but whether or not that one is there and has room."""
+        c = self.w.c[who]
+        return any((abs(t := c.ties.get(j, 0)) + (t * cmath.rect(1, -b.way)).real) / 2 + HOME * (j == b.home) > .1 for j in {*c.ties, b.home} if j != who and j not in b.no)
 
     def _became(self, who):
         """What somebody says became of what the desk gave them. Again as far as they trust it, and everything once."""

@@ -7,6 +7,27 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## They learn it, and it fits in a note (0.51.1)
+The five agents of `exam-mia` (52 of 100, no better than blind) sat a second week at the same desk, a week on, with what they remembered and what they had been told it came to. The mornings are other mornings than those of the exam, so there are two more groups at the same five: new agents with only the note, and new agents with nothing. Each beside 48 blind weeks from that same morning.
+| how full everybody was; in brackets: beats, of 100 | desk 1 | 2 | 3 | 4 | 5 | mean |
+|---|---|---|---|---|---|---|
+| the same agent again | 23.9 (90) | 21.3 (99) | 20.9 (100) | 22.3 (100) | 22.1 (100) | **98** |
+| a new one, with the note | 27.4 (2) | 21.3 (100) | 19.8 (100) | 23.0 (100) | 22.2 (100) | **80** |
+| a new one, with nothing | 27.4 (1) | 22.1 (29) | 25.3 (2) | 25.1 (95) | 24.5 (67) | **39** |
+| `sensible`, the script, with nothing | 26.4 (8) | 21.6 (88) | 20.6 (98) | 25.0 (87) | 23.4 (96) | 75 |
+
+Against a new one with nothing: the same agent -2.8 +- .6, the note -2.2 +- 1.0, better or as good at every desk. **So the desk can be learned, and what is learned is worth something to others.** In 0.34 one pair said nothing about it; now five do.
+- What changed is speed, not aim. All three groups aim at 82 to 91. In the first two days the same agents gave away 9 to 23 things, the new ones with nothing 1 to 17.
+- The notes are nearly all lists: who is good with what, how much they hold, visit these. Two of the readers say theirs was partly wrong. It helped them all the same.
+- Desk 1 begins with something that weighs 51 and that nobody who fits can hold. The one who had been there gave it away on the first morning; an hour later it broke with somebody else, and the rest of the week they had an empty desk: beats 90. Both new ones kept it for two days looking for the right one, until it broke with them on a full desk: 1 and 2. It broke with all three. What it cost was the two days.
+- What they are worst at without help is the first two days. That is where this place is lost: the exam measures mostly how fast somebody gets to know people.
+
+**Not clean:** the folders of the group with nothing were not new (`mkdir -p` said nothing): there were files in them of a round of this morning at another desk. Their commands show nobody reading them before playing, three noticed at the end. If it helped it helped the group that did worst. One of the five asked the port of the week before once and got nothing. **From now on: `mkdir` without `-p`.**
+
+**And a sentence that was not true**, found by one of them: "I know nobody to go to with it" was also said when the one they would go to was just gone, or full. About one in five. Now they say that: "whoever I would go to with it is gone, or full." These fifteen weeks were sat with the old sentence.
+
+**Next:** the exam measures a first week, and the first week is mostly getting to know people. Whoever wants to know what a subject can do once it knows the place needs the second week. Should the exam have one?
+
 ## Telling somebody whom to go to (0.51.0)
 New at the desk: `tell` (`to`, `id`, `who`, 10 minutes). Their arrow to that one grows towards the thing, by as much as they trust the desk: the same as when they had been there once and it was done. The law itself has nothing new (still law 10). And whoever knows nobody for something says so on a visit, unless they are cool to the desk: "This is not for me, and I know nobody to go to with it." Of what weighs and lies wrong on the first morning, nearly all lies with somebody like that.
 
@@ -30,7 +51,7 @@ So it is about finding the stuck ones, early. A subject has to walk for that, ha
 Of 53 things about which somebody told them "I know nobody", they told 17, took 14 (two both) and **left 24**. 28 of the 34 times they told somebody it was Friday or later. And 16 of the 34 did know somebody already.
 They still give away 46 where the script gives 96, and still aim at 86. Two of them write that giving things to just anybody did better than their careful matching. They are right, and it is the lesson of the place: small, early and roughly beats late and exactly.
 
-**Next:** agents stay at blind for the third time, always for the same reason: too slow. Is that them, or is the desk too stingy with telling them so while it lasts? They hear what it came to only at the end. A second week with their own note would show whether they learn it.
+**Next:** agents stay at blind for the third time, always for the same reason: too slow. Do they learn it from a week? See above.
 
 ## Nearly all the harm comes from who knows nobody (0.50.0)
 It began as one more mend for the to and fro: whoever knows nobody for a thing asks those they know whom they would go to. As a law it is no good: at eight places .26 +- .07 further from the mail, and "new" only goes from 2 to 3 in 100 (mail 9). Out.
