@@ -7,6 +7,31 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## The desk is what dissolves the circles (trials, nothing in the law)
+All with law 10, 100 people, half a year counted, always against the same places under the law as it is. Scripts: `real11/chain.py`, `village.py`, `third.py`, `nodesk.py`, `confirm.py`, `sit.py`.
+
+**The idea from last time does not do it.** When whoever you would go to is gone or full, go to somebody they go to: breaks 18 -> 2 a week (that is `--ask` again), circles 1.2 -> 1.1. One rule for two problems it is not. Giving back to the giver instead of to whose it is, telling the giver instead, hearing only whom the next one went to, turning by a third instead of a quarter: none comes above 2.7 (3 or 4 places each), and hearing the next one makes the bursts and the to and fro much too strong.
+
+**What does.** "No desk": nobody begins by knowing the desk, and it knows two people. "Whole": people sit in eights, and the eight point evenly all round, so that together they can do anything. "Akin": the eight point the same way.
+| | places | contacts | circles, times chance | a year later | breaks a week |
+|---|---|---|---|---|---|
+| law 10 | 12 | 17 | 1.2 | 1.25 | 22 |
+| begin with people who sit near | 12 | 17 | 1.3 | 1.2 | 24 |
+| no desk | 12 | 15 | 1.3 | 1.3 | 42 |
+| no desk, near | 12 | 13 | 2.2 (+.9 +- .2) | 1.4 | 41 |
+| whole, near | 6 | 14 | 1.3 | 1.2 | 34 |
+| akin, near | 6 | 18 | 1.2 | 1.15 | 51 |
+| **whole, near, no desk** | 6 | **6** | **5.1** (+3.9 +- 1.1) | **3.0** (+1.7 +- .5) | **60** |
+
+(A year later: 6 places in every row.) The mail: 8 to 13 contacts, 5.8 to 10 times, 1.6 in the smallest.
+
+- It takes both: a circle that can do everything itself, and nobody whom everybody knows. The desk takes part in one hand-over in twenty and that is enough to bring 5.1 down to 1.3.
+- So last round's comparison was not quite fair: those departments have, as far as the record shows, no desk that everybody knows. The law without one is less wrong than it looked.
+- **It is not free.** Without the desk two to three times as much breaks. Circles are what a place looks like when nobody can find anybody outside their own; the desk is the way out. That is worth something for the owner: what the desk does is not only what it solves but whom it brings together.
+- Not in the law: the distance over the 21 measures gets no better (+.4 +- .2), circles still fade (5.1 -> 3.0), and the subject sits at that desk. Only 6 places for the last three rows, and eights were the only size tried.
+
+**Next:** why they fade even then. And whether a subject at the desk can be told, honestly, whom they brought together.
+
 ## The law knows no circles, and that is what is most wrong with it (0.52.0)
 It began with a question from the list: people in the mail find somebody new, 9 times in 100, and in the law 1 to 3. How do they find them?
 - **They do not, not that often.** With the whole history known a pair is new in 1.2 to 2.5 of 100 (in the smallest department 5 to 6), in the law .9 to 1.6. The 9 came from records that begin in the middle.
@@ -34,7 +59,7 @@ None of the 21 measures sees this, so the distance never did. The third departme
 
 **Wrong for an hour:** the same trials first gave 6.3 times chance for that rule, with 11 people each: all that the mail has. The scripts were running law 8: `busy.py` puts an old copy first. It was in these notes already. What gave it away: "without back" was the same as "without nothing" to the last digit. `real11/now.py` loads the law as it is and refuses to run with another.
 
-**Next, and this is the law and not the exam:** circles. What is true in the mail and not here: whom you can go to at all is a matter of who you know through whom. *gone* breaks it because then people go to whoever else is there. Perhaps the two are one: when the one you would go to is gone, you go to somebody *they* have to do with.
+**Next, and this is the law and not the exam:** circles (tried since, see above). What is true in the mail and not here: whom you can go to at all is a matter of who you know through whom. *gone* breaks it because then people go to whoever else is there. Perhaps the two are one: when the one you would go to is gone, you go to somebody *they* have to do with.
 
 ## A second week in the exam (0.52.0)
 `exam --desk 1 --who ben --after ana`, and `--judge second-ben-after-ana-*.json`. The book cannot know those mornings, so the judge sits 60 blind weeks and 3 of the script from each (`from_there`), 3 to 4 minutes for five desks on four cores. On the fifteen weeks below it says what my own count said: 98, 80, 39, with the script at 74.
