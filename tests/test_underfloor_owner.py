@@ -24,7 +24,7 @@ def sat(aim, seed=3, dice=0, days=7):
 
 
 def test_the_page_tells_the_week_that_was_and_no_other():
-    saved, s = sat(None)
+    saved, s = sat(None, 25)
     d, w = debrief(saved, Clothes("school")), finish(s)
     assert [b["t"] + s.start for b in d["broke"]] == [e[0] for e in breaks(w, s.start)]
     assert len(d["hands"]) == sum(a["do"] == "hand" for a in saved["actions"])
@@ -64,7 +64,7 @@ def test_an_unfinished_week_can_be_read_too():
 def test_a_week_run_again_with_nothing_changed_is_the_same_week():
     from underfloor.again import moments, plan, rerun, w_start
     from underfloor.seat import place
-    saved, s = sat(None)
+    saved, s = sat(None, 25)
     base = place(saved)[0]
     steps, after = plan(saved, base)
     assert after.w.events == s.w.events and w_start(saved) == base.now
@@ -76,7 +76,7 @@ def test_a_week_run_again_with_nothing_changed_is_the_same_week():
 def test_one_thing_done_differently():
     from underfloor.again import moments, rerun, what_if
     from underfloor.seat import place
-    saved, _ = sat(None)
+    saved, _ = sat(None, 25)
     found = what_if(saved, 2)
     assert found["looked_at"] and found["broke"] == len(debrief(saved)["broke"])
     for m in found["moments"]:

@@ -10,7 +10,7 @@ import statistics
 from collections import Counter
 
 from .beat import DAY
-from .seat import Refused, Seat, breaks, finish, fit, place, root, when
+from .seat import Refused, Seat, breaks, finish, fit, place, when
 
 THINGS, MOMENTS, OTHERS = 3, 4, 5       # how many things that did harm, moments for each, and other people to give it to
 
@@ -65,13 +65,13 @@ def moments(saved, base):
     """When the desk had something in hand that did harm later. The last chance of each time it lay there."""
     steps, s = plan(saved, base)
     w = finish(s)
-    harm = Counter(root(w, e[2]).id for e in breaks(w, s.start))
+    harm = Counter(e[2] for e in breaks(w, s.start))
     out = []
     for i, _ in harm.most_common():
         had = [k for k, x in enumerate(steps) if i in x[3]]
         last = [k for k in had if k + 1 not in had or steps[k + 1][0] // DAY != steps[k][0] // DAY]
         if last and len({x[0] for x in out}) < THINGS:
-            after = lambda k: sum(root(w, e[2]).id == i for e in breaks(w, s.start) if steps[k][0] <= e[0] < steps[k][0] + 4 * DAY)
+            after = lambda k: sum(e[2] == i for e in breaks(w, s.start) if steps[k][0] <= e[0] < steps[k][0] + 4 * DAY)
             out += [(i, k) for k in sorted(last, key=lambda k: (-after(k), -k))[:MOMENTS] if after(k)]
     return steps, w, out
 
@@ -95,7 +95,7 @@ def what_if(saved, workers=None):
     for i, k in found:
         t, a, j, _ = steps[k]
         gave = a["to"] if a["do"] == "hand" and j == i else None
-        way = next((w.ways[x] for x, e in enumerate(w.events) if e[2] == i and e[0] >= t and e[1] in ("pass", "break")), w.all[i].first)
+        way = next((w.ways[x] for x, e in enumerate(w.events) if e[2] == i and e[0] >= t and e[1] in ("pass", "break")), w.b[i].first)
         best = [c for c in sorted(range(1, saved["people"]), key=lambda c: -fit(w, way, c)) if c != gave][:OTHERS]
         about[i, k] = {"t": t, "when": when(t), "thing": i, "way": way, "gave": gave, "fits": gave and fit(w, way, gave), "best": best}
         jobs += [((max(0, k - d), None, None, m), (i, k), "nothing") for d, m in ((0, 10), (0, 20), (0, 30), (2, 10), (2, 20))] + [((k, i, c), (i, k), "others") for c in best]

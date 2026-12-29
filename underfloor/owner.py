@@ -10,7 +10,7 @@ from collections import Counter
 from pathlib import Path
 
 from .beat import DAY, STEP
-from .seat import OPEN, SHUT, Seat, beside, blindly, breaks, finish, fit, heavy, place, root, tale, when
+from .seat import OPEN, SHUT, Seat, beside, blindly, breaks, finish, fit, heavy, place, tale, when
 
 SPREAD = .353                       # of one blind hand-over. A blind week lies within twice this, by the root of how many there were, from a half
 WELL = .8
@@ -40,14 +40,6 @@ def debrief(saved, clothes=None, again=None):
         hands.append({"t": h["t"] - start, "when": when(h["t"]), "what": thing(h["thing"], h["way"]), "told": thing(h["thing"], point=h["told"]), "weight": round(100 * h["weight"] / w.c[0].holds, 1), "to": who(h["to"]), "aim": h["aim"],
                       "met": h["to"] in h["known"], "best": (lambda b: {"who": who(b[1]), "aim": b[0]} if b else None)(max(((fit(w, h["way"], c), c) for c in h["known"]), default=None)),
                       "end": end and end[1], "ended": end and at(end[0]), "with": end and who(end[4] if end[1] == "break" else end[3])})
-    def off(i):
-        """What a piece broke off, and with whom."""
-        c = w.all[i].cause
-        if c is None:
-            return None
-        j = [j for j in past[c] if w.events[j][1] == "break" and w.events[j][0] <= w.events[past[i][0]][0]][-1]
-        return {"what": thing(c, ways[j]), "with": who(w.events[j][4]), "when": at(w.events[j][0])}
-
     broke = []
     for k, e in enumerate(w.events):
         if e[1] != "break" or not start + OPEN <= e[0] < start + 7 * DAY:
@@ -59,10 +51,10 @@ def debrief(saved, clothes=None, again=None):
                 break
             chain = chain + [(f, fit(w, ways[j], f[4]) if f[4] else None)] if f[1] == "pass" else []
         gave = [(f, a) for f, a in chain if f[3] == 0 and f[0] >= start + OPEN]
-        had = [f for f, _ in chain if f[4] == 0] or w.all[e[2]].home == 0
-        why = "kept" if e[4] == 0 else "piece" if not gave and not had and w.all[e[2]].cause is not None else "never" if not gave and not had else "before" if not gave else "well" if gave[-1][1] is not None and gave[-1][1] >= WELL else "ill"
-        broke.append({"t": e[0] - start, "when": at(e[0]), "what": thing(e[2], ways[k]), "with": who(e[4]), "home": who(w.all[e[2]].home), "why": why, "off": off(e[2]),
-                      "away": not OPEN <= e[0] % DAY < SHUT or e[0] // DAY % 7 > 4, "days": round(math.log(50) / w.all[e[2]].pace, 1) if w.all[e[2]].pace > 0 else None,
+        had = [f for f, _ in chain if f[4] == 0] or w.b[e[2]].home == 0
+        why = "kept" if e[4] == 0 else "never" if not gave and not had else "before" if not gave else "well" if gave[-1][1] is not None and gave[-1][1] >= WELL else "ill"
+        broke.append({"t": e[0] - start, "when": at(e[0]), "what": thing(e[2], ways[k]), "with": who(e[4]), "home": who(w.b[e[2]].home), "why": why,
+                      "away": not OPEN <= e[0] % DAY < SHUT or e[0] // DAY % 7 > 4, "days": round(math.log(50) / w.b[e[2]].pace, 1),
                       "way": [{"when": at(f[0]), "from": who(f[3]), "to": who(f[4]), "aim": a} for f, a in chain]})
     side, luck = beside(saved["seed"], n, day, base), blindly(saved["seed"], n, day, base)
     story = tale(w, start, s.taken)
@@ -71,17 +63,17 @@ def debrief(saved, clothes=None, again=None):
         title = [clothes.text(x, s) for x in title]
     title = [re.sub(r"\byou\b", "the desk", re.sub(r"\bYou\b", "The desk", x)).replace("the one who sat here before the desk", "the one before").replace("before the desk came", "before this week") for x in title]
     if title:
-        title[0] = (lambda x: x[0].upper() + x[1:])(thing(story[0], w.all[story[0]].first)) + ". " + title[0]
+        title[0] = (lambda x: x[0].upper() + x[1:])(thing(story[0], w.b[story[0]].first)) + ". " + title[0]
     aims = [h["aim"] for h in hands]
     turns = again and [{"when": m["when"], "what": thing(m["thing"], m["way"]), "gave": m["gave"] and who(m["gave"]), "aim": m["fits"], "best": [who(c) for c in m["best"]],
                         "others": sorted(m["others"]), "nothing": sorted(m["nothing"])} for m in again["moments"]]
     return {"turns": turns, "looked_at": again and again["looked_at"], "title": clothes.title if clothes else "", "day": day, "hands": hands, "broke": broke, "aim": sum(aims) / len(aims) if aims else None, "blind": 2 * SPREAD / math.sqrt(len(aims)) if aims else None,
             "full": heavy(w, start), "nobody": side["nobody"], "habit": side["ordinary habit"], "random": (luck[0], luck[2]), "luck": luck[1], "did": dict(Counter(a["do"] for a in saved["actions"])), "met": len(s.known), "people": n - 1,
-            "story": title, "note": s.note, "over": over, "roots": len({root(w, e[2]).id for e in breaks(w, start)})}
+            "story": title, "note": s.note, "over": over, "roots": len({e[2] for e in breaks(w, start)})}
 
 
 WHY = {"kept": "on the desk itself", "ill": "given by the desk to somebody it did not fit well", "well": "given by the desk to somebody it did fit, and it broke all the same",
-       "piece": "a piece of something else that broke, and never came to the desk", "never": "it never came to the desk", "before": "it had been at the desk before this week"}
+       "never": "it never came to the desk", "before": "it had been at the desk before this week"}
 
 
 def verdict(d):

@@ -7,6 +7,41 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## Law 6: an uneven first day, and two rules fewer (0.44.0)
+**Who are the busiest in the mail?** Not who finishes things, and not who passes them on: they send as much as they get, like everybody. But the busy and the quiet lie twice as far apart as under law 5, and nobody there had an even start. Law 5 gave everybody six things. That was not a rule that was missing. It was a first day that was too fair.
+1. **Some have much to look after and most have little**, and they are the ones who were leaned on already (one draw, to the power .8). What somebody can hold hangs half on who they are and half on what they have.
+2. **The fuller, the slower: now by how full somebody is, not by how much lies there.** Who can hold 14 and has 7 went eight times slower. With everybody alike that did not show.
+3. Out: **the weekend rule** (did nothing, see below) and **the pieces of a break**. An hour ago they earned their place under law 5 (3.7 points, +- .5). Under law 6 people break less, and it is .7 +- .3 with 40 people and .3 +- .2 with 100. With them went causes, roots, things that go away by themselves, and some 60 lines.
+
+| 16 places of 100 | mail, 4 departments | law 5 | **law 6** |
+|---|---|---|---|
+| how far the busy and the quiet lie apart (sd of the log) | 1.34 to 1.94 | .81 | **1.44** |
+| the quiet half get | .06 to .13 | .23 | **.14** |
+| the busiest tenth get | .33 to .49 | .26 | .30 |
+| the same as the last time | .28 to .39 | .40 | .36 |
+| bursts of what one gets, passes on | .21, .25 | .15, .13 | .16, .16 |
+| bursts between two | .22 to .28 | .42 | .43, still too much |
+| back to whoever came last | .33 to .41 | .27 | **.23, worse** |
+| breaks a week | | 14 | **4** |
+
+**What went wrong on the way**
+- With three places it looked as if the bursts were solved (.13 to .22). With sixteen it is .15 to .16. Three places are for finding faults, not for finding out whether something is better.
+- Somebody with thirty things who can hold little breaks every ten minutes for ever: all of them only just worth a look is already too much. It cannot happen any more, whatever chance draws; there is a test.
+- **Nothing gets lost** would have been the finest rule: what breaks lands on who leans on it, all of it, without a constant. In 239 of 240 places it changed next to nothing. In one it became an avalanche that never ended. Not in.
+
+**Each rule that is left is needed** (100 people, 4 places): without learning or room everybody breaks all the time (over 200 a week). Without healing it goes round 7 hands instead of 4, without hearing who did it 14. Without home "back" is .08. Without moving things go round once and a half and the bursts are gone. Without the arrow 8 hands.
+
+**The game.** Two cheap tricks tried, everything to who can hold most and everything to who is emptiest: both worse than blind. Who fits *and* stays under 60% is best. Luck is less than half of what it was. The exam is drawn again (100 places, and 40 with 100 people). Of 100 blind weeks beaten:
+| | 40 | 100 |
+|---|---|---|
+| knows everything | 100 | 99 |
+| the quick script | **82** | 69 |
+| nobody | 1 | 0 |
+
+So to keep nothing now does better than it did, and a subject that thinks has to beat 82. **No agent has sat this one yet.**
+
+**Next:** agents at this exam. And "back": who gets nowhere with a thing gives it back too seldom to whoever brought it. Look at what comes back in the mail: is it the same thing, or an answer?
+
 ## Two rules tried, three weighed again. The law stays as it is (0.43.2)
 **Carrying together does not go in.** Nobody takes more than they have room for, the rest stays where it was, and each part goes its own way.
 | | beat (100 people) | the place | knowing everything is ahead of blind by (30 places) |
@@ -28,7 +63,6 @@ Why halves drown a place I know only in part. Everybody who gets a thing first t
 Both that stay now have a test. On the way I believed for half an hour that the pieces double the luck in a week. That was four disasters in 24 places: the median place has 1.1 with and .95 without. Use the median of places, or many.
 **Waiting for a next change of the law** (each too small to draw the exam again for): "rest" out, and perhaps "who gets nowhere with it counts for a little less".
 
-**Next:** the beat is right about people and wrong about pairs and about the busiest tenth. Both may be one thing: here a thing can go back and forth between two who can do nothing with it, and there is nobody everybody goes to. Look at who the busiest in the mail are (do they finish things, or pass them on?) before trying another rule.
 
 ## Can it be learned from one's own result? Perhaps (0.43.1)
 One agent sat at three places that are not in the exam, one after the other, and heard only the ordinary verdict each time. Then it wrote a page for a colleague.

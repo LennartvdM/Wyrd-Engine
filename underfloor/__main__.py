@@ -48,7 +48,7 @@ def main():
     b.add_argument("--out", type=Path, default=Path("beat.html"))
     b.add_argument("--against", type=Path, metavar="log.csv", help="hold the law against a real record of who handed something to whom: columns when,from,to. It is read here and goes nowhere")
     n = sub.add_parser("seat", help="sit at the desk of that week, person or agent")
-    n.add_argument("--seed", type=int, default=9012)
+    n.add_argument("--seed", type=int, default=9046)
     n.add_argument("--people", type=int, default=40, help="in 25 you can get to know everybody in a week, in 100 you cannot")
     n.add_argument("--day", type=int, default=2, choices=range(5), help="where the five working days begin. 0 is Monday: then the weekend comes when the work is done")
     n.add_argument("--clothes", default="housing", help="words over the same week: housing, school, a text file of your own with twelve lines, or none")

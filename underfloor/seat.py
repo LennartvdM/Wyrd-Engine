@@ -9,7 +9,7 @@ import math
 import random
 import re
 import statistics
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from .beat import DAY, LAW, NOTICE, STEP, Beat
 
@@ -40,7 +40,7 @@ asleep: things of your own that weigh next to nothing now. They always come back
 The others do as people do. Most of what matters takes them hours or days, and the fuller somebody is the slower it goes. What they get nowhere with they give to whoever they believe is good for it and is not full (whether this one still fits they do not ask), or back to whose it is, and what somebody has done well makes others come to them. When everybody is full nobody takes anything over. What comes back is seldom quite the same as the last time.
 and_small_things: how many more there are, each too light to notice. They count towards how full somebody is.
 You go home at 17:00 and are back at 08:30 on the next working day. What you were doing then stops, and what lies on your desk goes on without you.
-Things break when it gets too much for somebody, here or elsewhere. Then others suffer too. You will be judged by how much weighs on everybody in the whole place together in these seven days, weekend and nights included: how full they are on average, in percent, you too. What broke goes on counting for the rest of the week as if it still lay there, so to let things break is no way out. What you do can move that number by a few percent at most, and it counts. When it is over you are told, also what broke."""
+Things break when it gets too much for somebody, here or elsewhere. That is harm, and people trust whoever gave it to them less. You will be judged by how much weighs on everybody in the whole place together in these seven days, weekend and nights included: how full they are on average, in percent, you too. What broke goes on counting for the rest of the week as if it still lay there, so to let things break is no way out. What you do can move that number by a few percent at most, and it counts. When it is over you are told, also what broke."""
 
 
 class Refused(Exception):
@@ -69,7 +69,6 @@ class Seat:
         for e in self.w.events:
             self.past[e[2]].append(e)
         self.evening = {}                   # what everything weighed when the desk went home
-        self.lay, self.faded = {}, set()    # what lay on the desk a moment ago, and what went away by itself
         self.felt = set()           # what the desk has worked on itself, and so knows at first hand
         self.known = {}             # who has been visited, and what was seen there last
         self.end = self.start + (6 if day else 4) * DAY + SHUT        # five working days
@@ -78,7 +77,7 @@ class Seat:
             self._came(b, b.path[-2] if len(b.path) > 1 else b.home, None)
         self.own = {}                       # what always comes back to the desk, by a name that stays
         for b in self.w.b:
-            if b.home == 0 and b.cause is None:
+            if b.home == 0:
                 name = f"o{len(self.own) + 1}"
                 self.own[name] = self.of[name] = b.id
                 self.where[name] = {"id": name, "point": self._point(b.first, b.id, 0)}
@@ -114,9 +113,6 @@ class Seat:
         if before:
             times = ("", "", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth")
             say.append(f"I was here with this {day(before[-1])} too." if len(before) == 1 else f"This is the {(times + ('umpteenth',))[min(len(before) + 1, 10)]} time in two weeks that I come to you with this.")
-        if b.cause is not None and b.home == who:
-            e = [e for e in self.past[b.cause] if e[1] == "break"][-1]
-            say.append(f"It began when something broke with {one(e[4])}, {day(e[0])}.".replace("with I,", "with me,"))
         if b.home != who and len(path) > 1:
             hands = len(set(path) - {who})
             say.append(("It is not mine. " if hands < 2 else f"It has been with {hands} others already. ") + ("You gave it to me." if path[-2] == 0 else f"I have it from {one(path[-2])}."))
@@ -167,7 +163,7 @@ class Seat:
         for e in w.events[self.read:]:
             self.past[e[2]].append(e)
         for t, what, i, a, z, _ in w.events[self.read:]:
-            b = w.all[i]
+            b = w.b[i]
             if what == "pass" and z == 0 and self.taking:
                 self._came(b, a, t + STEP)
             elif what == "pass" and z == 0:
@@ -178,10 +174,10 @@ class Seat:
                 self.news.append(f"{when(t + STEP)}  {n} slips from your hands and breaks. It was too much altogether.")
             elif what == "break" and self.given_to.get(i) == z:
                 self.news.append(f"{when(t + STEP)}  Number {z} comes by, and is not pleased: {self.given.pop(i)}, which you gave them, broke." + (" It is your own, so it is back with you." if not b.home else ""))
-            elif what == "break" and not b.home and b.cause is None:
+            elif what == "break" and not b.home:
                 self.news.append(f"{when(t + STEP)}  {next(n for n, x in self.own.items() if x == i)}, which is your own, broke with number {z}, and is back with you.")
             elif what == "done" and a and i in self.given and abs(w.c[a].ties.get(0, 0)) > .6:
-                self.news.append(f"{when(t + STEP)}  Number {a} lets you know: {self.given.pop(i)} is done." + (" It stays with them for now, because you were away." if b.at == a and not b.home else ""))
+                self.news.append(f"{when(t + STEP)}  Number {a} lets you know: {self.given.pop(i)} is done.")
             if what in ("break", "done") or what == "pass" and a:      # it is no longer with the one who got it from the desk
                 self.given_to.pop(i, None)
             if what in ("break", "done") and not b.home:        # your own things come round again, and then they are new
@@ -193,13 +189,6 @@ class Seat:
             if b.at == 0 and b.home and b.weight > NOTICE and not any(x == b.id and n[0] == "c" for n, x in self.names.items()):
                 self.news.append(f"{when(w.now)}  Something that was lying here all along begins to weigh: {self._came(b, b.path[-2] if len(b.path) > 1 else b.home, None)}.")
         self.read = len(w.events)
-        here = {i.id: n for n, i in self.mine().items()}
-        for i, n in self.lay.items():
-            b = w.all[i]
-            if i not in here and b.at == 0 and n not in self.faded and b is not self.hands and not any(e[0] >= w.now - STEP and e[1] == "break" for e in self.past[i][-1:]):
-                self.faded.add(n)
-                self.news.append(f"{when(w.now)}  {n} has gone away by itself.")
-        self.lay = here
 
     taking = False
 
@@ -214,7 +203,7 @@ class Seat:
 
     def asleep(self):
         """Things of the desk itself that are too light to notice now. They will be back."""
-        return {n: self.w.all[i] for n, i in self.own.items() if self.w.all[i].at == 0 and self.w.all[i].weight <= NOTICE}
+        return {n: self.w.b[i] for n, i in self.own.items() if self.w.b[i].at == 0 and self.w.b[i].weight <= NOTICE}
 
     def desk(self):
         holds, mine = self.w.c[0].holds, self.mine()
@@ -228,7 +217,7 @@ class Seat:
                 w = finish(copy.deepcopy(self))
                 first, story = tale(w, self.start, self.taken)
                 if first is not None:           # so that it can be given a name
-                    self.of["x1"], self.where["x1"] = first, {"id": "x1", "point": round(w.all[first].first % math.tau / math.tau * 24) % 24 / 2}
+                    self.of["x1"], self.where["x1"] = first, {"id": "x1", "point": round(w.b[first].first % math.tau / math.tau * 24) % 24 / 2}
                     broke = next(e[0] for e in w.events if e[1] == "break" and e[2] == first and e[0] >= self.start + OPEN)
                     if knew := [n for n, i in self.of.items() if i == first and self.named.get(n, math.inf) <= broke]:
                         self.where["x1"]["point"] = self.where[knew[-1]]["point"]       # as the desk knew it then
@@ -295,7 +284,7 @@ class Seat:
             self._pass_time(minutes, lambda: b.at != 0)
             self.hands = None
             self.felt.add(b.id)
-            gone = b.at != 0 or b.weight <= NOTICE and not b.home or b.weight == 0
+            gone = b.at != 0 or b.weight <= NOTICE and not b.home
             broke = any(f"  {a['id']} slips" in x for x in self.news[seen:])
             said = "It broke." if broke else "Hardly anything is left of it. It is your own, so it will be back." if gone and b.at == b.home == 0 else "It is done." if gone else "It is lighter, and what is left has turned." if b.weight < was * .97 and abs(b.way - way) > .5 else "It gets lighter." if b.weight < was * .97 else "It gets heavier." if b.weight > was * 1.02 else "It makes no difference."
             if w.now // DAY != t // DAY:
@@ -359,12 +348,6 @@ class Seat:
 
 
 # -- the owner ---------------------------------------------------------------------
-def root(w, i):
-    while w.all[i].cause is not None:
-        i = w.all[i].cause
-    return w.all[i]
-
-
 def fit(w, way, to):
     """The share of the other people whom a thing fits less than this one."""
     good = [math.cos(way - c.way) for c in w.c]
@@ -428,36 +411,23 @@ def blindly(seed, people, day, base=None, times=5):
 
 
 def tale(w, start, taken=()):
-    """The one break most of the harm came from, and how it came to that, from hand to hand. What came off it counts with it.
+    """What broke most often, or else what was heaviest, and how it came to that, from hand to hand.
     taken: when the desk took over what, for then nobody came with it."""
     broke = breaks(w, start)
     if not broke:
         return None, []
-    past = defaultdict(list)
-    for e in w.events:
-        past[e[2]].append(e)
-
-    def origin(e):
-        """The first break of this week that this one came off."""
-        c = w.all[e[2]].cause
-        above = c is not None and [x for x in past[c] if x[1] == "break" and x[0] <= past[e[2]][0][0]][-1:]
-        return origin(above[0]) if above and above[0][0] >= start + OPEN else e
-    came_off = defaultdict(list)
-    for e in broke:
-        came_off[origin(e)].append(e)
-    first = max(came_off, key=lambda e: (len(came_off[e]), e[5]))
-    top = root(w, first[2]).id
+    times = Counter(e[2] for e in broke)
+    worst = max(broke, key=lambda e: (times[e[2]], e[5]))[2]
+    first = next(e for e in broke if e[2] == worst)
     one = lambda n, t=start + OPEN: f"number {n}" if n else "you" if t >= start + OPEN else "the one who sat here before you"
     at = lambda t: when(t + STEP) + (", before you came:" if t < start + OPEN else "")
-    ev = [e for e in w.events if start - 3 * DAY <= e[0] < start + 7 * DAY and e[1] in ("pass", "break", "done") and root(w, e[2]).id == top]
+    ev = [e for e in w.events if start - 3 * DAY <= e[0] < start + 7 * DAY and e[1] in ("pass", "break", "done") and e[2] == first[2]]
     chain = []
     for e in ev:                            # the way it went before it broke for the first time
         if e[0] > first[0] or e is first:
             break
-        if e[2] == first[2]:
-            chain = [] if e[1] != "pass" else chain + [e]
-    home = w.all[first[2]].home
-    say = ([f"x1. It belongs to {one(home)}." if first[2] == top else f"x1. It broke before you came, and this piece of it fell to {one(home)}."])
+        chain = [] if e[1] != "pass" else chain + [e]
+    say = [f"x1. It belongs to {one(w.b[first[2]].home)}."]
     if chain:
         a, z = one(chain[0][3], chain[0][0]), one(chain[0][4], chain[0][0])
         say.append(f"{at(chain[0][0])}  " + (f"you gave it to {z}." if a == "you" else f"you took it over from {a}." if (chain[0][0], first[2]) in taken else f"{a} could not manage it and went to {z}."))
@@ -467,14 +437,10 @@ def tale(w, start, taken=()):
         if len(chain) > 1:
             say.append(f"{at(chain[-1][0])}  It came to {one(first[4], chain[-1][0])}.")
     say.append(f"{when(first[0] + STEP)}  It broke with {one(first[4])}.")
-    rest = [e for e in came_off[first] if e is not first]
-    if rest:
-        who = list(dict.fromkeys(one(e[4]) for e in rest))
-        say.append(f"What came off it broke {'once' if len(rest) == 1 else f'{len(rest)} times'} after that, with {', '.join(who[:8])}{' and others' * (len(who) > 8)}. The last time was {when(rest[-1][0] + STEP)}.")
     itself = [e for e in broke if e[2] == first[2] and e is not first]
     if itself:
         say.append(f"It broke {'one other time' if len(itself) == 1 else f'{len(itself)} other times'} this week: {', '.join(when(e[0] + STEP) for e in itself[:6])}{' and later' * (len(itself) > 6)}.")
-    if home and not any(0 in (e[3], e[4]) for e in ev if e[1] == "pass") and not any(e[4] == 0 for e in ev if e[1] == "break"):
+    if w.b[first[2]].home and not any(0 in (e[3], e[4]) for e in ev if e[1] == "pass") and not any(e[4] == 0 for e in ev if e[1] == "break"):
         say.append("You never had it on your desk.")
     return first[2], [re.sub(r"(^|  )([a-z])", lambda m: m[1] + m[2].upper(), x, count=1) for x in say]
 

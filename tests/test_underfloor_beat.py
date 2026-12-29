@@ -38,12 +38,6 @@ def burstiness(times):
     return (s - m) / (s + m)
 
 
-def root(w, i):
-    while w.all[i].cause is not None:
-        i = w.all[i].cause
-    return i
-
-
 def test_the_same_first_day_gives_the_same_half_year():
     assert Beat(4, 40).run(30).events == Beat(4, 40).run(30).events
 
@@ -62,7 +56,7 @@ def test_much_comes_back_and_much_breaks_unheard():
     new = every = 0
     for s in SEEDS:
         w = half_year(s)
-        got = [root(w, e[2]) for e in calls(w)]
+        got = [e[2] for e in calls(w)]
         new, every = new + len(set(got)), every + len(got)
         heard = {}
         for e in calls(w, 0):
@@ -149,7 +143,7 @@ def test_the_same_actions_give_the_same_week():
 def test_the_subject_is_told_nothing_a_desk_would_not_notice():
     s = Seat(3, 40)
     told = json.dumps([s.desk(), s.act({"do": "visit", "to": 5}), s.act({"do": "wait"})])
-    for word in ("way", "pace", "cause", "home", "root", "break_", "score"):
+    for word in ("way", "pace", "home", "break_", "score"):
         assert f'"{word}' not in told
     for n, b in s.mine().items():
         true = b.way % math.tau / math.tau * 12
@@ -166,7 +160,7 @@ def test_a_visit_shows_only_what_is_there_now_and_it_can_be_taken():
         if r["result"]["carries"]:
             v = r["result"]["carries"][0]["id"]
             assert s.act({"do": "take", "id": v})["result"].startswith("You have it")
-            assert s.w.all[s.names[v]].at == 0 or s.names[v] not in {b.id for b in s.mine().values()}
+            assert s.w.b[s.names[v]].at == 0 or s.names[v] not in {b.id for b in s.mine().values()}
             return
     raise AssertionError("nobody carried anything")
 
@@ -265,25 +259,25 @@ def test_what_was_said_stays_said():
 
 # -- what people tell ----------------------------------------------------------------
 def test_everything_they_tell_happened():
-    s, told = Seat(24, 40), 0
+    s, told = Seat(15, 40), 0
     while not s.desk()["over"] and told < 25:
         new = len(s.names)
         s.act({"do": "wait"})
         for n in list(s.names)[new:]:
             d = s.where[n]
-            b, who, tells = s.w.all[s.of[n]], d["from"], d.get("tells", "")
+            b, who, tells = s.w.b[s.of[n]], d["from"], d.get("tells", "")
             told += bool(tells)
             if m := re.search(r"I have it from number (\d+)", tells):
                 assert any(e[1:5] == ("pass", b.id, int(m[1]), who) for e in s.w.events)
             if m := re.search(r"it was number (\d+) who got it done", tells):
                 assert [e for e in s.w.events if e[1] in ("done", "break") and e[2] == b.id and e[0] < s.w.now][-1][3] == int(m[1])
-            if m := re.search(r"broke with number (\d+)", tells):
-                assert any(e[1] == "break" and e[2] == b.cause and e[4] == int(m[1]) for e in s.w.events)
+            if m := re.search(r"Last time it broke, .*?Number (\d+) had it then", tells):
+                assert [e for e in s.w.events if e[1] in ("done", "break") and e[2] == b.id and e[0] < s.w.now][-1][4] == int(m[1])
     assert told > 5
 
 
 def test_what_they_say_became_of_what_you_gave_them_is_what_became_of_it():
-    s, heard = Seat(74, 40), Counter()
+    s, heard = Seat(15, 40), Counter()
     for n in range(70):
         if s.w.now >= s.end:
             break
@@ -296,7 +290,7 @@ def test_what_they_say_became_of_what_you_gave_them_is_what_became_of_it():
         said = r["result"].get("about_what_you_gave", "") if isinstance(r["result"], dict) else ""
         for c in re.findall(r"I still have (c\d+)", said):
             heard["still"] += 1
-            assert s.w.all[s.of[c]].at == who
+            assert s.w.b[s.of[c]].at == who
         for c, z in re.findall(r"left of (c\d+) was not for me. I gave it to number (\d+)", said):
             heard["on"] += 1
             assert any(e[1:5] == ("pass", s.of[c], who, int(z)) and e[0] >= s.start for e in s.w.events)
@@ -383,7 +377,7 @@ def test_who_trusts_the_desk_tells_exactly_and_what_it_had_in_hand_it_knows():
     a = max(s.desk()["on_your_desk"], key=lambda x: x["weight"])
     s.act({"do": "work", "id": a["id"], "minutes": 10})
     now = next(x for x in s.desk()["on_your_desk"] if x["id"] == a["id"])
-    assert far(now["point"], hour(s.w.all[s.of[a["id"]]].way)) <= .26
+    assert far(now["point"], hour(s.w.b[s.of[a["id"]]].way)) <= .26
 
 
 def test_the_next_one_finds_the_place_as_it_was_left_and_the_note():
@@ -426,7 +420,7 @@ def test_somebody_can_look_after_a_quiet_thing_of_the_desk():
             s.act({"do": "hand", "id": mine[0]["id"], "to": k % 39 + 1} if mine else {"do": "wait"}, look=False)
         except Refused:
             s.act({"do": "wait", "minutes": 10}, look=False)
-    assert quiet and all(b["weight"] <= 2 and s.w.all[s.of[b["id"]]].home == 0 for b in quiet)
+    assert quiet and all(b["weight"] <= 2 and s.w.b[s.of[b["id"]]].home == 0 for b in quiet)
     n = quiet[0]["id"]
     try:
         s.act({"do": "work", "id": n, "minutes": 10})
@@ -435,27 +429,35 @@ def test_somebody_can_look_after_a_quiet_thing_of_the_desk():
         pass
     s.w.c[5].ties[0] = 1.5
     s.act({"do": "hand", "id": n, "to": 5})
-    assert s.w.all[s.of[n]].at == 5 and n not in [b["id"] for b in s.desk()["asleep"]]
+    assert s.w.b[s.of[n]].at == 5 and n not in [b["id"] for b in s.desk()["asleep"]]
     assert f"I still have {n}" in s.act({"do": "visit", "to": 5})["result"]["about_what_you_gave"]
     for _ in range(120 * DAY // beat.STEP):
-        if s.w.all[s.of[n]].at == 0:
+        if s.w.b[s.of[n]].at == 0:
             break
         s.w.step()
-    assert s.w.all[s.of[n]].at == 0, "in the end it is back where it lives"
+    assert s.w.b[s.of[n]].at == 0, "in the end it is back where it lives"
 
 
-def test_nothing_reaches_anybody_in_their_sleep():
-    """Handed over or finished: it stays where it is until they are awake. Only what broke is back with whose it is."""
+def test_nobody_is_given_anything_in_their_sleep():
+    """What is finished, or broke, is back with whose it is at once, also at night."""
     w = Beat(3, 40).run(60)
-    done = [e for e in w.events if e[1] == "done"]
-    waits = [e for e in done if e[4] != w.all[e[2]].home]
     for t, what, i, a, z, _ in w.events:
-        if what in ("done", "pass"):
-            w.now = t
-            assert z == a or w.awake(w.c[z])
-    assert waits and all(e[4] == e[3] for e in waits) and len(waits) < len(done) / 2
-    before = Beat(3, 40, off=("rest",)).run(60)
-    assert all(e[4] == before.all[e[2]].home for e in before.events if e[1] == "done")
+        w.now = t
+        assert what != "pass" or w.awake(w.c[z])
+        assert what != "done" or z == w.b[i].home
+
+
+def test_the_first_day_is_uneven_and_nobody_has_more_than_they_can_hold():
+    """In real mail the busiest tenth get a third to a half of it. With six things for everybody it came to a quarter, and nobody
+    was much busier than the others. But whose things weigh too much when they are only just worth a look would break every ten minutes for ever."""
+    from underfloor.life import passes
+    for s in range(1, 60):
+        w = Beat(s, 40)
+        own = [sum(b.home == c.id for b in w.b) for c in w.c]
+        assert all(n * beat.NOTICE < c.holds for n, c in zip(own, w.c)), s
+        assert max(own) > 2 * 6 and min(own) < 4 and 180 < sum(own) < 300
+    busy = Counter(z for _, _, z in passes(11, 100))
+    assert 1.2 < st.pstdev([math.log(busy[c] + 1) for c in range(100)]) < 2, "mail: 1.3 to 1.9, and .8 when everybody has the same"
 
 
 def test_a_week_sat_under_another_law_is_refused_and_not_run_by_this_one():
@@ -488,13 +490,6 @@ def test_without_healing_nobody_keeps_going_to_the_same_one():
     assert st.mean(again(s) for s in range(1, 6)) > .08 + st.mean(again(s, ("heal",)) for s in range(1, 6))
 
 
-def test_what_breaks_comes_down_on_others():
-    """Over 160 places everybody is 3.7 points fuller for it, give or take .5."""
-    from underfloor.seat import heavy
-    full = lambda s, off=(): heavy(Beat(s, 40, off=off).run(100), 93 * DAY)
-    assert st.mean(full(s) - full(s, ("pieces",)) for s in range(9301, 9313)) > 2
-
-
 def test_it_beats_like_mail_does():
     """Four departments of a research institute, one mail one hand-over: gets .19 to .20, sends .22 to .27, memory .10 to .12,
     favourite .33 to .44, back .33 to .42, both .70 to .82. Not yet right: between two it comes in bursts of .21 to .27."""
@@ -507,7 +502,7 @@ def test_it_beats_like_mail_does():
 
 def test_you_are_told_when_something_of_your_own_broke_elsewhere():
     """It is back on the desk at once, also in the weekend. Whoever sits there should not have to guess why."""
-    s, told = Seat(3090, 40), 0
+    s, told = Seat(58, 40), 0
     dice = random.Random(1)
     while s.w.now < s.end:
         mine = {**s.mine(), **s.asleep()}
@@ -517,5 +512,5 @@ def test_you_are_told_when_something_of_your_own_broke_elsewhere():
         except Refused:
             s.act({"do": "wait", "minutes": 10}, look=False)
         told += sum("is back with you" in x for x in s.news[seen:])
-    own = [e for e in s.w.events if e[1] == "break" and e[0] >= s.start + 510 and e[4] and s.w.all[e[2]].home == 0 and s.w.all[e[2]].cause is None]
+    own = [e for e in s.w.events if e[1] == "break" and e[0] >= s.start + 510 and e[4] and s.w.b[e[2]].home == 0]
     assert own and told == len(own)

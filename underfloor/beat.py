@@ -8,29 +8,27 @@ direction in which it is any use, a limit to what it can hold, and ties. Four th
           That alone makes routines, each with a period of its own.
   carry   a carrier works on whatever presses most. Only the part that faces them comes off. What is left has turned and
           wants somebody else, unless it is too light to mention: then it is put down, and back with whose it is the sooner.
-          If they are asleep it waits where it is, for nothing reaches anybody in their sleep. On what faces away, work
-          makes it a little worse. The fuller the hands, the slower it goes, and most of what matters takes days.
+          On what faces away, work makes it a little worse. The fuller somebody is, the slower it goes, and most of what
+          matters takes days.
   pass    when somebody gets nowhere with it any more, it goes to whoever was good for this sort of thing before and is
           not full, or back to whose it is, who is always somebody one would ask. How heavy it is they do not consider.
           A tie is an arrow: how much, and for what. People can take one thing at a time, and nothing in their sleep; others wait for the one they want, and try again.
           When it ends well, everybody it went through hears who did it, and their arrow to that one grows that way,
           also if they had never met. When it breaks, the arrow to the one they gave it to shrinks. Time heals: slowly the arrows are again what they were.
-  break   when it is all together too much, the heaviest thing breaks. That is harm. The pieces land on everybody who
-          leans on the one it broke on, turned a little, so they do not look like what they came from. The thing itself
-          is still there.
+  break   when it is all together too much, the heaviest thing breaks. That is harm. The thing itself is still there, light
+          again, and back with whose it is.
 
 That is all. The desk is one of the carriers. Chance draws who is who on the first day and never speaks again.
-Seven more rules have been in here. Taking them out made no difference, or made it better (NOTES, 0.29.0 and 0.42.0).
-Taking out any of these does: `off` names them, for whoever wants to see. One does not: that what is finished waits for
-whoever sleeps ("rest"). It goes when the law next changes, for a change makes every saved week unreadable (NOTES, 0.43.2)."""
+The first day is uneven: some have much to look after, most have little, and who has much is also who people lean on.
+Nine more rules have been in here. Taking them out made no difference, or made it better (NOTES, 0.29.0, 0.42.0 and 0.44.0).
+Taking out any of these does: `off` names them, for whoever wants to see."""
 import cmath
 import math
 import random
 from dataclasses import dataclass, field
 
 DAY, STEP = 1440, 10
-LAW = 5                             # goes up when the law changes. A saved week can only be run by the law it was sat under
-SHARE = .1                          # how much of a break reaches somebody who leans on it with their whole weight
+LAW = 6                             # goes up when the law changes. A saved week can only be run by the law it was sat under
 DUST = .02                          # what is left of a finished thing
 NOTICE = .1                         # lighter than this and nobody looks at it
 MOVED = .15                         # how far what comes back has gone towards what was left of it
@@ -38,6 +36,8 @@ HEARD = .25                         # how much somebody counts for more once the
 PACE = .15                          # what somebody gets done in an hour at best. Most of what matters takes days
 SOONEST, LATEST = 7, 180            # days before a finished thing weighs 1 again when nobody looks after it
 HOME = .4                           # how far whose it is counts as somebody to go to, besides whom one trusts
+WIDE = .8                           # how much people differ in what they have to look after. 0: everybody the same
+ROOM = 1.7                          # what somebody can hold who has as much to look after as most
 HEAL = 30                           # days it takes to trust somebody again, mostly
 
 
@@ -46,10 +46,9 @@ class Burden:
     id: int
     at: int
     weight: float
-    pace: float                     # growth per day, as an exponent. Below zero it goes away by itself
+    pace: float                     # growth per day, as an exponent
     way: float
-    cause: int = None               # the burden it broke off
-    home: int = None                # where it comes back to when it has been put down
+    home: int                       # where it comes back to when it has been put down
     path: list = field(default_factory=list)
     first: float = 0                # the direction it had to begin with, and has again when it comes back
     tried: int = 0                  # minutes its carrier has been at it without getting anywhere
@@ -76,6 +75,11 @@ class Beat:
         self.now, self.events, self.choose, self.off, self.engaged, self.load = 0, [], choose, set(off), {}, [0] * carriers
         self.c = [Carrier(i, r.uniform(0, math.tau), PACE * r.lognormvariate(0, .4), r.lognormvariate(.5, .3)) for i in range(carriers)]
         known = [r.lognormvariate(0, 1) for _ in self.c]            # some are leaned on by many, most by hardly anybody
+        some = [k ** WIDE for k in known[1:]]
+        much = [1] + [k / sum(some) * (carriers - 1) for k in some]               # and those have much to look after
+        if "even" not in self.off:          # who has much can hold more: half of it hangs on who you are, half on what you have
+            for c, m in zip(self.c, much):
+                c.holds = (c.holds + ROOM * m) / 2
         for c in self.c:
             while len(c.ties) < 4:
                 j = r.choices(range(1, carriers), known[1:])[0]
@@ -87,9 +91,9 @@ class Beat:
         desk.hours, desk.days, desk.holds = (510, 1020), 5, 5
         desk.ties = {j: r.random() for j in range(1, carriers)}
         self.weighs = []                    # on everybody together, at every step
-        self.b, self.all = [], []           # all: also what is over, to look causes up in
+        self.b = []
         for i in range(carriers):
-            for _ in range(each):
+            for _ in range(each if "even" in self.off else int(each * much[i] + r.random())):
                 rare = r.random()           # what comes often you get good at; the rare thing may be anything
                 period = SOONEST * (LATEST / SOONEST) ** rare
                 self._new(i, math.exp(r.uniform(math.log(DUST), math.log(.3))), math.log(1 / DUST) / period, self.c[i].way + math.pi * r.uniform(-1, 1) * rare)
@@ -98,9 +102,8 @@ class Beat:
                 c.ties[j] *= cmath.rect(1, r.uniform(0, math.tau))
         self.first = [dict(c.ties) for c in self.c]
 
-    def _new(self, at, weight, pace, way, cause=None):
-        self.b.append(Burden(len(self.all), at, weight, pace, way, cause, at, [at], way))
-        self.all.append(self.b[-1])
+    def _new(self, at, weight, pace, way):
+        self.b.append(Burden(len(self.b), at, weight, pace, way, at, [at], way))
 
     def awake(self, c):
         return c.hours[0] <= self.now % DAY < c.hours[1] and self.now // DAY % 7 < c.days
@@ -128,7 +131,7 @@ class Beat:
                 self.carry(busy, c, self.load[c.id])
             for b in pile:
                 if b is not busy:
-                    b.weight = max(DUST, b.weight * math.exp(b.pace * STEP / DAY)) if b.pace > 0 or b.weight > DUST else 0
+                    b.weight *= math.exp(b.pace * STEP / DAY)
         for c in self.c:
             pile = [b for b in piles.get(c.id, []) if b.at == c.id]
             if sum(b.weight for b in pile) > c.holds:
@@ -139,7 +142,6 @@ class Beat:
                     c.ties[j] += (ties.get(j, 0) - c.ties[j]) / HEAL
                     if j not in ties and abs(c.ties[j]) < DUST:
                         del c.ties[j]       # forgotten
-        self.b = [b for b in self.b if b.weight > 0]
         self.now += STEP
 
     def habit(self, c, pressing):
@@ -153,7 +155,7 @@ class Beat:
         """Only the part that faces the carrier comes off. What is left has turned, and wants somebody else."""
         turn = b.way - c.way
         facing, aside = b.weight * math.cos(turn), b.weight * math.sin(turn)
-        did = c.speed * STEP / 60 / (1 + load)
+        did = c.speed * STEP / 60 / (1 + load / c.holds)
         if facing > 0:
             facing = max(0, facing - did)
             b.weight, b.way = math.hypot(facing, aside), c.way + math.atan2(aside, facing)
@@ -162,14 +164,11 @@ class Beat:
             b.weight += did * .1 * -math.cos(turn)
             b.tried += STEP
         if b.weight <= DUST or b.tried and b.weight <= NOTICE:      # done, or done enough. Then it is back the sooner
-            to = b.home if self.awake(self.c[b.home]) or "rest" in self.off else c.id
-            self.log("done", b, c.id, to)
+            self.log("done", b, c.id, b.home)
             self.learn(b, c.id)
-            if b.cause is None and "moved" not in self.off:
+            if "moved" not in self.off:
                 b.first += MOVED * math.remainder(b.way - b.first, math.tau)
-            b.weight, b.way, b.at, b.path, b.tried = max(DUST, b.weight), b.first, to, [b.home] if to == b.home else [b.home, to], 0
-            if b.cause is not None:         # a piece can be over. What it broke off cannot
-                b.weight = 0
+            b.weight, b.way, b.at, b.path, b.tried = max(DUST, b.weight), b.first, b.home, [b.home], 0
 
     def _likes(self, c, j, b):
         """How much somebody would like to give this one that thing: what they were good for, as far as there is room."""
@@ -207,16 +206,9 @@ class Beat:
 
     def snap(self, b):
         c = self.c[b.at]
-        self.log("break", b, b.cause, b.at)
+        self.log("break", b, None, b.at)
         self.learn(b)
-        whole = b.weight
-        b.weight, b.tried, b.at, b.path, b.way = (NOTICE if b.cause is None else 0), 0, b.home, [b.home], b.first     # a break lets the pressure out. The cause stays
-        if "pieces" in self.off:
-            return
-        for other in self.c:                # it comes down on whoever leans on this one, as hard as they lean
-            piece = whole * SHARE * abs(other.ties.get(c.id, 0))
-            if piece >= NOTICE:
-                self._new(other.id, piece, -abs(b.pace), b.way + (.9 if other.id % 2 else -.9), b.id)
+        b.weight, b.tried, b.at, b.path, b.way = NOTICE, 0, b.home, [b.home], b.first       # it lets the pressure out. The cause stays
 
     def run(self, days):
         end = self.now + days * DAY
@@ -241,23 +233,19 @@ def page(seed=11, carriers=100, weeks=13):
             for c in w.c:
                 load[c.id].append(round(now[c.id] / c.holds, 2))
 
-    def root(i):
-        while w.all[i].cause is not None:
-            i = w.all[i].cause
-        return i
-    week = [[t - start, what, b, a, z, root(b)] for t, what, b, a, z, _ in w.events if t >= start]
+    week = [[t - start, what, b, a, z, b] for t, what, b, a, z, _ in w.events if t >= start]
     calls = [e for e in week if e[1] == "pass" and e[4] == 0]
     before, again = set(), 0
     for e in calls:
         again += e[5] in before
         before.add(e[5])
-    broke, heard = [e for e in week if e[1] == "break"], {root(b) for _, what, b, _, z, _ in w.events if what == "pass" and z == 0}
+    broke, heard = [e for e in week if e[1] == "break"], {b for _, what, b, _, z, _ in w.events if what == "pass" and z == 0}
     near = Counter(e[3] for e in calls)
     rest = sorted(range(1, carriers), key=lambda c: (-near[c], c))
     size = Counter(e[5] for e in week if e[1] != "done" and e[5] in {c[5] for c in calls} & {b[5] for b in broke}) or Counter(e[5] for e in week if e[1] != "done")
-    roots = {e[5]: [w.all[e[5]].home, math.log(1 / DUST) / w.all[e[5]].pace] for e in week}
+    roots = {e[5]: [w.b[e[5]].home, math.log(1 / DUST) / w.b[e[5]].pace] for e in week}
     data = {"len": 7 * DAY, "order": rest[1::2][::-1] + [0] + rest[::2], "load": load, "events": week, "roots": roots, "pick": size.most_common(1)[0][0] if size else None,
-            "sums": [["times somebody came to the desk", len(calls)], ["of those, about something it had this week already", again], ["brought by somebody else than where it lives", sum(w.all[e[5]].home != e[3] for e in calls)],
+            "sums": [["times somebody came to the desk", len(calls)], ["of those, about something it had this week already", again], ["brought by somebody else than where it lives", sum(w.b[e[5]].home != e[3] for e in calls)],
                      ["breaks", len(broke)], ["of those, from something the desk has never heard of", sum(e[5] not in heard for e in broke)], ["things finished, mostly by whoever had them", sum(e[1] == "done" for e in week)]],
             "foot": f"Made by underfloor/beat.py, seed {seed}, week {weeks + 1}. Chance only decided who was who on the first day. The rules fit on two pages and do not contain one word about what any of it is."}
     return (Path(__file__).parent / "static" / "beat.html").read_text().replace("/*DATA*/null", json.dumps(data, separators=(",", ":")))
