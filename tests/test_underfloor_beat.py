@@ -476,6 +476,25 @@ def test_nothing_in_the_law_can_be_missed():
     assert month(("heard",))[1] > 1.4 * went and month(("moved",))[1] < .7 * went
 
 
+def test_without_healing_nobody_keeps_going_to_the_same_one():
+    def again(seed, off=()):
+        w, last, same = Beat(seed, 60, off=off).run(119), {}, []
+        for t, what, i, a, z, _ in w.events:
+            if what == "pass":
+                if (i, a) in last and t >= 63 * DAY:
+                    same.append(last[i, a] == z)
+                last[i, a] = z
+        return st.mean(same)
+    assert st.mean(again(s) for s in range(1, 6)) > .08 + st.mean(again(s, ("heal",)) for s in range(1, 6))
+
+
+def test_what_breaks_comes_down_on_others():
+    """Over 160 places everybody is 3.7 points fuller for it, give or take .5."""
+    from underfloor.seat import heavy
+    full = lambda s, off=(): heavy(Beat(s, 40, off=off).run(100), 93 * DAY)
+    assert st.mean(full(s) - full(s, ("pieces",)) for s in range(9301, 9313)) > 2
+
+
 def test_it_beats_like_mail_does():
     """Four departments of a research institute, one mail one hand-over: gets .19 to .20, sends .22 to .27, memory .10 to .12,
     favourite .33 to .44, back .33 to .42, both .70 to .82. Not yet right: between two it comes in bursts of .21 to .27."""

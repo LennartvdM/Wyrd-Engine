@@ -21,7 +21,8 @@ direction in which it is any use, a limit to what it can hold, and ties. Four th
 
 That is all. The desk is one of the carriers. Chance draws who is who on the first day and never speaks again.
 Seven more rules have been in here. Taking them out made no difference, or made it better (NOTES, 0.29.0 and 0.42.0).
-Taking out any of these does: `off` names them, for whoever wants to see."""
+Taking out any of these does: `off` names them, for whoever wants to see. One does not: that what is finished waits for
+whoever sleeps ("rest"). It goes when the law next changes, for a change makes every saved week unreadable (NOTES, 0.43.2)."""
 import cmath
 import math
 import random

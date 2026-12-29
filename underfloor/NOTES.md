@@ -7,6 +7,29 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## Two rules tried, three weighed again. The law stays as it is (0.43.2)
+**Carrying together does not go in.** Nobody takes more than they have room for, the rest stays where it was, and each part goes its own way.
+| | beat (100 people) | the place | knowing everything is ahead of blind by (30 places) |
+|---|---|---|---|
+| law 5 | | about 40% full | 3.9 points |
+| takes what there is room for | the same to .02 (3 places) | about 40% full | **1.5 points** |
+| takes half of what there is room for | not measured | **92% full** within two months, 100 to 180 breaks a week | |
+
+Mail cannot choose between the first two. The game can: if a thing always fits somewhere, it matters less where it goes. That a thing is too heavy for everybody is part of what makes the desk worth sitting at.
+Why halves drown a place I know only in part. Everybody who gets a thing first tries for an hour, however small it is. With ten minutes of trying one place in three stays dry, the other two drown all the same.
+
+**Healing, the pieces and the rule for the weekend.** Below, under law 5, it says that these hardly show and are the next to go. For two of the three that was wrong: I had looked at 60 people and at breaks only.
+| taken out | what happens |
+|---|---|
+| healing | a thing goes through 9.5 hands instead of 3.7, back to whoever came last .26 to .11 (mail .36), favourite .36 to .29. **Stays** |
+| pieces | nothing in the beat. But everybody is 3.7 points less full (+- .5, 160 places, 123 of them the same way). It is all that a break costs anybody else. **Stays** |
+| the weekend ("rest") | .4 +- .3 points. Nothing in the beat, in the breaks or in a year. **Goes, with the next change of the law** |
+
+Both that stay now have a test. On the way I believed for half an hour that the pieces double the luck in a week. That was four disasters in 24 places: the median place has 1.1 with and .95 without. Use the median of places, or many.
+**Waiting for a next change of the law** (each too small to draw the exam again for): "rest" out, and perhaps "who gets nowhere with it counts for a little less".
+
+**Next:** the beat is right about people and wrong about pairs and about the busiest tenth. Both may be one thing: here a thing can go back and forth between two who can do nothing with it, and there is nobody everybody goes to. Look at who the busiest in the mail are (do they finish things, or pass them on?) before trying another rule.
+
 ## Can it be learned from one's own result? Perhaps (0.43.1)
 One agent sat at three places that are not in the exam, one after the other, and heard only the ordinary verdict each time. Then it wrote a page for a colleague.
 | practice week | gave away | ahead of blind | luck |
@@ -36,7 +59,6 @@ Better, and not shown: just anybody does as well as 65 one time in eight. Who pr
 
 The first only makes them go round in threes. The second is right in spirit (people do learn who not to ask) and it is half a step forward and a quarter back, for one more rule and an exam to be drawn again. Not in. If the law changes for another reason, take it along.
 
-**Next:** what is too heavy for anybody cannot be shared here, only broken. In life that is what people do: "you take this half". Does a law in which a heavy thing can be carried by two still have the same beat, and are there fewer rules then instead of more (the pieces of a break are already such a thing)?
 
 ## Law 5: most of what matters takes days (0.43.0)
 **First the yardstick, because two of the three complaints about law 4 were mine and not the law's.**
