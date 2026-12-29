@@ -7,6 +7,24 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## Nearly all the harm comes from who knows nobody (0.50.0)
+It began as one more mend for the to and fro: whoever knows nobody for a thing asks those they know whom they would go to. As a law it is no good: at eight places .26 +- .07 further from the mail, and "new" only goes from 2 to 3 in 100 (mail 9). Out.
+
+But breaks went from 20 a week to .2. So that was looked at by itself, at other places (median breaks a week, eight places each, 12 weeks):
+| who goes where when they know nobody | 40 people | 100 people |
+|---|---|---|
+| the law: nowhere, they go on sitting on it | 7.2 | 23.3 |
+| to whom those they know would go to | .2 | .5 |
+| to just any stranger | .1 | .1 |
+| to the best there is in the whole place | .0 | .3 |
+| only a quarter, half of the people do it | | 15.6, 9.7 |
+
+**It does not matter to whom, only that they go.** With 40 people it is ten hand-overs a week out of a thousand. Everybody together is a quarter less full for it. After two years (60 people, four places) it is the same: 5 to 16 against 0 to 2.
+
+It is not in the law, for the mail does not look like that. It is a trial for the owner: `beat --ask` (`ask.py`, and `ask=` in `Beat`: the share of the people who do it). With `ask=0` the law is the same to the last event, so it is still law 10 and the exam stands.
+
+**Next:** the desk could do this for others: tell somebody whom to go to, instead of carrying it there. It is the one thing a subject cannot do now, and by this table worth more than all it can. Would an agent find it? And what do people in the mail do who know nobody? They do find somebody new, 9 times in 100.
+
 ## What does not end the to and fro, and five agents who aim well and are too slow (0.49.1)
 **Five agents sat the exam of law 10**, 40 people: **55** of 100 blind weeks, chance 36 in 100. No better than blind.
 | per week | gave away | the first two days | desk, how full | on Friday evening | fit | beats |
@@ -34,7 +52,7 @@ The zigzag is the same, and nobody put it in: whoever began goes on sooner. But 
 
 **Mended:** on a visit somebody said "I still have c25" and was shown with nothing: it was too light to be seen. They say so now.
 
-**Next:** somebody whose own it is and who knows only one person for it. In the mail people find somebody new (9% of what is given in the second half is between two who never had to do with each other; in the law 1 to 3). Perhaps that is the same fault: nobody here ever meets anybody.
+**Next:** somebody whose own it is and who knows only one person for it. In the mail people find somebody new (9% of what is given in the second half; in the law 1 to 3). See above for what came of it.
 
 ## Law 10: what is no use to you, you give straight back (0.49.0)
 **The question** had been open since the first comparison: why does it go back so seldom to whoever last came? This time the mail was asked first *when* it goes back.

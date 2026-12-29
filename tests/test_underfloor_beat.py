@@ -549,6 +549,15 @@ def test_what_you_give_to_who_is_no_use_for_it_comes_back_and_you_are_told():
     assert s.where[max((n for n, k in s.names.items() if k == b.id), key=lambda n: int(n[1:]))]["you_knew_it_as"] == i
 
 
+def test_where_people_ask_around_hardly_anything_breaks_and_the_law_itself_does_not_change():
+    from underfloor.ask import text, trial
+    assert Beat(4, 40).run(20).events == Beat(4, 40, ask=0).run(20).events and not Beat(4, 40).ask
+    rows = trial(40, (1, 2, 3, 4), (0, 1))
+    law, asked = (st.mean(r["breaks"] for r in rows if r["share"] == x) for x in (0, 1))
+    assert law > 3 and asked < law / 4
+    assert "nobody (the law)" in text(rows, 40) and "everybody" in text(rows, 40)
+
+
 def test_nobody_goes_away_from_something_that_still_weighs():
     """An agent at the exam noticed it: people were gone and still had things. They went when one of theirs was done, whatever else they had."""
     w, seen = Beat(5, 40).run(182), 0

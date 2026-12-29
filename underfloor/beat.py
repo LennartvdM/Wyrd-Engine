@@ -74,7 +74,7 @@ class Carrier:
 class Beat:
     """events: (minute, what, burden, from, to, weight). Everything there is to know is in them."""
 
-    def __init__(self, seed, carriers=40, each=4, choose=None, off=()):
+    def __init__(self, seed, carriers=40, each=4, choose=None, off=(), ask=0):
         r = random.Random(seed)
         self.ways = []                      # the direction each thing had when its event happened, for the owner
         self.now, self.events, self.choose, self.off, self.engaged, self.load, self.gone = 0, [], choose, set(off), {}, [0] * carriers, set()
@@ -95,6 +95,8 @@ class Beat:
         desk = self.c[0]
         desk.hours, desk.days, desk.holds = (510, 1020), 5, 5
         desk.ties = {j: r.random() for j in range(1, carriers)}
+        # not in the law, for the mail does not have it. A trial for the owner (ask.py): the share of the people who do this
+        self.ask = set(random.Random(f"{seed}/ask").sample(range(carriers), round(ask * carriers)))
         self.weighs = []                    # on everybody together, at every step
         self.b = []
         for i in range(carriers):
@@ -203,6 +205,9 @@ class Beat:
 
     def hand(self, b, c, to=None):
         open_to = [(w, -j) for j in {*c.ties, b.home} if j != c.id and (w := self._likes(c, j, b)) > .1] if to is None else []
+        if to is None and not open_to and c.id in self.ask:
+            open_to = [(min(1, abs(t)) * w, -j) for k, t in c.ties.items() for j in self.c[k].ties
+                       if j != c.id and self.awake(self.c[j]) and (w := self._likes(self.c[k], j, b)) > 0]
         if to is None and not open_to:
             return None
         j = -max(open_to)[1] if to is None else to
