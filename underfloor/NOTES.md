@@ -28,7 +28,7 @@ In the mail it hardly falls: whoever it is with, it is with for long. In the law
 | the same, and *mutual*: who is given something gets to know who gave it, for the opposite (.25) | 13.8 | 3.2 | .66 | 7 | 1.71 |
 
 - *Own people* is what makes contacts few and lasting. One rule, no number of its own.
-- **With *mutual* at .5 or more the endless to and fro is gone** (not at .25), the oldest error of all, one hand-over in six. Why was not looked into. But then it goes back to whoever came last far too seldom.
+- **With *mutual* at .5 or more the endless to and fro is gone** (not at .25, and not with the rule "back" still in), the oldest error of all, one hand-over in six. But then it goes back to whoever came last far too seldom. **This was not new:** it stands under law 8 further down ("learns that the giver is no use for that sort of thing"), with the same gain and the same price. Read these notes for the idea before trying it, not after.
 - So circles can be had with the desk still there. Last round it looked as if they could not.
 
 **The duel.** Every row above was held against a law whose numbers had been tuned. So: both laws the same 45 tries at their numbers (2 places each), the best six of each on 8 places neither had seen, all 27 measures together.
@@ -40,7 +40,11 @@ In the mail it hardly falls: whoever it is with, it is with for long. In the law
 
 **Not in the law.** Two rules more and two numbers more for nothing. In its favour: the only one with circles. Against the duel: the new law has two more numbers to find in as many tries, and 45 is few for either; eight places do not tell .97 from 1.06. It is no proof that the idea is wrong, but the rule here is that a change has to earn its place.
 
-**Next:** why does *mutual* end the to and fro? If that is found, perhaps there is a way to it that leaves "goes back to whoever came last" alone. And the six new measures belong in `beat --against`; two are there.
+**Why does it go to and fro? Not for the reason I found** (`fro.py`, `turn.py`). When one thing goes more than ten times between the same two, those two stand nearly opposite each other (median 155 of 180 degrees; by chance 90). What is left then faces neither, and each takes a sliver off it. It looked like the whole story: a thing that never changes, between two who can both do nothing with it. So let the thing change: what lies about turns by itself, each at its own pace, up to .1, .3, 1, 3 or 6 radians a day. 6 places: endless 18.0 without, 17.3 to 20.0 with. **No difference at all.** And the rows hold 4.5 different things on average; the commonest is half of it. So it is the two people who are stuck and not the thing. Not in.
+
+**In `beat --against` now** (0.54.0): `lasts`, the share that goes to one with whom they had to do twenty weeks before.
+
+**Next:** leave the to and fro alone; several rounds have gone into it. Look at what the subject meets: nothing at the desk has been played by an agent since 0.51, and none of the trials since changed what they see.
 
 ## Habit is a rut, and one in a hundred is enough to get out of it (0.53.0, `beat --stray`)
 What does even a blind week do that habit does not? The desk was changed one step at a time for a week, then back to habit. 40 people, 32 places, breaks a week against a week of habit (`real11/steps.py`, `dose.py`):

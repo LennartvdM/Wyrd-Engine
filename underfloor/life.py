@@ -184,6 +184,25 @@ def circles(log, each=None, seed=1):
     return 2 * len(often) / len(people), true / by_chance if by_chance else None
 
 
+def lasts(log, day=DAY, apart=5, each=10, seed=1):
+    """Of what somebody passes on, the share that goes to one with whom they already had to do in the four weeks that began twenty weeks
+    before. Counted among those who were there both times, with as much said by each in both: who says more is found again sooner."""
+    dice, blocks, start = random.Random(seed), defaultdict(list), log[0][0]
+    for t, a, b in log:
+        blocks[int((t - start) // (28 * day))].append((a, b))
+    take = each * len({x for e in log for x in e[1:]})
+    blocks = {i: dice.sample(x, min(take, len(x))) for i, x in blocks.items()}
+    there = {i: {p for e in x for p in e} for i, x in blocks.items()}
+    out = []
+    for i in blocks:
+        if i - apart in blocks:
+            both, met = there[i] & there[i - apart], {frozenset(e) for e in blocks[i - apart]}
+            now = [frozenset(e) in met for e in blocks[i] if both.issuperset(e)]
+            if len(now) >= 50:
+                out.append(sum(now) / len(now))
+    return statistics.mean(out) if out else None
+
+
 def against(log, seeds=(11, 12, 13)):
     """What a real record and places of the same size under the law have in common, as text for the owner."""
     n = len({x for e in log for x in e[1:]})
@@ -204,4 +223,7 @@ def against(log, seeds=(11, 12, 13)):
         have = [x[k] for x in there if x[k]]
         if here[k] and have:
             out.append(f"{what:68}{here[k]:>8.1f}{'':>10}{f'{min(have):.1f} to {max(have):.1f}':>16}" + ("" if min(have) / far <= here[k] <= max(have) * far else "   far off"))
+    here, there = lasts(log, 86400), [x for r in runs if (x := lasts(r)) is not None]
+    if here is not None and there:
+        out.append(f"{'it goes to one they already had to do with twenty weeks before':68}{f'{100 * here:.0f}%':>8}{'':>10}{f'{100 * min(there):.0f}% to {100 * max(there):.0f}%':>16}" + ("" if min(there) - .1 <= here <= max(there) + .1 else "   far off"))
     return "\n".join(out + ["", "Bursts: 0 is as chance would have it, 1 is all at once. Times what chance gives: 1 is chance. Shuffled: the same hand-overs at each other's moments.", "Far off: more than .1, or 10 of 100, outside what the places under the law come to."])

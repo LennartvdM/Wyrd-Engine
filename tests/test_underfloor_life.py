@@ -83,3 +83,12 @@ def test_circles_are_seen_and_chance_is_none():
     anybody = [(i, a := dice.randrange(60), (a + dice.randrange(1, 60)) % 60) for i in range(6000)]
     assert circles(teams)[1] > 3 and .8 < circles(anybody)[1] < 1.25
     assert circles(anybody, 10)[0] < circles(anybody)[0], "who says less meets fewer"
+
+
+def test_who_keeps_the_same_few_is_told_from_who_changes_them():
+    from underfloor.life import lasts
+    dice = random.Random(3)
+    keeps = [(i * 40, a := dice.randrange(60), (a + dice.randrange(1, 4)) % 60) for i in range(8000)]
+    changes = [(i * 40, a := dice.randrange(60), (a + 1 + i // 1000 * 4 + dice.randrange(3)) % 60) for i in range(8000)]
+    assert lasts(keeps) > .85 and lasts(changes) < .3
+    assert lasts(keeps[:2000]) is None, "too short a record to say"
