@@ -7,6 +7,41 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## People keep the same few, and a new law that was not better (trials, nothing in the law)
+What keeps people in the mail with the same few? 100 people, weeks 27 to 52. Scripts: `real11/stay.py`, `keep.py` to `keep4.py`, `duel.py`.
+
+**Asked of the mail first:** blocks of four weeks, as much said by each in every block. Of the hand-overs, how many go to one with whom they already had to do ...
+| | with how many in four weeks | the block before | five blocks before |
+|---|---|---|---|
+| mail, four departments | 4.1, 5.3, 4.8, 4.4 | .80, .83, .67, .88 | .75, .80, .61, .85 |
+| law 10, four places | 7.2 to 7.8 | .75 to .79 | .53 to .64 |
+
+In the mail it hardly falls: whoever it is with, it is with for long. In the law it drifts. With contacts, circles and "met once" that makes six measures the 21 do not see, and law 10 is off in nearly all of them.
+
+**What each change does** (4 places each, so only the big differences count; distance over the old 21, law 10: 1.32):
+| change | contacts | circles | five blocks | breaks | distance |
+|---|---|---|---|---|---|
+| none | 17.3 | 1.3 | .59 | 27 | 1.32 |
+| *own people*: one hears who did it only if one knows them. Else the one it was given to gets the credit | **9.2** | 2.2 | **.78** | 65 | 1.77 |
+| *introduced*: also if the one it was given to knows them, for half | 15.8 | 1.4 | .58 | 26 | 1.15 |
+| own people, "back" taken out, begin with those who sit near | 11.9 | **3.6** | .70 | 17 | 2.02 |
+| the same, and *mutual*: who is given something gets to know who gave it, for the opposite (.25) | 13.8 | 3.2 | .66 | 7 | 1.71 |
+
+- *Own people* is what makes contacts few and lasting. One rule, no number of its own.
+- **With *mutual* at .5 or more the endless to and fro is gone** (not at .25), the oldest error of all, one hand-over in six. Why was not looked into. But then it goes back to whoever came last far too seldom.
+- So circles can be had with the desk still there. Last round it looked as if they could not.
+
+**The duel.** Every row above was held against a law whose numbers had been tuned. So: both laws the same 45 tries at their numbers (2 places each), the best six of each on 8 places neither had seen, all 27 measures together.
+| | all 27 | the old 21 | the 6 new | circles | breaks |
+|---|---|---|---|---|---|
+| law 10 as it is | 1.03 | **.81** | 1.80 | 1.3 | 24 |
+| law 10, best other numbers (HEARD .092, HEAL 23, PACE .326, HOME .53) | **.97** | .90 | 1.21 | 1.4 | 38 |
+| the new law, best numbers (HEARD .054, HEAL 102, MUT .18, INTRO .25) | 1.06 | 1.06 | 1.06 | **3.2** | 14 |
+
+**Not in the law.** Two rules more and two numbers more for nothing. In its favour: the only one with circles. Against the duel: the new law has two more numbers to find in as many tries, and 45 is few for either; eight places do not tell .97 from 1.06. It is no proof that the idea is wrong, but the rule here is that a change has to earn its place.
+
+**Next:** why does *mutual* end the to and fro? If that is found, perhaps there is a way to it that leaves "goes back to whoever came last" alone. And the six new measures belong in `beat --against`; two are there.
+
 ## Habit is a rut, and one in a hundred is enough to get out of it (0.53.0, `beat --stray`)
 What does even a blind week do that habit does not? The desk was changed one step at a time for a week, then back to habit. 40 people, 32 places, breaks a week against a week of habit (`real11/steps.py`, `dose.py`):
 | the desk that week | hands over | to how many people | weeks 2-4 after | 5-13 |
