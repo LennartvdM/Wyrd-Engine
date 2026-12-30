@@ -39,7 +39,7 @@ tells: what they say about it. All of it is true. How much somebody tells you de
 you_knew_it_as: it is the same thing you had or saw before, under that name. Things turn, and are then called something else.
 about_what_you_gave: on a visit, what they say became of things you gave them. Also true, and also a matter of trust.
 asleep: things of your own that weigh next to nothing now. They always come back, also at night and in the weekend, when you are not there. You can give one to somebody before it does. What somebody finishes is back with whose it is at once, and so is what breaks.
-The others do as people do. Most of what matters takes them hours or days, and the fuller somebody is the slower it goes. Who looks at something they were given and sees that they are no use for it gives it straight back, unless it is their own; it may be a while before they look. What they get nowhere with they give to whoever they believe is good for it and is not full (whether this one still fits they do not ask), or back to whose it is. Who has finished something of their own and has nothing else on is gone, and takes nothing from anybody, you included, until something weighs on them again: on a visit you see that as gone. They may be quite empty. What somebody has done well makes others come to them. Somebody who is engaged is just being given something by somebody else: ten minutes later they are not. When everybody is full nobody takes anything over. What comes back is seldom quite the same as the last time.
+The others do as people do. Nobody begins for a trifle: somebody starts when what they have is together about a quarter of what they can hold, and then goes on until it is done or given away. Before that things just lie there, also what you gave them. Most of what matters takes them hours or days, and the fuller somebody is the slower it goes. Who looks at something they were given and sees that they are no use for it gives it straight back, unless it is their own; but they only look once they have begun. What they get nowhere with they give to whoever they believe is good for it and is not full (whether this one still fits they do not ask), or back to whose it is. Who has finished something of their own and has nothing else on is gone, and takes nothing from anybody, you included, until something weighs on them again: on a visit you see that as gone. They may be quite empty. What somebody has done well makes others come to them. Somebody who is engaged is just being given something by somebody else: ten minutes later they are not. When everybody is full nobody takes anything over. What comes back is seldom quite the same as the last time.
 and_small_things: how many more there are, each too light to notice. They count towards how full somebody is.
 You go home at 17:00 and are back at 08:30 on the next working day. What you were doing then stops, and what lies on your desk goes on without you.
 Things break when it gets too much for somebody, here or elsewhere. That is harm, and people trust whoever gave it to them less. You will be judged by how much weighs on everybody in the whole place together in these seven days, weekend and nights included: all of it together, in percent of what all of them together can hold, you too. So with whom a thing lies does not count, only how heavy it is. What broke goes on counting for the rest of the week as if it still lay there, so to let things break is no way out. What you do can move that number by a few percent at most, and it counts. When it is over you are told, also what broke."""
@@ -327,7 +327,7 @@ class Seat:
         if do in ("work", "hand"):
             b = self.mine().get(a.get("id")) or do == "hand" and self.asleep().get(a.get("id"))
             if not b:
-                raise Refused("That is not on your desk.")
+                raise Refused("It is asleep: there is nothing to work on yet. You can give it to somebody." if a.get("id") in self.asleep() else "That is not on your desk.")
         if do == "work":
             minutes = a.get("minutes", 60)
             if not isinstance(minutes, int) or not 10 <= minutes <= 480:
@@ -340,6 +340,7 @@ class Seat:
             broke = any(f"  {a['id']} slips" in x for x in self.news[seen:])
             said = "It broke." if broke else "Hardly anything is left of it. It is your own, so it will be back." if gone and b.at == b.home == me else "It is done." if gone else "It is lighter, and what is left has turned." if b.weight < was * .97 and abs(b.way - way) > .5 else "It gets lighter." if b.weight < was * .97 else "It gets heavier." if b.weight > was * 1.02 else "It makes no difference."
             if w.now // DAY != t // DAY:
+                said = "It has grown since you went home. That says nothing about your work." if said == "It gets heavier." else said
                 said = f"{'That was the day.' if t % DAY + minutes // STEP * STEP <= SHUT else 'The day was over before you were.'} This morning: {said[0].lower() + said[1:]}"
         elif do == "hand":
             to = self._who(a.get("to"))

@@ -7,7 +7,54 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
-## People begin late and then clear the lot: the best lead for law 12, not in yet (after 0.60.0)
+## Law 12: nobody begins for a trifle (0.61.0)
+**One rule in, three numbers changed.** Somebody starts when what presses on them is together a quarter of what they can hold (START .25), and then goes on until nothing presses. It fills up, tips over and empties: the same shape as everything else in here. With it: work twice as fast (PACE .25 to .5, for it was made slow only to get slow waves, and this makes them by itself), less learned from hearsay (HEARD .12 to .05), and four acquaintances on the first day instead of two (KNOW).
+
+**Why everything went to three or four people** (the question the lead below ended with). Not to who had most to begin with, but to whom people had come to trust. HEARD .05 alone: busiest tenth .57 to .53 but breaks doubled; KNOW 4 alone: breaks 29 to 12; the two together .48, breaks 24. Then on places never used, 33 measures, against law 11 on the same places:
+| | places | all 33 | the 27 old ones | breaks a week (law 11) |
+|---|---|---|---|---|
+| used to choose between five versions | 16 | -.37 +- .09 | -.29 +- .11 | 36 (31) |
+| **not used to choose** | 10 | **-.17 +- .10** | -.04 +- .13 | 27 (24) |
+| **not used to choose** | 16 | **-.26 +- .05** | -.12 +- .08 | 34 (29) |
+
+So the first line was partly luck, as always. The distance of one place to a record is now 1.26 to 1.39 on the 33; one real record to another 1.02; law 11 1.52 to 1.56. On the 27 old ones alone, 16 places of 150: to the factory 1.14 (was .98), to the departments 1.12 (was 1.29). It now lies between the two instead of beside one of them.
+| | law 11 | law 12 | five records |
+|---|---|---|---|
+| begin by giving after a silence | .78 | **1.05** | .88 to 1.11 |
+| still together after twenty weeks | .55 | **.70** | .48 to .86 |
+| acquaintances | 17.7 | 12.5 | 8 to 20 |
+| the next within ten minutes, times chance | 1.0 | 2.0 | 2.9 to 9.2 |
+| answer within the hour | .41 | .44 | .51 to .65 |
+| busiest tenth | .43 | *.48* | .28 to .43 |
+| endless | .17 | **.18** | .01 to .04 |
+
+**Not in:** "what else would go to that one goes along" (it halves the gap in one number and is not needed). **"Gone" stays, by a rule set beforehand:** at ten places it seemed superfluous (-.18 without, -.17 with), so: out, unless .1 or more worse at 16 fresh ones. It was .14 worse. What it does now is another thing than what it came for: without it everything goes to the same one (.48 against .35); waking people up is done by START. Without "room" .28 +- .12 worse, without "heard" .47 +- .08. **Without the arrow** (trust in somebody whatever the thing is) **the mail is matched no worse** (-.07 +- .04) and a third as much breaks: it is not in for the mail's sake but because it is what there is to find out about people. Known now, and said here.
+
+**The game became fairer, and I had not looked for it.** What does whoever knows everything gain on blind, in times what luck alone does?
+| | 40 people | 100 people |
+|---|---|---|
+| law 11 | .2 (better at 50 of 80 places) | 2.8 |
+| **law 12** | **1.6 (78 of 80)** | 2.7 (30 of 30) |
+
+Presumably: a thing given to the right one used to lie among trifles they were always at; now those are left lying. Not looked into.
+
+**The exam is drawn again** at places never used (80 of 40, 30 of 100). Of 100 blind weeks beaten: knows everything 97 and 100, the script **96 and 78**, nobody 0. So with 40 there is nothing above good order. With 100 in a second week: 76 knowing nobody, 91 remembering. It is no longer true that the first week with 100 says nothing, and the texts say so. Telling people blindly now helps with 100 as well (30 times: -.57 +- .18, luck .7), so the judge lets the blind ones tell there too; the exception is gone. Asking around and straying help less than they did (13 breaks a week to 1 or 2 when everybody asks; 13 to 8 when 3 in 100 stray). Scripts: `real12/start*.py`, `real13/`.
+
+**Foretold before anybody sat:** five agents who have never played, one at each desk with 40 people, the usual brief: about 80 of 100 (55 under law 10), and below the script (96), because they are slow.
+
+**What came of it: 91 of 100** (100, 100, 100, 100, 55; blind does that less than once in 1000 times). More than foretold, and still below the script.
+| | beats | gave away | fits better than | own work |
+|---|---|---|---|---|
+| five under law 10 (0.49.1) | 55 | 46 | 85 of 100 | |
+| **five under law 12** | **91** | 43 | 88 of 100 | 10 hours |
+| the script | 96 | 89 | | none |
+
+They did the same as those before them, with the same brief, and it now shows. So the 55 said less about the agents than about the place. (Other desks and other agents, so not a clean pair; the .2 to 1.6 above is, and says the same.) One of them put the new rule to use by itself: "preferably tipping them past a quarter full so they began". The one who came to 55 "spent many 20-minute rounds on 2-weight items": the most hours of own work.
+Mended after it: work that ran into the night said "it gets heavier", and two read that as being of no use; working on something asleep said "not on your desk". Heard again: the end says how many things broke and tells of one.
+
+**Next:** the oldest fault is now the only one that is far off in the owner's table: endless. And the same five with 100 people.
+
+## People begin late and then clear the lot: how law 12 was found (after 0.60.0)
 **The question was** what makes people busy together in life, if not trifles. **Sittings.** What did somebody do in the hour before they pass something on, times what the shuffled record gives (`before.py`)?
 | | factory | institute | law 11 |
 |---|---|---|---|

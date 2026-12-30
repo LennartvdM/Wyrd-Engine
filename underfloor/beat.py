@@ -1,11 +1,13 @@
 """One law for everyday trouble. It does not know what any of it is.
 
 There are burdens and there are carriers. A burden has a weight, a pace and a direction. A carrier has a little time, a
-direction in which it is any use, a limit to what it can hold, and ties. Four things can happen:
+direction in which it is any use, a limit to what it can hold, and ties. Five things can happen:
 
   grow    a burden nobody is working on changes by its own pace. Nothing is ever quite finished, so what was put down
           starts again from almost nothing, and never quite the same: it has moved a little towards what was left of it.
           That alone makes routines, each with a period of its own.
+  begin   nobody begins for a trifle. Somebody starts when what presses on them is together a quarter of what they can hold,
+          and then goes on until nothing presses any more. That alone makes busy hours and quiet days.
   carry   a carrier works on whatever presses most. Only the part that faces them comes off. What is left has turned and
           wants somebody else, unless it is too light to mention: then it is put down, and back with whose it is the sooner.
           On what faces away, work makes it a little worse. The fuller somebody is, the slower it goes, and most of what
@@ -30,18 +32,19 @@ import random
 from dataclasses import dataclass, field
 
 DAY, STEP = 1440, 10
-LAW = 11                            # goes up when the law changes. A saved week can only be run by the law it was sat under
+LAW = 12                            # goes up when the law changes. A saved week can only be run by the law it was sat under
 DUST = .02                          # what is left of a finished thing
 NOTICE = .1                         # lighter than this and nobody looks at it
 TRIES = 60                          # minutes before somebody sees that they get nowhere with it
 MOVED = .15                         # how far what comes back has gone towards what was left of it
-HEARD = .12                         # how much somebody counts for more once they have done it
-PACE = .25                          # what somebody gets done in an hour at best. Most of what matters takes days
+HEARD = .05                         # how much somebody counts for more once they have done it
+PACE = .5                           # what somebody gets done in an hour at best. Most of what matters takes hours or days
+START = .25                         # of what somebody can hold, how much has to press on them before they begin
 SOONEST, LATEST = 7, 180            # days before a finished thing weighs 1 again when nobody looks after it
 HOME = .4                           # how far whose it is counts as somebody to go to, besides whom one trusts
 WIDE = .8                           # how much people differ in what they have to look after. 0: everybody the same
 ROOM = 1.7                          # what somebody can hold who has as much to look after as most
-KNOW = 2                            # how many people somebody knows on the first day, besides the desk
+KNOW = 4                            # how many people somebody knows on the first day, besides the desk
 HEAL = 30                           # days it takes to trust somebody again, mostly
 
 
@@ -78,7 +81,7 @@ class Beat:
         r = random.Random(seed)
         self.ways = []                      # the direction each thing had when its event happened, for the owner
         self.others = {}                    # who else decides for themselves, besides the desk (table.py)
-        self.now, self.events, self.choose, self.off, self.engaged, self.load, self.gone = 0, [], choose, set(off), {}, [0] * carriers, set()
+        self.now, self.events, self.choose, self.off, self.engaged, self.load, self.gone, self.on = 0, [], choose, set(off), {}, [0] * carriers, set(), set()
         self.c = [Carrier(i, r.uniform(0, math.tau), PACE * r.lognormvariate(0, .4), r.lognormvariate(.5, .3)) for i in range(carriers)]
         known = [r.lognormvariate(0, 1) for _ in self.c]            # some are leaned on by many, most by hardly anybody
         some = [k ** WIDE for k in known[1:]]
@@ -162,7 +165,18 @@ class Beat:
         self.now += STEP
 
     def habit(self, c, pressing):
-        """What anybody does: the heaviest first, ask when it gets nowhere, leave what nobody will take."""
+        """What anybody does: begin when enough presses, and go on until nothing does."""
+        if c.id not in self.on and "begin" not in self.off:
+            if sum(b.weight for b in pressing) < START * c.holds:
+                return None
+            self.on.add(c.id)
+        busy = self.next(c, pressing)
+        if not busy or not any(b.at == c.id and (b is not busy or b.weight > NOTICE * 1.5) for b in pressing):
+            self.on.discard(c.id)       # nothing left, or nothing that gets anywhere
+        return busy
+
+    def next(self, c, pressing):
+        """The heaviest first, ask when it gets nowhere, leave what nobody will take."""
         for b in sorted(pressing, key=lambda b: -b.weight):
             if self.useless(b, c) and b.path[-2] not in b.no and not self.closed(b.path[-2]) and self.hand(b, c, b.path[-2]):
                 return b

@@ -66,7 +66,7 @@ def main():
     n.add_argument("--page", type=Path, metavar="owner.html", help="with --report: also as a page on which every hand-over and every break can be looked at")
     x = sub.add_parser("exam", help="five desks that together tell whether somebody understands anything or was lucky")
     x.add_argument("--desk", type=int, choices=range(1, 6), help="sit at this one of the five")
-    x.add_argument("--people", type=int, choices=(40, 100), default=40, help="100: too many to get to know in a week. There the second week counts")
+    x.add_argument("--people", type=int, choices=(40, 100), default=40, help="100: too many to get to know in a week. There a second week shows whether somebody uses what they know")
     x.add_argument("--who", default="somebody", help="a name for the subject, for the file")
     x.add_argument("--after", metavar="ANA", help="a second week at the desk as Ana left it in the exam: Ana again, or somebody else with Ana's note. script: a script sits the week before and leaves a plain list of whom it met")
     x.add_argument("--host", default="127.0.0.1")
@@ -121,7 +121,7 @@ def main():
         big = " --people 100" * (a.people == 100)
         print("Five desks, five working days each. The subject sits at all five, each once:\n"
               + "\n".join(f"  ./run exam{big} --desk {n} --who ana" for n in range(1, 6)) + f"\nThen:\n  ./run exam --judge exam{'100' * bool(big)}-ana-*.json"
-              + ("\nWith 100 people the first week is only for getting to know them. The second one counts." if big else "\nThat is with 40 people. With 100 it is about something else, whether they use what they know of people, and takes two weeks:\n  ./run exam --people 100")
+              + ("\nWith 100 people nobody can know them all in a week. A second week shows whether they use what they know." if big else "\nThat is with 40 people. With 100 it is harder, and in a second week it shows whether they use what they know of people:\n  ./run exam --people 100")
               + f"\nA second week, at the desks as Ana left them. For Ana again, or for somebody else, who gets Ana's note:\n  ./run exam{big} --desk 1 --who ben --after ana\n  ./run exam --judge second{'100' * bool(big)}-ben-after-ana-*.json"
               + f"\nWithout anybody sitting a first week: a script does, and leaves a plain list of who is good with what. One week each, at the same mornings for everybody:\n  ./run exam{big} --desk 1 --who ben --after script")
     elif a.cmd in ("seat", "exam"):

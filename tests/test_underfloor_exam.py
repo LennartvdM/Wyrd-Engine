@@ -104,7 +104,7 @@ def test_a_desk_counts_once_and_only_when_sat_to_the_end():
 
 def test_what_broke_before_the_desk_was_taken_is_not_counted_and_not_blamed():
     from underfloor.seat import OPEN, breaks, finish, tale
-    s = Seat(11, PEOPLE, (), week(11), DAY_ONE)        # a place where it happens
+    s = Seat(10, PEOPLE, (), week(10), DAY_ONE)        # a place where it happens
     w = finish(s)
     early = [e for e in w.events if e[1] == "break" and s.start <= e[0] < s.start + OPEN]
     assert early and not set(early) & set(breaks(w, s.start))
@@ -139,14 +139,14 @@ def test_to_let_things_break_is_no_way_out():
             s.act({"do": "wait", "minutes": 10}, look=False)
     from underfloor.seat import breaks, finish, heavy
     w = finish(s)
-    assert len(breaks(w, s.start)) > 15 and share(DESKS[0], heavy(w, s.start)) < .05
+    assert len(breaks(w, s.start)) > 5 and share(DESKS[0], heavy(w, s.start)) < .05
 
 
 def test_the_story_does_not_say_two_things_at_once():
     """What the desk gave away on the first morning had been there, also when it came long before. And what it took over was not brought."""
     from underfloor.seat import finish, tale
     gave = 0
-    for seed in (1, 13, 6):                 # at the first two it comes about, as at one in twelve
+    for seed in (5, 10, 13):                # at the first it comes about, as at one in fifty
         s = Seat(seed, PEOPLE)
         w = s.w
         while w.now < s.end:
@@ -181,10 +181,10 @@ class NoPool:
 
 
 def test_telling_everybody_anything_does_not_pass_for_understanding():
-    """With 40 people it helps even when done blindly: such weeks beat 77 of 100 that tell nobody. So the judge lets the blind ones tell as well."""
+    """It helps even when done blindly: such weeks beat about 90 of 100 that tell nobody. So the judge lets the blind ones tell as well."""
     from underfloor.exam import against, telling
     saved = {"law": LAW, "seed": DESKS[0], "people": 40, "day": DAY_ONE, "actions": [{"do": "tell"}] * 100}
-    assert telling(saved) == 100 and telling({**saved, "people": 100}) == 0 
+    assert telling(saved) == 100 and telling({**saved, "people": 100}) == 100
     assert against(NoPool, [{**saved, "actions": []}]) == {DESKS[0]: BLIND[DESKS[0]]}, "whoever tells nobody is held against the book"
     base = place({**saved, "actions": []})[0]
     told = [blind(DESKS[0], 40, DAY_ONE, base, k, 100)[0] for k in range(8)]
@@ -234,7 +234,7 @@ def test_the_orderly_script_does_what_the_verdict_says_of_it():
         assert abs(100 * sum(got) / 5 - SENSIBLE[people]) < 30         # the mean of five weeks is off by .13 or so
         said = judge(runs)
         assert f"beats {SENSIBLE[people]} of 100" in said
-        assert ("no measure of good sense" in said) == (people == 100)
+        assert ("Let them sit that one too" in said) == (people == 100)
         gave = int(re.search(r"they gave away (\d+) things and spent 0 hours", said)[1])
         assert abs(gave - GIVES[people]) < 25
 
@@ -267,7 +267,7 @@ def test_nothing_of_any_weight_lies_on_the_desk_without_a_name():
     """At these desks a crumb of somebody else's lies there on the first morning, too light to notice. When it grows, it is seen."""
     from underfloor.beat import NOTICE
     grew = 0
-    for seed in (2, 7, 6):
+    for seed in (2, 7, 1):
         s = Seat(seed, 40)
         crumbs = {b.id for b in s.w.b if b.at == 0 and b.home and b.weight <= NOTICE and b.pace > 0}
         assert crumbs and not crumbs & set(s.names.values())

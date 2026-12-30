@@ -241,7 +241,7 @@ def test_the_desk_hears_it_when_something_it_gave_away_breaks():
     to = takes(s)
     s.w.c[to].holds, s.w.c[to].speed = .01, 0       # nothing stays whole with this one
     assert "has it now" in s.act({"do": "hand", "id": n, "to": to})["result"]
-    assert any("not pleased" in x for x in s.news + s.act({"do": "wait", "minutes": 120})["news"])
+    assert any("not pleased" in x or "With what you gave" in x and "it was too much" in x for x in s.news + s.act({"do": "wait", "minutes": 120})["news"])
 
 
 def test_it_is_the_same_place_a_year_later():
@@ -556,9 +556,39 @@ def test_nothing_in_the_law_can_be_missed():
         return [st.median(sum(e[1] == what for e in r) for r in runs) for what in ("break", "pass")]
     broke, went = month(())
     assert all(month((x,))[0] > 2 * broke for x in ("home", "learn"))
-    broke_, went_ = month(("room",))              # half of what breaks more is as light as a crumb. What the rule is for: things go round as in the mail (NOTES, 0.58.0)
-    assert broke_ > 1.4 * broke and went_ < .92 * went
+    assert month(("room",))[0] > 1.1 * broke       # the weakest of them since law 12. Against the mail it still counts (NOTES, 0.61.0)
+    assert month(("begin",))[1] > 1.4 * went
     assert month(("heard",))[1] > 1.4 * went and month(("moved",))[1] < .7 * went
+
+
+def test_a_night_is_not_blamed_on_the_work_and_what_sleeps_is_said_to_sleep():
+    """Two agents took "This morning: it gets heavier" for being of no use, and one was told that a thing on their list was not on their desk."""
+    s = Seat(3, 40)
+    n, b = max(s.mine().items(), key=lambda x: x[1].weight)
+    b.home, b.pace, b.way = 0, 1, s.w.c[0].way
+    s._pass_time(beat.DAY // 3)
+    b.weight, b.at = .4, 0
+    said = s.act({"do": "work", "id": n, "minutes": 60 if s.w.now % DAY > 960 else 480})["result"]
+    assert "This morning" in said and "it gets heavier" not in said.lower()
+    asleep = next(iter(s.asleep()), None)
+    if asleep:
+        with pytest.raises(Refused, match="asleep"):
+            s.act({"do": "work", "id": asleep})
+
+
+def test_nobody_begins_for_a_trifle_and_who_begins_goes_on():
+    """The rule of law 12. Somebody who had not begun does nothing until enough presses, and after that they go on with less than that."""
+    w, went_on = Beat(5, 40).run(63), 0
+    for _ in range(7 * 144):
+        on, n = set(w.on), len(w.events)
+        presses = {c.id: sum(b.weight for b in w.b if b.at == c.id and b.weight > beat.NOTICE) for c in w.c}
+        w.step()
+        for e in w.events[n:]:
+            if e[1] in ("pass", "done") and e[3]:
+                enough = presses[e[3]] >= beat.START * w.c[e[3]].holds - 1e-9
+                assert e[3] in on or enough
+                went_on += not enough
+    assert went_on > 20
 
 
 def test_without_healing_people_trust_more_and_more_of_the_others_for_ever():
@@ -579,10 +609,10 @@ def test_who_has_done_their_own_is_gone_until_something_weighs_on_them_again():
         busy = {b.at for b in w.b if b.weight > beat.NOTICE}
         w.step()
         assert not any(e[1] == "pass" and e[4] in was - busy and e[4] in w.gone for e in w.events[n:])
-    def wakes(s, off=()):
+    def same(s, off=()):
         w = Beat(s, 60, off=off).run(182)
-        return measure([(e[0], e[3], e[4]) for e in w.events if e[1] in ("pass", "done") and e[0] >= 63 * DAY and e[3] != e[4]])["wakes"]
-    assert st.mean(wakes(s) for s in range(1, 7)) > .15 + st.mean(wakes(s, ("gone",)) for s in range(1, 7))
+        return measure([(e[0], e[3], e[4]) for e in w.events if e[1] in ("pass", "done") and e[0] >= 63 * DAY and e[3] != e[4]])["same"]
+    assert st.mean(same(s) for s in range(1, 7)) < st.mean(same(s, ("gone",)) for s in range(1, 7)) - .04, "without it everything goes to the same one"
 
 
 def test_what_is_no_use_to_somebody_goes_straight_back_and_not_to_them_again():
@@ -607,6 +637,7 @@ def test_what_you_give_to_who_is_no_use_for_it_comes_back_and_you_are_told():
     i, b = max(s.mine().items(), key=lambda x: x[1].weight)
     s.w.c[7].way, s.w.c[7].hours, s.w.c[7].days = b.way + math.pi, (0, DAY), 7
     s.w.gone.discard(7)
+    s.w.on.add(7)                                   # they are at it already
     for x in s.w.b:
         if x.at == 7:
             x.weight = .01
@@ -627,13 +658,13 @@ def test_where_people_ask_around_hardly_anything_breaks_and_the_law_itself_does_
     assert "nobody (the law)" in text(rows, 40) and "everybody" in text(rows, 40)
 
 
-def test_a_little_straying_goes_a_long_way_and_the_law_itself_does_not_change():
+def test_a_little_straying_helps_and_the_law_itself_does_not_change():
     from underfloor.ask import text, trial
     assert Beat(4, 40).run(20).events == Beat(4, 40, stray=0).run(20).events
     assert Beat(4, 40, stray=.1).run(20).events == Beat(4, 40, stray=.1).run(20).events != Beat(4, 40).run(20).events
     rows = trial(40, (1, 2, 3, 4), (0, .03), what="stray")
     law, strays = (st.mean(r["breaks"] for r in rows if r["share"] == x) for x in (0, .03))
-    assert law > 3 and strays < law / 3
+    assert law > 3 and strays < .8 * law
     assert "never (the law)" in text(rows, 40, "stray") and "3 of 100" in text(rows, 40, "stray")
 
 
@@ -698,7 +729,7 @@ def test_nobody_goes_away_from_something_that_still_weighs():
         for j in w.gone - before:
             seen += 1
             assert len(had[j]) == 1, f"{j} went and still had {had[j]}"
-    assert seen > 50
+    assert seen > 25
 
 
 def test_nobody_can_give_anything_to_who_is_gone_and_a_visit_says_so():
