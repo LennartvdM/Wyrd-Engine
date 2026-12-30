@@ -7,6 +7,29 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## Two who decide for themselves in one place (0.55.0, `seat --two`)
+"Be it human workers or agents **or both**": until now there was one chair. The second chair is an ordinary number of the place, with its own things, its own hands and its own measure; the desk is for them simply number 40. The law is not changed: whom somebody goes to is asked of the player instead of `_likes`, that is all. `table.py` keeps the clock: time goes on when both have said what they do. Everything happens at the beginning of an act and in the order of the log, so a saved week replays exactly, whoever was quicker.
+
+**Blind ones first** (12 pairs at each place). Two who give everything to just anybody: 33.1, 29.8, 25.9. One who does, with the other living as anybody: 33.2, 29.9, 25.1. A second chair is worth nothing by itself. The same way of working comes out about 1 higher or lower.
+
+**Twelve strong agents, three places, with and without `say`** (30 December; the same places, new players; how full everybody was):
+| place | nobody | anybody | two who can talk | two who cannot | broke: talk, not |
+|---|---|---|---|---|---|
+| 9301 | 42.2 | 35.2 | 29.7 | 29.9 | 7, 9 |
+| 9302 | 38.3 | 32.5 | 26.7 | 29.1 | 8, 6 |
+| 9303 | 35.0 | 26.8 | 23.3 | 24.5 | 3, 3 |
+
+- All six pairs beat what anybody does (by 2 to 6). Against two blind ones it is .8 to 3.4, and the .8 (9302 without talk) is within luck. Talking came out better three times out of three, by 1.2 on average. With luck of about 1 in each week, three pairs do not prove it.
+- Who could talk did the same everywhere, unasked: greeted, divided the numbers in two for visiting, then told each other who is good at what, who is full, who is gone. 31 to 50 messages each. Hardly anything went between the two themselves (3 to 9 things each way): the other one is a source of knowledge, not a pair of hands.
+- What it cost was new too: both sent something to the same person before either said so (Wout, Guus, Cato). Two who know the same expert are a crowd.
+- Who could not talk still worked together, by what they moved: took things off each other's desk, sent each other what fitted. They took it for goodwill, and guessed right.
+- Seven of the twelve broke something themselves by handing it to somebody whose room they had not looked at again. They all knew the rule.
+
+**Mended after it:** what the other one takes off your desk is now said (four players saw things vanish); the end tells what broke, with whom, and who had given it (the rules promised it, and six complained); weights are in one's own measure and the rules now say how the other one's differs (a pair at 9302 found out by themselves that it was a factor two); "you gave it to me" of a thing from before the week; "it went back to you" of what you took yourself; what "engaged" means.
+
+**Seen, not touched:** nine of the twelve found that asking somebody who is gone costs no time, and one wrote a script that tried every absent expert after every step. That was once decided so (asking costs no time), but it lets a machine know at any moment who is back. A person at the page would never do it. To be measured: what does it bring, and what if a no costs the ten minutes that a yes does?
+**Not there yet:** two cannot go on from a saved week, there is no exam book for two, and if one stays away the other waits for ever.
+
 ## People keep the same few, and a new law that was not better (trials, nothing in the law)
 What keeps people in the mail with the same few? 100 people, weeks 27 to 52. Scripts: `real11/stay.py`, `keep.py` to `keep4.py`, `duel.py`.
 

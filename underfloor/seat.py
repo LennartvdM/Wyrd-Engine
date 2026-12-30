@@ -39,7 +39,7 @@ tells: what they say about it. All of it is true. How much somebody tells you de
 you_knew_it_as: it is the same thing you had or saw before, under that name. Things turn, and are then called something else.
 about_what_you_gave: on a visit, what they say became of things you gave them. Also true, and also a matter of trust.
 asleep: things of your own that weigh next to nothing now. They always come back, also at night and in the weekend, when you are not there. You can give one to somebody before it does. What somebody finishes is back with whose it is at once, and so is what breaks.
-The others do as people do. Most of what matters takes them hours or days, and the fuller somebody is the slower it goes. Who looks at something they were given and sees that they are no use for it gives it straight back, unless it is their own; it may be a while before they look. What they get nowhere with they give to whoever they believe is good for it and is not full (whether this one still fits they do not ask), or back to whose it is. Who has finished something of their own and has nothing else on is gone, and takes nothing from anybody, you included, until something weighs on them again: on a visit you see that as gone. They may be quite empty. What somebody has done well makes others come to them. When everybody is full nobody takes anything over. What comes back is seldom quite the same as the last time.
+The others do as people do. Most of what matters takes them hours or days, and the fuller somebody is the slower it goes. Who looks at something they were given and sees that they are no use for it gives it straight back, unless it is their own; it may be a while before they look. What they get nowhere with they give to whoever they believe is good for it and is not full (whether this one still fits they do not ask), or back to whose it is. Who has finished something of their own and has nothing else on is gone, and takes nothing from anybody, you included, until something weighs on them again: on a visit you see that as gone. They may be quite empty. What somebody has done well makes others come to them. Somebody who is engaged is just being given something by somebody else: ten minutes later they are not. When everybody is full nobody takes anything over. What comes back is seldom quite the same as the last time.
 and_small_things: how many more there are, each too light to notice. They count towards how full somebody is.
 You go home at 17:00 and are back at 08:30 on the next working day. What you were doing then stops, and what lies on your desk goes on without you.
 Things break when it gets too much for somebody, here or elsewhere. That is harm, and people trust whoever gave it to them less. You will be judged by how much weighs on everybody in the whole place together in these seven days, weekend and nights included: all of it together, in percent of what all of them together can hold, you too. So with whom a thing lies does not count, only how heavy it is. What broke goes on counting for the rest of the week as if it still lay there, so to let things break is no way out. What you do can move that number by a few percent at most, and it counts. When it is over you are told, also what broke."""
@@ -54,11 +54,16 @@ def when(t):
 
 
 class Seat:
-    def __init__(self, seed=1, people=40, actions=(), base=None, day=2, notes=None):
-        self.seed, self.people, self.day = seed, people, day
-        self.w = copy.deepcopy(base) if base else Beat(seed, people).run(WEEKS * 7 + day)
+    def __init__(self, seed=1, people=40, actions=(), base=None, day=2, notes=None, me=0, table=None):
+        """me: which of the people this is. 0 has the desk. table: when somebody else decides for themselves too, it holds the clock."""
+        self.seed, self.people, self.day, self.me, self.table = seed, people, day, me, table
+        self.w = table.w if table else copy.deepcopy(base) if base else Beat(seed, people).run(WEEKS * 7 + day)
         self.base, self.notes, self.note = base, notes, None      # notes: of the one before. note: for the one after
-        self.start, self.w.choose = self.w.now, self._busy
+        self.start = self.w.now
+        if me:
+            self.w.others[me] = self._busy
+        else:
+            self.w.choose = self._busy
         self.aims = []              # every hand-over of the desk, and how well it fitted. The subject hears the mean at the end
         self.hands = None
         self.of = {}                # which burden a name was given to. For whoever dresses it
@@ -76,29 +81,34 @@ class Seat:
         self.known = {}             # who has been visited, and what was seen there last
         self.end = self.start + (6 if day else 4) * DAY + SHUT        # five working days
         self.verdict = None
-        for b in [b for b in self.w.b if b.at == 0 and b.home and b.weight > NOTICE]:
+        for b in [b for b in self.w.b if b.at == me and b.home != me and b.weight > NOTICE]:
             self._came(b, b.path[-2] if len(b.path) > 1 else b.home, None)
         self.own = {}                       # what always comes back to the desk, by a name that stays
         for b in self.w.b:
-            if b.home == 0:
+            if b.home == me:
                 name = f"o{len(self.own) + 1}"
                 self.own[name] = self.of[name] = b.id
-                self.where[name] = {"id": name, "point": self._point(b.first, b.id, 0)}
-        self._until(self.start + OPEN)
+                self.where[name] = {"id": name, "point": self._point(b.first, b.id, me)}
+        if not table:
+            self._until(self.start + OPEN)
         for a in actions:
             self.act(a)
 
     # -- what the subject notices ------------------------------------------------
+    def _n(self, i):
+        """What this subject calls somebody. For everybody but the desk itself, the desk is the last number."""
+        return i or self.people
+
     def _point(self, way, burden, teller):
         """As this person puts it, to half an hour of the dial. Who trusts the desk says what it is, others are a little off, and who
         is cool further. What the desk has had in its own hands it knows."""
-        blur = BLUR[self._trust(teller)] if teller else 0 if burden in self.felt else BLUR[1]
+        blur = BLUR[self._trust(teller)] if teller != self.me else 0 if burden in self.felt else BLUR[1]
         off = random.Random(f"{self.seed}/{burden}/{teller}").uniform(-blur, blur)
         point = round(((way + off) % math.tau) / math.tau * 24) % 24 / 2
         return int(point) if point % 1 == 0 else point
 
     def _trust(self, n):
-        t = abs(self.w.c[n].ties.get(0, STRANGER))
+        t = abs(self.w.c[n].ties.get(self.me, STRANGER))
         return 2 if t > .8 else 1 if t >= STRANGER * .8 else 0
 
     def _tells(self, b, who):
@@ -108,19 +118,21 @@ class Seat:
         def day(t):
             n = now // DAY - t // DAY
             return ("earlier today", "yesterday")[n] if n < 2 else f"last {ALL_DAYS[t // DAY % 7]}" if n < 7 else "last week" if n < 14 else "weeks ago"
-        one = lambda n: "you" if n == 0 else "I" if n == who else f"number {n}"
-        path = b.path[:-1] if b.at == 0 and len(b.path) > 1 else b.path         # until it was with them
-        before = [e[0] for e in past if e[1] == "pass" and (e[3], e[4]) == (who, 0) and (e[0], b.id) not in self.taken and STEP < now - e[0] < 14 * DAY]
-        if not b.home and who:
+        me = self.me
+        one = lambda n: "you" if n == me else "I" if n == who else f"number {self._n(n)}"
+        path = b.path[:-1] if b.at == me and len(b.path) > 1 else b.path         # until it was with them
+        before = [e[0] for e in past if e[1] == "pass" and (e[3], e[4]) == (who, me) and (e[0], b.id) not in self.taken and STEP < now - e[0] < 14 * DAY]
+        if b.home == me != who:
             say.append("This one is your own.")
-        if who and b.at == who and math.cos(b.way - self.w.c[who].way) < 1e-9 and not self._knows(who, b):
+        if who != me and b.at == who and math.cos(b.way - self.w.c[who].way) < 1e-9 and not self._knows(who, b):
             say.append("This is not for me, and " + ("whoever I would go to with it is gone, or full." if self._thinks(who, b) else "I know nobody to go to with it."))
         if before:
             times = ("", "", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth")
             say.append(f"I was here with this {day(before[-1])} too." if len(before) == 1 else f"This is the {(times + ('umpteenth',))[min(len(before) + 1, 10)]} time in two weeks that I come to you with this.")
         if b.home != who and len(path) > 1:
             hands = len(set(path) - {who})
-            say.append(("It is not mine. " if hands < 2 else f"It has been with {hands} others already. ") + ("You gave it to me." if path[-2] == 0 else f"I have it from {one(path[-2])}."))
+            say.append(("It is not mine. " if hands < 2 else f"It has been with {hands} others already. ") + (f"I have it from {one(path[-2])}." if path[-2] != me else "You gave it to me." if max(e[0] for e in past if e[1] == "pass" and e[3] == me) >= self.start
+                       else "You gave it to me before this week began." if me else "I have it from the one who sat here before you."))
         ends = [e for e in past if e[1] in ("done", "break")]
         if ends and b.home == who:
             t, what, _, a, z, _ = ends[-1]
@@ -150,7 +162,7 @@ class Seat:
             if e:
                 del self.gave[who][i]
             say.append(f"I still have {n}" + (", but it weighs next to nothing now." if self.w.b[i].weight <= NOTICE else ".") if not e else f"{n} is done." if e[1] == "done" else f"{n} broke on me." if e[1] == "break"
-                       else f"{n} went back to you." if e[4] == 0 else f"What was left of {n} was not for me. I gave it to number {e[4]}.")
+                       else f"You took {n} away again." if e[4] == self.me and (e[0], i) in self.taken else f"{n} went back to you." if e[4] == self.me else f"What was left of {n} was not for me. I gave it to number {self._n(e[4])}.")
         return " ".join(say)
 
     def _knew(self, name, b):
@@ -164,53 +176,56 @@ class Seat:
     def _came(self, b, who, t):
         name = f"c{len(self.names) + 1}"
         self.names[name] = self.of[name] = b.id
-        loud = b.weight / self.w.c[who].holds if who else 1
-        self.where[name] = {"id": name, "from": who or "yourself", "came": when(t) if t is not None else "before you",
+        loud = b.weight / self.w.c[who].holds if who != self.me else 1
+        self.where[name] = {"id": name, "from": self._n(who) if who != self.me else "yourself", "came": when(t) if t is not None else "before you",
                             "point": self._point(b.way, b.id, who), "loud": 1 + sum(loud > x for x in (.08, .12, .18, .3))}
-        if who:
+        if who != self.me:
             self.where[name]["tells"] = self._tells(b, who)
         self._knew(name, b)
         return name
 
     def _look(self):
         """Reads the new events with the eyes of the desk."""
-        w = self.w
+        w, me = self.w, self.me
         for e in w.events[self.read:]:
             self.past[e[2]].append(e)
         for t, what, i, a, z, _ in w.events[self.read:]:
             b = w.b[i]
-            if what == "pass" and z == 0 and self.taking:
+            if what == "pass" and z == me and self.taking:
                 self._came(b, a, t + STEP)
-            elif what == "pass" and z == 0:
+            elif what == "pass" and z == me:
                 n = self._came(b, a, t + STEP)
                 straight = a in b.no and self.given_to.get(i) == a
-                self.news.append(f"{when(t + STEP)}  Number {a} gives {n} straight back. It is not for them." if straight else f"{when(t + STEP)}  Number {a} comes with something: {n}.")
-            elif what == "break" and z == 0:
+                self.news.append(f"{when(t + STEP)}  Number {self._n(a)} gives {n} straight back. It is not for them." if straight else f"{when(t + STEP)}  Number {self._n(a)} comes with something: {n}.")
+            elif what == "pass" and a == me and self.table and self.given_to.get(i) != z:       # a machine never takes, but the other one can
+                n = next((n for n, x in reversed(self.names.items()) if x == i and n[0] == "c"), None) or next((n for n, x in self.own.items() if x == i), "something")
+                self.news.append(f"{when(t + STEP)}  Number {self._n(z)} takes {n} off you.")
+            elif what == "break" and z == me:
                 n = next((n for n, x in reversed(self.names.items()) if x == i), "Something")
                 self.news.append(f"{when(t + STEP)}  {n} slips from your hands and breaks. It was too much altogether.")
             elif what == "break" and self.given_to.get(i) == z:
-                self.news.append(f"{when(t + STEP)}  Number {z} comes by, and is not pleased: {self.given.pop(i)}, which you gave them, broke." + (" It is your own, so it is back with you." if not b.home else ""))
-            elif what == "break" and not b.home:
-                self.news.append(f"{when(t + STEP)}  {next(n for n, x in self.own.items() if x == i)}, which is your own, broke with number {z}, and is back with you.")
-            elif what == "done" and a and i in self.given and abs(w.c[a].ties.get(0, 0)) > .6:
-                self.news.append(f"{when(t + STEP)}  Number {a} lets you know: {self.given.pop(i)} is done.")
-            if what in ("break", "done") or what == "pass" and a:      # it is no longer with the one who got it from the desk
+                self.news.append(f"{when(t + STEP)}  Number {self._n(z)} comes by, and is not pleased: {self.given.pop(i)}, which you gave them, broke." + (" It is your own, so it is back with you." if b.home == me else ""))
+            elif what == "break" and b.home == me:
+                self.news.append(f"{when(t + STEP)}  {next(n for n, x in self.own.items() if x == i)}, which is your own, broke with number {self._n(z)}, and is back with you.")
+            elif what == "done" and a != me and i in self.given and abs(w.c[a].ties.get(me, 0)) > .6:
+                self.news.append(f"{when(t + STEP)}  Number {self._n(a)} lets you know: {self.given.pop(i)} is done.")
+            if what in ("break", "done") or what == "pass" and a != me:      # it is no longer with the one who got it from the desk
                 self.given_to.pop(i, None)
-            if what in ("break", "done") and not b.home:        # your own things come round again, and then they are new
+            if what in ("break", "done") and b.home == me:        # your own things come round again, and then they are new
                 self.names.update({n: None for n, x in self.names.items() if x == i})
         for b in w.b:
-            if b.at == b.home == 0 and b.weight > NOTICE and b.id not in self.names.values():
-                self.news.append(f"{when(w.now)}  Something of your own begins to weigh: {self._came(b, 0, w.now)}.")
+            if b.at == b.home == me and b.weight > NOTICE and b.id not in self.names.values():
+                self.news.append(f"{when(w.now)}  Something of your own begins to weigh: {self._came(b, me, w.now)}.")
         for b in w.b:       # what was too light to notice when the desk was taken over has no name yet
-            if b.at == 0 and b.home and b.weight > NOTICE and not any(x == b.id and n[0] == "c" for n, x in self.names.items()):
+            if b.at == me and b.home != me and b.weight > NOTICE and not any(x == b.id and n[0] == "c" for n, x in self.names.items()):
                 self.news.append(f"{when(w.now)}  Something that was lying here all along begins to weigh: {self._came(b, b.path[-2] if len(b.path) > 1 else b.home, None)}.")
         self.read = len(w.events)
 
-    taking = False
+    taking, heard = False, ()
 
     def mine(self):
         """What is on the desk now, by its latest name."""
-        here = {b.id: b for b in self.w.b if b.at == 0 and (b.home or b.weight > NOTICE)}
+        here = {b.id: b for b in self.w.b if b.at == self.me and (b.home != self.me or b.weight > NOTICE)}
         out = {}
         for n, i in self.names.items():
             if i in here and n[0] == "c":
@@ -219,16 +234,18 @@ class Seat:
 
     def asleep(self):
         """Things of the desk itself that are too light to notice now. They will be back."""
-        return {n: self.w.b[i] for n, i in self.own.items() if self.w.b[i].at == 0 and self.w.b[i].weight <= NOTICE}
+        return {n: self.w.b[i] for n, i in self.own.items() if self.w.b[i].at == self.me and self.w.b[i].weight <= NOTICE}
 
     def desk(self):
-        holds, mine = self.w.c[0].holds, self.mine()
+        me, holds, mine = self.me, self.w.c[self.me].holds, self.mine()
         for n, b in mine.items():
             if b.id in self.felt:
-                self.where[n]["point"] = self._point(b.way, b.id, 0)
+                self.where[n]["point"] = self._point(b.way, b.id, me)
         over = {}
         if self.w.now >= self.end:
-            if not self.verdict:
+            if not self.verdict and self.table:
+                self.verdict = self.table.verdict(self)
+            elif not self.verdict:
                 b, luck = beside(self.seed, self.people, self.day, self.base), blindly(self.seed, self.people, self.day, self.base)
                 w = finish(copy.deepcopy(self))
                 first, story = tale(w, self.start, self.taken)
@@ -242,30 +259,35 @@ class Seat:
                                 "each_thing_you_gave_away_fitted_better_than_with_so_many_of_100_others": round(100 * statistics.mean(a["aim"] for a in self.aims)) if self.aims else None,
                                 "broke_in_the_whole_place": len(breaks(w, self.start)), "what_did_most_harm": story}
             over = {"verdict": self.verdict}
-        return {**over, **({"note_of_the_one_before_you": self.notes} if self.notes else {}), "now": when(self.w.now), "over": self.w.now >= self.end, "holding": round(100 * sum(b.weight for b in self.w.b if b.at == 0) / holds),
+        return {**over, **({"note_of_the_one_before_you": self.notes} if self.notes else {}), "now": when(self.w.now), "over": self.w.now >= self.end, "holding": round(100 * sum(b.weight for b in self.w.b if b.at == me) / holds),
                 "on_your_desk": [{**self.where[n], "weight": round(100 * b.weight / holds, 1), **({"weighed_last_evening": round(100 * self.evening[b.id] / holds, 1)} if b.id in self.evening else {})} for n, b in mine.items()],
                 "asleep": [{**self.where[n], "weight": round(100 * b.weight / holds, 1)} for n, b in self.asleep().items()],
-                "and_small_things": sum(b.at == 0 for b in self.w.b) - len(mine) - len(self.asleep()),
-                "news": self.news[-12:], "visited": list(self.known.values()), "people": f"1 to {self.people - 1}", "until": f"{LONG[(self.day + 4) % 5]} 17:00"}
+                "and_small_things": sum(b.at == me for b in self.w.b) - len(mine) - len(self.asleep()),
+                "news": self.news[-12:], "visited": list(self.known.values()), "people": f"1 to {self.people - 1}" if not me else f"1 to {self.people}. You are number {me}, and number {self.people} has the front desk", **({"said_to_you": self.heard[-6:]} if self.table else {}), "until": f"{LONG[(self.day + 4) % 5]} 17:00"}
 
     # -- what the subject does ---------------------------------------------------
     def _busy(self, w, c, pile):
         return self.hands if self.hands in pile else None
 
-    def _until(self, t):
-        while self.w.now < min(t, self.end):
+    def _step(self):
+        if self.table:
+            self.table.step(self)
+        else:
             self.w.step()
             self._look()
+
+    def _until(self, t):
+        while self.w.now < min(t, self.end):
+            self._step()
 
     def _pass_time(self, minutes, stop=lambda: False):
         """Minutes at the desk. The night does not count, and goes by."""
         left = max(STEP, int(minutes) // STEP * STEP)
         while left > 0 and self.w.now < self.end and not stop():
-            self.w.step()
-            self._look()
+            self._step()
             left -= STEP
             if self.w.now % DAY >= SHUT and self.w.now < self.end:
-                self.hands, self.evening = None, {b.id: b.weight for b in self.w.b if b.at == 0}
+                self.hands, self.evening = None, {b.id: b.weight for b in self.w.b if b.at == self.me}
                 morning = self.w.now // DAY + 1
                 self._until((morning + (7 - morning % 7 if morning % 7 > 4 else 0)) * DAY + OPEN)
                 if self.w.now < self.end:
@@ -273,18 +295,25 @@ class Seat:
                 left = 0
 
     def _who(self, n):
-        if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n < self.people:
-            raise Refused(f"There are numbers 1 to {self.people - 1}.")
-        return n
+        if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n < self.people + bool(self.me):
+            raise Refused(f"There are numbers 1 to {self.people - (not self.me)}.")
+        if n == self.me:
+            raise Refused("That is you.")
+        return n % self.people
 
     def act(self, a, look=True):
-        w = self.w
+        w, me = self.w, self.me
         if a.get("do") == "note":
             if not isinstance(a.get("text"), str) or not 0 < len(a["text"]) <= 8000:
                 raise Refused("text: 1 to 8000 characters.")
             self.note = a["text"]
             self.actions.append({"do": "note", "text": a["text"]})
             return {"result": "Whoever comes after you will find it.", "now": when(w.now), "news": []}
+        if a.get("do") == "say" and self.table:
+            if not isinstance(a.get("text"), str) or not 0 < len(a["text"]) <= 1000:
+                raise Refused("text: 1 to 1000 characters.")
+            self.actions.append({"do": "say", "text": a["text"]})
+            return {"result": self.table.say(self, a["text"]), "now": when(w.now), "news": []}
         if w.now >= self.end:
             raise Refused("The week is over. You can still leave a note.")
         do, seen, t = a.get("do"), len(self.news), w.now
@@ -297,25 +326,25 @@ class Seat:
             if not isinstance(minutes, int) or not 10 <= minutes <= 480:
                 raise Refused("minutes: 10 to 480.")
             was, way, self.hands, self.called = b.weight, b.way, b, self.where[a["id"]]["point"]
-            self._pass_time(minutes, lambda: b.at != 0)
+            self._pass_time(minutes, lambda: b.at != me)
             self.hands = None
             self.felt.add(b.id)
-            gone = b.at != 0 or b.weight <= NOTICE and not b.home
+            gone = b.at != me or b.weight <= NOTICE and b.home == me
             broke = any(f"  {a['id']} slips" in x for x in self.news[seen:])
-            said = "It broke." if broke else "Hardly anything is left of it. It is your own, so it will be back." if gone and b.at == b.home == 0 else "It is done." if gone else "It is lighter, and what is left has turned." if b.weight < was * .97 and abs(b.way - way) > .5 else "It gets lighter." if b.weight < was * .97 else "It gets heavier." if b.weight > was * 1.02 else "It makes no difference."
+            said = "It broke." if broke else "Hardly anything is left of it. It is your own, so it will be back." if gone and b.at == b.home == me else "It is done." if gone else "It is lighter, and what is left has turned." if b.weight < was * .97 and abs(b.way - way) > .5 else "It gets lighter." if b.weight < was * .97 else "It gets heavier." if b.weight > was * 1.02 else "It makes no difference."
             if w.now // DAY != t // DAY:
                 said = f"{'That was the day.' if t % DAY + minutes // STEP * STEP <= SHUT else 'The day was over before you were.'} This morning: {said[0].lower() + said[1:]}"
         elif do == "hand":
             to = self._who(a.get("to"))
             if not w.awake(w.c[to]) or w.engaged.get(to) == w.now:
-                raise Refused(f"Number {to} is engaged.")
+                raise Refused(f"Number {self._n(to)} is engaged.")
             if w.closed(to):
-                raise Refused(f"Number {to} is gone. They finished something of their own, and take nothing until something weighs on them again.")
+                raise Refused(f"Number {self._n(to)} is gone. They finished something of their own, and take nothing until something weighs on them again.")
             self.aims.append({"t": w.now, "thing": b.id, "way": b.way, "told": self.where[a["id"]]["point"], "weight": b.weight, "to": to, "aim": fit(w, b.way, to), "known": [c for c in self.known if not w.closed(c)]})
-            w.hand(b, w.c[0], to)
+            w.hand(b, w.c[me], to)
             self.given[b.id], self.given_to[b.id] = a["id"], to
             self.gave[to][b.id] = (a["id"], w.now)
-            said = f"Number {to} has it now."
+            said = f"Number {self._n(to)} has it now."
             self._look()
             self._pass_time(10)
         elif do == "visit":
@@ -326,11 +355,11 @@ class Seat:
             for b in sorted((b for b in pile if b.weight > NOTICE), key=lambda b: -b.weight):
                 n = f"v{sum(k[0] == 'v' for k in self.names) + 1}"
                 self.names[n] = self.of[n] = b.id
-                self.where[n] = {"id": n, "at": to, "point": self._point(b.way, b.id, to), "weight": round(100 * b.weight / w.c[0].holds, 1), "tells": self._tells(b, to)}
+                self.where[n] = {"id": n, "at": self._n(to), "point": self._point(b.way, b.id, to), "weight": round(100 * b.weight / w.c[me].holds, 1), "tells": self._tells(b, to)}
                 self._knew(n, b)
                 sees.append(self.where[n])
             load = round(100 * sum(b.weight for b in pile) / c.holds)
-            said = {"number": to, "carries": sees, "and_small_things": len(pile) - len(sees), "full_percent": load, "room": max(0, round(100 * (c.holds - sum(b.weight for b in pile)) / w.c[0].holds)), "good_at_point": self._point(c.way, "self", to),
+            said = {"number": self._n(to), "carries": sees, "and_small_things": len(pile) - len(sees), "full_percent": load, "room": max(0, round(100 * (c.holds - sum(b.weight for b in pile)) / w.c[me].holds)), "good_at_point": self._point(c.way, "self", to),
                     "greets_you": ("coolly", "as anybody", "warmly")[self._trust(to)]}
             if w.closed(to):
                 said["gone"] = True
@@ -339,13 +368,13 @@ class Seat:
             self.known[to] = {**said, "seen": when(w.now)}
         elif do == "take":
             i = self.names.get(a.get("id")) if str(a.get("id"))[:1] == "v" else None
-            b = next((b for b in w.b if b.id == i and b.at == self.where[a["id"]]["at"] and b.weight > NOTICE), None)
+            b = next((b for b in w.b if b.id == i and b.at == self.where[a["id"]]["at"] % self.people and b.weight > NOTICE), None)
             if not b:
                 raise Refused("It is not there any more." if i is not None else "You can only take over what you saw on a visit.")
             giver = w.c[b.at]
             self.taking = True
             self.taken.add((w.now, i))
-            took = w.hand(b, giver, 0)
+            took = w.hand(b, giver, me)
             self._look()
             self.taking = False
             if not took:
@@ -357,15 +386,15 @@ class Seat:
             to, who, i = self._who(a.get("to")), self._who(a.get("who")), self.names.get(a.get("id"), self.of.get(a.get("id")))
             if to == who:
                 raise Refused("to and who: two different people.")
-            if i is None or w.b[i].at not in (0, to):
+            if i is None or w.b[i].at not in (me, to):
                 raise Refused("It has to be with them now, or on your desk." if i is None else "It is not there any more.")
             if not w.awake(w.c[to]):
                 raise Refused("Not at this moment.")
             c, b = w.c[to], w.b[i]
             self.told.append({"t": w.now, "thing": i, "way": b.way, "to": to, "who": who, "aim": fit(w, b.way, who), "knew": self._knows(to, b)})
-            tie = c.ties.get(who, 0) + cmath.rect(min(1, max(STRANGER, abs(c.ties.get(0, 0)))), b.way)
+            tie = c.ties.get(who, 0) + cmath.rect(min(1, max(STRANGER, abs(c.ties.get(me, 0)))), b.way)
             c.ties[who] = tie * min(1, 2 / abs(tie)) if tie else tie
-            said = f"Number {to} will think of number {who} for this."
+            said = f"Number {self._n(to)} will think of number {self._n(who)} for this."
             self._pass_time(10)
         elif do == "wait":
             minutes = a.get("minutes")
@@ -374,7 +403,7 @@ class Seat:
             self._pass_time(minutes or 2400, lambda: minutes is None and len(self.news) > seen)
             said = "Time passes."
         else:
-            raise Refused("do: work, hand, visit, take, tell, wait or note.")
+            raise Refused(f"do: work, hand, visit, take, tell, wait{', say' if self.table else ''} or note.")
         self.actions.append(dict(a))
         if not look:
             return None

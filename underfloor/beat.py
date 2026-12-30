@@ -77,6 +77,7 @@ class Beat:
     def __init__(self, seed, carriers=40, each=4, choose=None, off=(), ask=0, stray=0):
         r = random.Random(seed)
         self.ways = []                      # the direction each thing had when its event happened, for the owner
+        self.others = {}                    # who else decides for themselves, besides the desk (table.py)
         self.now, self.events, self.choose, self.off, self.engaged, self.load, self.gone = 0, [], choose, set(off), {}, [0] * carriers, set()
         self.c = [Carrier(i, r.uniform(0, math.tau), PACE * r.lognormvariate(0, .4), r.lognormvariate(.5, .3)) for i in range(carriers)]
         known = [r.lognormvariate(0, 1) for _ in self.c]            # some are leaned on by many, most by hardly anybody
@@ -133,8 +134,8 @@ class Beat:
             busy = None
             if self.awake(c):
                 pressing = [b for b in pile if b.at == c.id and b.weight > NOTICE]
-                if c.id == 0 and self.choose:
-                    busy = self.choose(self, c, pressing or pile) if pile else None
+                if choose := self.others.get(c.id) if c.id else self.choose:
+                    busy = choose(self, c, pressing or pile) if pile else None
                 elif pressing:
                     busy = self.habit(c, pressing)
             if busy and busy.at == c.id:
@@ -190,7 +191,7 @@ class Beat:
 
     def closed(self, j):
         """Whether somebody is not to be had: they finished something of their own and nothing has weighed on them since."""
-        return j in self.gone and "gone" not in self.off and j != 0      # at a desk there is somebody, in its hours
+        return j in self.gone and "gone" not in self.off and j != 0 and j not in self.others     # at a desk there is somebody, in its hours
 
     def useless(self, b, c):
         """Whether somebody has only just got something and sees that they are no use for it. Their own they cannot refuse."""
