@@ -559,6 +559,16 @@ def test_where_people_ask_around_hardly_anything_breaks_and_the_law_itself_does_
     assert "nobody (the law)" in text(rows, 40) and "everybody" in text(rows, 40)
 
 
+def test_a_little_straying_goes_a_long_way_and_the_law_itself_does_not_change():
+    from underfloor.ask import text, trial
+    assert Beat(4, 40).run(20).events == Beat(4, 40, stray=0).run(20).events
+    assert Beat(4, 40, stray=.1).run(20).events == Beat(4, 40, stray=.1).run(20).events != Beat(4, 40).run(20).events
+    rows = trial(40, (1, 2, 3, 4), (0, .03), what="stray")
+    law, strays = (st.mean(r["breaks"] for r in rows if r["share"] == x) for x in (0, .03))
+    assert law > 3 and strays < law / 3
+    assert "never (the law)" in text(rows, 40, "stray") and "3 of 100" in text(rows, 40, "stray")
+
+
 def test_who_says_they_know_nobody_does_know_nobody():
     """And when the one they would go to is only gone or full, that is what they say. Found by an agent."""
     said = Counter()

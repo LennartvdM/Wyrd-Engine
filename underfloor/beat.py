@@ -74,7 +74,7 @@ class Carrier:
 class Beat:
     """events: (minute, what, burden, from, to, weight). Everything there is to know is in them."""
 
-    def __init__(self, seed, carriers=40, each=4, choose=None, off=(), ask=0):
+    def __init__(self, seed, carriers=40, each=4, choose=None, off=(), ask=0, stray=0):
         r = random.Random(seed)
         self.ways = []                      # the direction each thing had when its event happened, for the owner
         self.now, self.events, self.choose, self.off, self.engaged, self.load, self.gone = 0, [], choose, set(off), {}, [0] * carriers, set()
@@ -97,6 +97,8 @@ class Beat:
         desk.ties = {j: r.random() for j in range(1, carriers)}
         # not in the law, for the mail does not have it. A trial for the owner (ask.py): the share of the people who do this
         self.ask = set(random.Random(f"{seed}/ask").sample(range(carriers), round(ask * carriers)))
+        # nor is this: of everything people have to give away, the share that goes to just anybody who is there and has room
+        self.stray, self.dice, self.thrown = stray, random.Random(f"{seed}/stray"), {}
         self.weighs = []                    # on everybody together, at every step
         self.b = []
         for i in range(carriers):
@@ -118,6 +120,7 @@ class Beat:
     def log(self, what, b, a, z):
         self.events.append((self.now, what, b.id, a, z, b.weight))
         self.ways.append(b.way)
+        self.thrown.pop(b.id, None)
 
     def step(self):
         piles = {}
@@ -204,6 +207,13 @@ class Beat:
         return good if "room" in self.off else good * max(0, 1 - self.load[j] / self.c[j].holds)
 
     def hand(self, b, c, to=None):
+        if to is None and self.stray:
+            if b.id not in self.thrown:     # one throw for each time it is somewhere, however long that lasts
+                self.thrown[b.id] = self.dice.random() < self.stray
+            if self.thrown[b.id]:
+                there = [d.id for d in self.c if d is not c and d.id not in b.no and self.awake(d) and not self.closed(d.id) and self.load[d.id] < d.holds]
+                if there and self.hand(b, c, self.dice.choice(there)):
+                    return b
         open_to = [(w, -j) for j in {*c.ties, b.home} if j != c.id and (w := self._likes(c, j, b)) > .1] if to is None else []
         if to is None and not open_to and c.id in self.ask:
             open_to = [(min(1, abs(t)) * w, -j) for k, t in c.ties.items() for j in self.c[k].ties

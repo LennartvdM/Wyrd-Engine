@@ -7,6 +7,34 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## Habit is a rut, and one in a hundred is enough to get out of it (0.53.0, `beat --stray`)
+What does even a blind week do that habit does not? The desk was changed one step at a time for a week, then back to habit. 40 people, 32 places, breaks a week against a week of habit (`real11/steps.py`, `dose.py`):
+| the desk that week | hands over | to how many people | weeks 2-4 after | 5-13 |
+|---|---|---|---|---|
+| habit | 40 | 15 | 7.7 | 6.7 |
+| habit, but gives at once | **152** | 20 | -.4 +- .4 | +.1 +- .5 |
+| just anybody, but slowly (other 24 places) | 36 | | -.9 +- .7 | -.6 +- .8 |
+| just anybody, at once | 138 | 34 | **-3.5 +- .8** | **-3.1 +- .8** |
+
+Not the speed and not the chance, but both: much, to people one would not have thought of.
+
+**Then everybody, a little.** `stray=` in `Beat`: of everything somebody has to give away, this share goes to just anybody who is there, not gone and not full. 16 places of 100 people, half a year after the first half year:
+| strays | breaks a week | distance | contacts | circles | met once, of 100 hand-overs |
+|---|---|---|---|---|---|
+| never: the law | 24.7 | 1.24 | 17.7 | 1.2 | 4.7 |
+| 1 in 100 | **11.1** (-13.6 +- 1.1) | +.07 +- .06 | 20.2 | 1.2 | 5.9 |
+| 3 in 100 | **4.0** (-20.7 +- 1.3) | +.15 +- .06 | 24.5 | 1.2 | 7.9 |
+
+**Is it true, though?** New measure: of 100 hand-overs, how many belong to two people who had to do with each other only once in half a year, with as much said by each (65). The mail: 2.7, 1.7, 1.2 and in the smallest department 7.0. The law 4.7. So people stray *less* than the law, which never does it on purpose. Not in the law. The rut is real and it is deeper than mine: pairs that meet twenty times or more have 64 to 76 of 100 hand-overs in three departments, in the law 54. That is the same finding as the circles (the law has too many acquaintances) from another side.
+
+**A trial for the owner,** next to `--ask`. With `stray=0` the law is the same to the last event; still law 10, and the exam stands.
+
+**Flaw found while cleaning up:** the first version drew once per thing, per person and per length of path, so some things always strayed and others never. Measured again with one throw for each time it is somewhere: that is the table above. (The first version: 13.5 and 4.7.)
+
+**Not known:** they stray to somebody *with room*. How much of it is chance and how much is that, was not taken apart.
+
+**Next:** too many acquaintances, twice found now. What keeps people in the mail with the same few? The law forgets in 30 days what is not used, but *hearing who did it* makes a new acquaintance every time.
+
 ## What a week at the desk leaves behind (trials, nothing in the law)
 The question was whether a subject can be told whom they brought together. They can, but it is not worth telling. Something else came up. The exam stops after seven days; here the desk goes back to habit then, and the place runs on. 40 people, always the same place with and without. Scripts: `real11/legacy.py`, `lasts.py`, `lies.py`, `clear.py`, `parts.py`, `teach.py`, `nolearn.py`.
 

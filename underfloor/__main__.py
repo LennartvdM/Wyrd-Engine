@@ -48,6 +48,7 @@ def main():
     b.add_argument("--out", type=Path, default=Path("beat.html"))
     b.add_argument("--against", type=Path, metavar="log.csv", help="hold the law against a real record of who handed something to whom: columns when,from,to. It is read here and goes nowhere")
     b.add_argument("--ask", action="store_true", help="a trial: what if people who know nobody for a thing asked those they know whom they would go to? Prints a table")
+    b.add_argument("--stray", action="store_true", help="a trial: what if now and then something went to just anybody who has room? Prints a table")
     n = sub.add_parser("seat", help="sit at the desk of that week, person or agent")
     n.add_argument("--seed", type=int, default=9046)
     n.add_argument("--people", type=int, default=40, help="in 25 you can get to know everybody in a week, in 100 you cannot")
@@ -97,10 +98,11 @@ def main():
             sys.exit(f"Could not read the record: {e}")
         print("Running places of the same size. This takes about a minute.", file=sys.stderr)
         print(against(log))
-    elif a.cmd == "beat" and a.ask:
+    elif a.cmd == "beat" and (a.ask or a.stray):
         from .ask import text, trial
         print("Running six places four times each. This takes a minute or two, longer with more people.", file=sys.stderr)
-        print(text(trial(a.people), a.people))
+        for what in [x for x in ("ask", "stray") if getattr(a, x)]:
+            print(text(trial(a.people, what=what), a.people, what))
     elif a.cmd == "beat":
         from .beat import page
         a.out.write_text(page(a.seed, a.people), encoding="utf-8")
