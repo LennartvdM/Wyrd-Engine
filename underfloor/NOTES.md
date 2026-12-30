@@ -7,6 +7,52 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## People begin late and then clear the lot: the best lead for law 12, not in yet (after 0.60.0)
+**The question was** what makes people busy together in life, if not trifles. **Sittings.** What did somebody do in the hour before they pass something on, times what the shuffled record gives (`before.py`)?
+| | factory | institute | law 11 |
+|---|---|---|---|
+| an answer to who has just come | 6.0 | 3.4 to 10 | 4.7 to 6.4 |
+| again to the one they just gave something | 2.6 | 3.3 to 6.7 | **1.3** |
+| after giving something to somebody else | 1.0 | 1.5 to 2.6 | **.6** |
+| the next within ten minutes | 2.9 | 4.9 to 9.2 | **1.0** |
+
+The law answers as people do. It has no sittings at all: whoever has just done something is less likely to do the next. (An old note says "people who do ten things in one go: tried, no use". That was judged by the bursts, which are slow, and not by this.) These three were added to the yardstick here, after seeing the gap, so a gain in them alone proves little: look at the 27 old ones and at soon, wakes, new.
+
+**Out: "what else would go to that one goes along"** (`meet.py`). Again to the same one 1.4 to 3.2, breaks 29 to 25. But at 24 new places all of the gain is in the number it was made for (-.68), and soon, wakes, new get worse (+.24 +- .09). Emptying the whole pile in one go, or not looking up while at something: no better.
+
+**The lead: nobody begins for a trifle.** They start when what presses on them is together more than START of what they can hold, and then go on until nothing presses (`start.py`). One sentence, one number, and the same shape as everything else in here: it fills up, tips over and empties. It is the first thing ever that moves all the old faults the right way at once, and more so the later they begin (16 places, together with "goes along"):
+| START | none (law 11) | .1 | .2 | .3 | five records |
+|---|---|---|---|---|---|
+| answer within the hour | .40 | .37 | .42 | .50 | .51 to .65 |
+| begin by giving after a silence | .77 | .78 | .89 | .97 | .88 to 1.11 |
+| the next within ten minutes | 1.0 | 1.6 | 1.9 | 2.2 | 2.9 to 9.2 |
+| slow waves between two, next day | 2.1 | 2.3 | 2.8 | **3.3** | 1.3 to 1.8 |
+| breaks a week | 33 | 38 | 58 | **78** | |
+
+The waves overshoot, and that has a reason: law 5 made the work four times slower *to get* slow waves. Beginning late makes them by itself, so the work can be faster again. Twice as fast (PACE .5), three sets of 8 new places, against law 11 on the same places:
+| | the 27 old ones | all 33 | breaks |
+|---|---|---|---|
+| START .2 / .3 | -.03 +- .03 / +.02 +- .05 | **-.17 +- .04 / -.17 +- .05** | 27 / 36 (law 22) |
+| START .25 | +.02 +- .11 | -.16 +- .09 | 35 (law 23) |
+| START .25, once more | +.07 +- .11 | -.11 +- .08 | 32 (law 35) |
+
+Endless .18 to about .10, wakes right (1.08), still together after twenty weeks .57 to .69 (records .48 to .86), 11 people each. At that pace the quick answers are back at .40: that gain does not survive the faster work. Faster work without beginning late is worse (+.25 +- .08). Four times as fast is too fast.
+
+**Why it is not in:** the busiest tenth gets .55 to .61 of everything (records .28 to .43, law 11 .41), and new pairs stay too few. It is not the desk (2 to 6% of it) but three or four people who get 10 to 18% each. It is **not** the rule "gone" (.58 without), nor how unequally things are spread (WIDE .5: .58, .3: .55), nor that START goes by what somebody can hold (same for all: .61), nor that those with little never begin (once a day anyhow: .54). Without "goes along" it is worse (+.18 on the old 27).
+
+**Next:** why everything goes to three or four people. Suspect: whoever does begin is whoever finishes, everybody hears of it (HEARD), so all arrows turn to them. Look at HEARD and at the pull of room together with START .25 and PACE .5. If the busiest tenth comes down to .45 with the rest kept, it is law 12; then the exam desks have to be drawn again. And `beat --against` should tell the sittings.
+
+The rule, for when the scripts are gone. In `habit`, with `self.on` a set that starts empty:
+```python
+if c.id not in self.on:
+    if sum(b.weight for b in pressing) < START * c.holds: return None
+    self.on.add(c.id)
+x = <habit as it is>
+left = [b for b in pressing if b.at == c.id]
+if x is None or not left or x.at == c.id and len(left) == 1 and x.weight <= NOTICE * 1.5: self.on.discard(c.id)
+return x
+```
+
 ## A second real place: the law was judged by one, and that one was the odd one out (0.60.0)
 Every measure of life until now came from one research institute (and a hospital without hours). New: nine months of mail in a mid-sized company that makes things, 160 people, times to the second (Michalski and others 2011; `https://networks.skewed.de/net/email_company`). The law had never seen it. Same reading as the institute: one mail to many is one, half a year. Scripts: `real12/fac.py`, `between.py`, `dials*.py`, `refs.py`.
 
