@@ -6,6 +6,7 @@ What each does starts in some order, and that order is kept: the same order give
 import copy
 import json
 import threading
+import time
 from collections import Counter
 
 from .beat import DAY, LAW, STEP, Beat
@@ -35,6 +36,7 @@ class Table:
         self.log, self.starting, self.end_of, self.talk = [], {}, None, []
         self.lock = threading.Condition(threading.RLock())
         self.ready, self.awake, self.busy, self.ticks = set(), set(), set(), 0
+        self.left, self.since = set(), 0                    # who is not there, and when somebody last began to wait for somebody
         self.seats = {me: Seat(seed, people, day=day, me=me, table=self) for me in (0, self.second)}
         for s in self.seats.values():
             s.heard = []
@@ -52,6 +54,7 @@ class Table:
         self._begun(seat.me)
         self.awake.discard(seat.me)
         self.ready.add(seat.me)
+        self.since = time.monotonic()
         if len(self.ready) == len(self.seats):
             self._go_on()
             self.ready, self.awake, self.ticks = set(), set(self.seats), self.ticks + 1
@@ -70,9 +73,13 @@ class Table:
     def act(self, me, a, turn=None):
         """turn: when this is done again, the how manieth of all it was."""
         with self.lock:
+            if a.get("away") is not True:
+                self.left.discard(me)                       # back again
             self.lock.wait_for(lambda: me not in self.busy and not self.awake - {me} and turn in (None, len(self.log)))
             self.busy.add(me)
             self.starting[me] = dict(a)
+            if a.get("away") is True and next((x for who, x in reversed(self.log) if who == me), {}).get("away") is not True:
+                self.seats[me].news.append(f"{when(self.w.now)}  You were not there, and it went on without you.")
             try:
                 out = self.seats[me].act(a)
                 self._begun(me)
@@ -82,6 +89,20 @@ class Table:
                 self.awake.discard(me)
                 self.busy.discard(me)
                 self.lock.notify_all()
+
+    def go_on_without(self, after):
+        """If one of them has kept the other waiting for so many seconds, ten minutes pass without them, and then the next ten at
+        once, until they do something again. It stands in the log like anything else, so the week can still be done once more."""
+        with self.lock:
+            me = next((me for me in self.seats if me not in self.busy and self.ready and me not in self.ready), None)
+            if me is None or self.w.now >= self.end or me not in self.left and time.monotonic() - self.since < after:
+                return False
+            self.left.add(me)
+        try:
+            self.act(me, {"do": "wait", "minutes": 10, "away": True})
+        except Refused:                                     # it was over just then
+            pass
+        return True
 
     def say(self, seat, text):
         other = next(s for s in self.seats.values() if s is not seat)
@@ -185,7 +206,7 @@ def text(t):
     return "\n".join(out)
 
 
-def helped(t, me):
+def helped(t, me, away=0):
     """The rules, as each of them gets them."""
     n, other = t.people, next(o for o in t.seats if o != me)
     s = HELP.format(n=n, last=n - 1, first=LONG[t.day], last_day=LONG[(t.day + 4) % 5])
@@ -194,7 +215,7 @@ def helped(t, me):
         s = s[s.index("The one before you left no notes."):]
         s = f"You are number {me}, one of the {n} people of a place. The others are the other numbers from 1 to {n}, and number {n} has the front desk, which everybody knows. Fewer people know you, and you have things of your own to look after. {days} " + s
         s = s.replace("The one before you left no notes.", "").replace("lies on your desk goes on", "lies with you goes on")
-    others = f"Number {other or n} is somebody like you: a person or an agent who decides for themselves, at the same time as you, and is judged by the same total. The rest is a machine. Time only goes on when both of you have said what you do next, so an answer can take a while. When it says so, ask GET /api/answer until you have it.\n"
+    others = f"Number {other or n} is somebody like you: a person or an agent who decides for themselves, at the same time as you, and is judged by the same total. The rest is a machine. Time only goes on when both of you have said what you do next, so an answer can take a while. When it says so, ask GET /api/answer until you have it.{f' Whoever keeps the other waiting for {away:g} minutes of real time is taken to be away, and the week goes on without them until they do something again.' if away else ''}\n"
     s = s.replace("People come to you with something that weighs", others + "People come to you with something that weighs", 1)
     mine, theirs = (t.w.c[x].holds for x in (me, other))
     s = s.replace("weight: the same measure everywhere.", f"weight: in your own measure. What weighs 10 for you weighs {10 * mine / theirs:.0f} for number {other or n}, so say whose measure it is.", 1)
@@ -202,8 +223,8 @@ def helped(t, me):
     return s[:a] + '  {"do": "say", "text": "..."}                    say something to the other one who decides for themselves. Takes no time. Names like c3 and v2 are only yours: they have others for the same things\n' + s[a:]
 
 
-def serve(seed, people, port, save, host="127.0.0.1", day=2, clothes=None, second=None):
-    """Two doors, port and port + 1: the desk and the other one."""
+def serve(seed, people, port, save, host="127.0.0.1", day=2, clothes=None, second=None, away=0):
+    """Two doors, port and port + 1: the desk and the other one. away: after how many minutes it goes on without somebody. 0: never."""
     from http.server import ThreadingHTTPServer
     from pathlib import Path
     from .clothes import NAMES
@@ -212,7 +233,7 @@ def serve(seed, people, port, save, host="127.0.0.1", day=2, clothes=None, secon
     worn = [clothes.name, clothes.shift] if clothes else None
 
     def door(me):
-        seat, rules, answer = t.seats[me], helped(t, me), {}
+        seat, rules, answer = t.seats[me], helped(t, me, away), {}
         wear = copy.copy(clothes) if clothes else None          # what was said to one is not known to the other
         if wear:
             wear.said = {}
@@ -266,9 +287,18 @@ def serve(seed, people, port, save, host="127.0.0.1", day=2, clothes=None, secon
             if (method, path) == ("POST", "/api/act"):
                 if answer and not answer["there"].is_set():
                     return {"error": "You are still busy with the last thing. Ask GET /api/answer.", "now": when(t.w.now)}
+                if isinstance(body, dict):
+                    body.pop("away", None)                  # nobody says so of themselves
                 answer.clear()
                 answer["there"] = threading.Event()
                 threading.Thread(target=run, args=(body, answer), daemon=True).start()
                 return fetch()
         return ThreadingHTTPServer((host, port + (1 if me else 0)), _handler(route, "seat.html", lambda h, q: True))
-    return t, [door(me) for me in t.seats]
+    def watch():
+        while t.w.now < t.end:
+            if not t.go_on_without(60 * away):
+                time.sleep(.2)
+    doors = [door(me) for me in t.seats]
+    if away:
+        threading.Thread(target=watch, daemon=True).start()
+    return t, doors

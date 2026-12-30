@@ -100,6 +100,28 @@ def test_the_other_one_sees_from_where_they_sit(base):
     assert all("same measure everywhere" not in helped(t, me) and "What weighs 10 for you" in helped(t, me) for me in t.seats)
 
 
+def test_it_goes_on_without_whoever_walks_off_until_they_are_back(base):
+    t = Table(3, 40, base=base)
+    h = threading.Thread(target=t.act, args=(0, {"do": "wait", "minutes": 120}), daemon=True)
+    h.start()
+    time.sleep(.2)
+    began = t.w.now
+    assert not t.go_on_without(60) and t.w.now == began, "that was not long"
+    assert t.go_on_without(.1) and t.w.now == began + 10
+    time.sleep(.1)
+    assert t.go_on_without(60) and t.w.now == began + 20, "who is away stays away"
+    away = t.seats[t.second]
+    assert sum("went on without you" in x for x in away.news) == 1
+    t.act(t.second, {"do": "wait", "minutes": 30})
+    time.sleep(.1)
+    assert t.w.now == began + 50 and not t.go_on_without(60), "now they are back"
+    t.act(t.second, {"do": "wait", "minutes": 70})
+    h.join(5)
+    assert not h.is_alive() and not t.go_on_without(0), "nobody waits for anybody"
+    u = again(json.loads(json.dumps(t.saved())))
+    assert u.w.events == t.w.events and u.seats[t.second].news == away.news
+
+
 def test_nothing_disappears_without_a_word_and_both_hear_what_broke(base):
     t = Table(3, 40, base=base)
 

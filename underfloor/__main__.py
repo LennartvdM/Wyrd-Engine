@@ -58,6 +58,7 @@ def main():
     n.add_argument("--port", type=int, default=8700)
     n.add_argument("--save", default="seat.json", help="the run, written after every action")
     n.add_argument("--two", action="store_true", help="a second one decides for themselves too, as one of the people, on the next port: two persons, two agents, or one of each")
+    n.add_argument("--away", type=float, default=0, metavar="MIN", help="with --two: if one keeps the other waiting for so many minutes, the week goes on without them until they are back. Else it waits, for ever if need be")
     n.add_argument("--second", type=int, metavar="N", help="with --two: which number that is. Else the one who is handed most")
     n.add_argument("--after", type=Path, metavar="seat.json", help="the next week at the desk of a saved run, as it was left, with the note of whoever sat there")
     n.add_argument("--report", type=Path, metavar="seat.json", help="do not play: tell the owner what a saved run came to")
@@ -173,9 +174,9 @@ def main():
                 if a.second is not None and not 1 <= a.second < a.people:
                     p.error(f"--second: 1 to {a.people - 1}.")
                 import threading
-                t, doors = serve(a.seed, a.people, a.port, a.save, a.host, a.day, clothes, a.second)
+                t, doors = serve(a.seed, a.people, a.port, a.save, a.host, a.day, clothes, a.second, a.away)
                 threading.Thread(target=doors[1].serve_forever, daemon=True).start()
-                print(f"The desk:   http://{a.host}:{a.port}/   (agents: /api)\nNumber {t.second}: http://{a.host}:{a.port + 1}/   (agents: /api)\nTime goes on when both have said what they do. Saved in {a.save}. Ctrl-C to stop.", flush=True)
+                print(f"The desk:   http://{a.host}:{a.port}/   (agents: /api)\nNumber {t.second}: http://{a.host}:{a.port + 1}/   (agents: /api)\nTime goes on when both have said what they do{f', or after {a.away:g} minutes without one of them' if a.away else ''}. Saved in {a.save}. Ctrl-C to stop.", flush=True)
                 try:
                     doors[0].serve_forever()
                 except KeyboardInterrupt:

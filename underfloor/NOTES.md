@@ -27,8 +27,21 @@ So: no more situations, letters, people or answers written by hand. The two week
 
 **Mended after it:** what the other one takes off your desk is now said (four players saw things vanish); the end tells what broke, with whom, and who had given it (the rules promised it, and six complained); weights are in one's own measure and the rules now say how the other one's differs (a pair at 9302 found out by themselves that it was a factor two); "you gave it to me" of a thing from before the week; "it went back to you" of what you took yourself; what "engaged" means.
 
-**Seen, not touched:** nine of the twelve found that asking somebody who is gone costs no time, and one wrote a script that tried every absent expert after every step. That was once decided so (asking costs no time), but it lets a machine know at any moment who is back. A person at the page would never do it. To be measured: what does it bring, and what if a no costs the ten minutes that a yes does?
-**Not there yet:** two cannot go on from a saved week, there is no exam book for two, and if one stays away the other waits for ever.
+**Seen, and measured since (next paragraph):** nine of the twelve found that asking somebody who is gone costs no time, and one wrote a script that tried every absent expert after every step. That was once decided so (asking costs no time), but it lets a machine know at any moment who is back. A person at the page would never do it.
+
+**What does a free no bring? Nothing** (`real11/probe.py`; 24 places of 40, 12 of 100; how full, against the blind one of now; two or three weeks at each place):
+| | 40, a no is free | 40, a no costs ten minutes | 100, free | 100, costs |
+|---|---|---|---|---|
+| blind | 0 | +.4 | 0 | +1.2 |
+| `sensible`: who was gone is asked again after four hours | -2.47 | -1.7 | +.2 | +.8 |
+| the same, after an hour | -2.31 | -.5 | -.1 | +1.1 |
+| the same, everybody again every ten minutes | -2.50 | +2.0 | .0 | +2.6 |
+
+(+- .3 nearly everywhere.) It asks 256 times a week instead of 58 and is no better for it. Why was not looked into (a guess: somebody else who fits is usually there). A price on a no makes everything worse and tells understanding from luck no better (2.5 between script and blind now, 2.2 then), and the exam would have to be drawn again. **It stays free.** A loophole that gives nothing is no loophole. What it says about agents: nine of twelve spent effort on it, and it felt like finding something.
+Also in the table: with 100 people at places not chosen for it, the script is no better than the blind one. The exam desks for 100 were chosen; elsewhere it shows little.
+
+**If somebody walks off** (0.56.0): `--away 10`. Whoever keeps the other waiting for ten real minutes is taken to be away, and ten minutes at a time pass without them until they do something again. It stands in the log with "away", so the week still replays exactly. Without `--away` it waits for ever, as before.
+**Not there yet:** two cannot go on from a saved week, and there is no exam book for two.
 
 ## People keep the same few, and a new law that was not better (trials, nothing in the law)
 What keeps people in the mail with the same few? 100 people, weeks 27 to 52. Scripts: `real11/stay.py`, `keep.py` to `keep4.py`, `duel.py`.
