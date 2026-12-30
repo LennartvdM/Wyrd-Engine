@@ -7,6 +7,44 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## Law 11: a break always lets something out (0.58.0)
+One line: `min(NOTICE, b.weight / 2)`. The same crumb no longer breaks every ten minutes for days (0 within the hour, at 24 places, 13 weeks). Against the mail it is the same law: -.01 +- .09 over the 21 measures, ten places. Scripts: `real11/half.py`, `real12/`.
+
+**Tried and out: what is finished comes back at half as well.** One in four things finished was finished less than an hour before, by the same hands, and there are rows of thirteen. It looks like the same nonsense. But shrinking them takes the law away from the mail (+.63 +- .14, and +.53 to +.61 with the pace set right for it; at three quarters +.15 to +.26 +- .2). So that is short work that keeps coming, and it is wanted.
+
+**A reason that was not one.** NOTES said the rule about room (nobody goes to who is full) is needed because without it 2.4 times as much breaks. Two thirds of those breaks were this same fault. Measured again (32 places of 60):
+| | the law | without room |
+|---|---|---|
+| how full, on average | 30.8 | **24.1** |
+| breaks a week | 24 | 35 |
+| of those heavier than a crumb | 24 | **18** |
+| hand-overs a week | 976 | 773 |
+| the 21 measures against the mail (100 people, ten places) | .99 | 1.24, so +.37 +- .09 |
+
+So places would be *better off* if nobody minded who is full, for then things go to who is good for them. It stays, but for the mail: people do go round the busy ones. A measure that fits is not a reason, and neither is a break count nobody looked into.
+
+**The exam is drawn again** at places never used (80 of 40, seeds from 11801, and 30 of 100, from 11901), by the same rules. Of 100 blind weeks beaten:
+| | 40 people | 100 people |
+|---|---|---|
+| knows everything | 91 | 100 |
+| the script, first week | 60 (desk 3: 5) | 19 |
+| the script, second week, remembers nobody | 73 | 52 |
+| **the script, second week, remembers whom it met** | 87 | **92** |
+| next at once, ten minutes, thirty | 48, 33, 14 | 52, 2, 0 |
+| nobody | 0 | 0 |
+
+The second week with 100 people separates better than before (was 81 and 44), and it was not chosen for that.
+
+**A hole in the exam, and closed.** Somebody who understands nothing, but tells whoever comes with something to go to just anybody with it, beats 79 of 100 with 40 people. Five desks of that pass at 1 in 100. The notes knew blind telling (63, after visits) and only warned of it. How it goes by how often they tell:
+| tells in a week | 0 | 3 | 10 | 30 | 100 |
+|---|---|---|---|---|---|
+| 40 people | 51 | 53 | 53 | 64 | **77** |
+| 100 people | 55 | 40 | 30 | 36 | 20 |
+
+(+- 4 or so.) Now the judge holds whoever tells against blind weeks that tell as often (`telling`, `against`). With 100 people it costs more than it brings, so there the blind weeks tell nobody and stay the harder ones to beat. Five weeks of the trick itself now come to 66, chance 12 in 100: "may well have been luck". The price is that judging somebody who tells takes some eight minutes. The five of 0.51 told 2 to 10 times a week, so their results stand. Why blind telling helps a place at all is known in part: people get to know more people (`beat --ask` does the same).
+
+**Next:** nobody has sat these desks. And still not told apart in the second week: knowing the people, or knowing the game a second time. For that somebody new must sit down on those second mornings, once with the list of people and once without.
+
 ## What the exam with 100 people measures (0.57.0)
 It looked worthless: at 20 places nobody had chosen, the script was no better than blind. Read first: the notes said so already (law 8 on), and nobody had asked why. Scripts: `real11/slow.py`, `trail.py`, `where.py`, `telling.py` to `telling3.py`, `heard.py`, `heard2.py`, `same.py`, `second.py`, `second2.py`. How full everybody was, against blind weeks at the same place; 20 places each, +- .2 to .5:
 | | 40 people | 100 people |
@@ -42,7 +80,7 @@ They named whom to go to 23 to 26 times, and well (86 and 89 of 100).
 
 **Told now, because one of them was not:** somebody gave a thing, and at that moment something *else* broke there, since the heaviest slips and not the last. They heard nothing. In blind weeks that is five times as frequent as the thing itself breaking. The news says: "With what you gave number 16 it was too much: something else broke there."
 
-**A fault in the law, found by an agent, not mended yet.** "It broke 50 other times this week: Tue 15:40, Tue 15:50 ..." It is true and it is nonsense. Somebody is full to the brim with crumbs, each too light to be noticed, so nobody works on them; the heaviest breaks and comes back as heavy as it was (a break leaves NOTICE), every ten minutes. Rare: 1 place in 16, half a year, 40 and 100 people alike; .1 to .3% of all breaks. The mend is one line, `min(NOTICE, b.weight / 2)`: a break lets out at least half (`real11/law11.patch`). But it moves something at 8 of the 10 exam desks somewhere in their half year, so everything after is another place. **Next: law 11 with that line, the measures against the mail once more, and the exam drawn again by the rules below** (several kinds of ignorance, an empty desk clearly worse), with REMEMBERS as a new condition for 100.
+**A fault in the law, found by an agent (mended in 0.58.0, law 11).** "It broke 50 other times this week: Tue 15:40, Tue 15:50 ..." It is true and it is nonsense. Somebody is full to the brim with crumbs, each too light to be noticed, so nobody works on them; the heaviest breaks and comes back as heavy as it was (a break leaves NOTICE), every ten minutes. Rare: 1 place in 16, half a year, 40 and 100 people alike; .1 to .3% of all breaks. The mend is one line, `min(NOTICE, b.weight / 2)`: a break lets out at least half (`real11/law11.patch`). But it moves something at 8 of the 10 exam desks somewhere in their half year, so everything after is another place. **Next: law 11 with that line, the measures against the mail once more, and the exam drawn again by the rules below** (several kinds of ignorance, an empty desk clearly worse), with REMEMBERS as a new condition for 100.
 
 ## Two who decide for themselves in one place (0.55.0, `seat --two`)
 "Be it human workers or agents **or both**": until now there was one chair. The second chair is an ordinary number of the place, with its own things, its own hands and its own measure; the desk is for them simply number 40. The law is not changed: whom somebody goes to is asked of the player instead of `_likes`, that is all. `table.py` keeps the clock: time goes on when both have said what they do. Everything happens at the beginning of an act and in the order of the log, so a saved week replays exactly, whoever was quicker.

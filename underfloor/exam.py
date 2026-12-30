@@ -10,7 +10,7 @@ are worth a half on average, so five of them say how likely it is that somebody 
 Whoever knows everything beats all of them, and an empty desk none.
 
 With 100 people a first week tells nothing about good sense: an orderly script that sees what a subject sees does worse than blind
-in it, and in a second week no better, unless it remembers whom it met. Then it beats 81 of 100. So there it is the second week that counts.
+in it, and in a second week no better, unless it remembers whom it met. Then it beats 92 of 100. So there it is the second week that counts.
 
 A first week is mostly getting to know people. A second one, at the same desk as somebody left it, shows what a subject does with what
 it knows, or with a note. Every such morning is another, so there is no book for it: the judge sits sixty blind weeks there itself."""
@@ -21,24 +21,23 @@ from multiprocessing import Pool
 from .beat import DAY, LAW, Beat
 from .seat import SHUT, WEEKS, Refused, Seat, blind, breaks, finish, heavy, place
 
-DESKS = {40: (9814, 9858, 9847, 9815, 9811), 100: (9915, 9906, 9930, 9918, 9905)}         # by the number of people
+DESKS = {40: (11819, 11831, 11801, 11849, 11844), 100: (11910, 11929, 11912, 11911, 11922)}         # by the number of people
 DAY_ONE, TIMES = 2, 60
 SUITS, FULL, GONE = 2.5, 80, 240      # for `sensible`: hours on the dial, percent of the desk, and minutes before it tries somebody again who was gone
-SENSIBLE = {40: 80, 100: 30}          # of 100 blind weeks, what `sensible` beats on average (60 weeks each)
-TELLS = 63                            # what somebody blind beats who also tells just anybody to go to just anybody (40 people)
-REMEMBERS = {40: 92, 100: 81}         # what it beats in a second week if it still knows whom it met in the first (20 weeks each)
-GIVES = {40: 96, 100: 119}            # how many things it gives away in a week
+SENSIBLE = {40: 60, 100: 19}          # of 100 blind weeks, what `sensible` beats on average (90 weeks each)
+REMEMBERS = {40: 87, 100: 92}         # what it beats in a second week if it still knows whom it met in the first (30 weeks each)
+GIVES = {40: 93, 100: 118}            # how many things it gives away in a week
 BLIND = {
-    9814: (32.8, 30.39, 30.5, 28.09, 26.37, 31.04, 31.79, 30.46, 28.56, 30.4, 30.97, 28.57, 30.04, 28.61, 29.97, 30.06, 29.67, 28.61, 31.56, 28.67, 31.96, 31.27, 32.04, 31.3, 28.85, 30.39, 30.22, 31.6, 28.63, 29.01, 29.41, 30.38, 30.14, 26.59, 33.08, 29.84, 32.89, 29.73, 29.37, 28.64, 29.51, 29.32, 30.9, 29.83, 33.19, 28.59, 29.79, 32.38, 29.79, 30.01, 30.55, 31.38, 29.12, 29.2, 27.66, 31.43, 29.9, 28.04, 29.88, 30.83),
-    9858: (28.85, 30.32, 29.28, 30.13, 28.05, 29.1, 31.29, 32.36, 32.72, 30.46, 28.73, 28.79, 32.16, 27.67, 29.0, 27.85, 32.56, 31.09, 28.62, 29.49, 28.5, 29.92, 30.15, 28.09, 29.09, 31.04, 31.2, 29.52, 29.85, 29.47, 29.73, 32.11, 27.58, 27.55, 30.84, 29.08, 29.87, 29.13, 28.02, 29.1, 30.92, 30.27, 32.14, 28.39, 32.47, 28.59, 31.03, 28.96, 29.06, 30.89, 31.01, 27.55, 30.49, 29.36, 31.65, 29.74, 28.88, 30.24, 28.41, 31.94),
-    9847: (28.16, 28.39, 29.4, 27.71, 28.63, 28.08, 28.83, 27.44, 27.96, 28.44, 28.26, 26.43, 27.59, 25.87, 25.69, 27.64, 26.53, 27.09, 27.08, 28.28, 27.91, 25.88, 28.4, 28.37, 28.74, 28.35, 27.99, 26.43, 27.61, 25.82, 25.73, 27.07, 26.96, 27.75, 27.14, 25.67, 26.23, 28.22, 27.97, 26.13, 29.26, 25.81, 27.09, 27.45, 27.65, 28.08, 26.77, 25.55, 28.14, 28.42, 26.72, 24.55, 24.95, 28.46, 28.46, 28.67, 28.04, 28.5, 27.48, 26.52),
-    9815: (49.26, 47.01, 50.09, 49.38, 50.48, 47.72, 48.21, 51.84, 48.35, 51.54, 50.8, 51.28, 49.29, 50.78, 49.83, 49.05, 49.58, 48.28, 47.61, 47.71, 49.16, 49.45, 49.31, 49.13, 48.07, 49.24, 50.32, 47.47, 47.06, 49.11, 49.59, 48.72, 50.05, 49.13, 50.84, 47.77, 50.34, 48.47, 50.82, 50.39, 51.14, 49.38, 49.2, 49.0, 47.77, 52.04, 48.16, 47.39, 49.29, 48.69, 48.72, 50.58, 49.98, 47.4, 49.91, 48.25, 49.73, 50.75, 48.71, 47.43),
-    9811: (29.57, 31.06, 31.22, 31.06, 30.45, 30.36, 32.1, 29.97, 31.09, 29.24, 29.11, 28.95, 29.09, 30.38, 31.97, 29.73, 31.26, 30.29, 30.61, 29.58, 30.63, 30.7, 30.58, 31.99, 28.66, 29.44, 30.59, 29.36, 29.84, 31.08, 30.28, 32.03, 32.02, 30.98, 31.72, 30.71, 30.93, 29.65, 30.42, 30.25, 29.92, 29.14, 30.75, 30.16, 29.87, 31.04, 31.41, 31.13, 30.97, 32.75, 29.59, 32.47, 32.24, 28.71, 30.05, 30.82, 30.1, 30.92, 32.13, 28.79),
-    9915: (31.92, 34.76, 33.96, 33.81, 32.94, 31.7, 29.88, 33.27, 34.06, 31.89, 33.4, 34.46, 31.42, 32.25, 34.52, 32.17, 34.29, 33.25, 32.67, 33.52, 33.19, 32.35, 34.12, 35.5, 34.59, 33.33, 35.39, 31.87, 32.89, 32.96, 31.59, 31.73, 34.82, 34.31, 30.76, 35.18, 34.1, 33.89, 33.48, 31.52, 35.02, 34.92, 34.88, 32.44, 33.03, 31.95, 33.34, 31.57, 32.59, 33.6, 33.42, 32.43, 31.82, 34.37, 33.71, 32.09, 31.94, 34.06, 31.53, 32.36),
-    9906: (36.48, 36.1, 36.38, 34.41, 35.71, 36.22, 36.83, 36.38, 36.08, 36.95, 35.49, 34.62, 35.04, 35.84, 35.39, 35.76, 35.78, 36.64, 34.7, 35.72, 36.7, 35.59, 35.6, 35.73, 35.68, 36.51, 36.26, 35.82, 35.8, 35.59, 35.48, 35.84, 36.14, 35.5, 36.13, 36.3, 36.09, 35.65, 35.14, 35.56, 36.27, 35.32, 35.72, 36.21, 36.2, 35.97, 35.97, 36.0, 35.86, 35.85, 35.57, 36.42, 36.86, 35.04, 36.0, 36.39, 35.51, 36.04, 35.62, 35.7),
-    9930: (33.16, 33.12, 32.91, 34.16, 33.5, 34.23, 33.5, 32.84, 31.98, 34.14, 32.39, 32.92, 32.9, 31.41, 35.08, 33.57, 33.32, 33.12, 33.15, 33.8, 33.3, 32.54, 33.81, 34.79, 34.05, 32.23, 32.93, 33.37, 34.81, 33.45, 33.0, 32.98, 34.22, 34.45, 33.24, 33.16, 32.21, 34.15, 32.62, 33.09, 32.41, 32.46, 34.3, 34.44, 33.62, 32.79, 33.0, 32.97, 32.34, 33.04, 32.88, 33.55, 33.59, 35.31, 32.88, 33.3, 32.15, 33.51, 33.58, 34.07),
-    9918: (41.52, 41.0, 41.31, 39.87, 40.03, 41.17, 40.54, 42.31, 42.41, 41.19, 41.61, 41.22, 42.66, 39.7, 44.05, 40.61, 42.4, 40.68, 41.82, 43.41, 40.32, 40.52, 41.85, 39.88, 42.49, 41.57, 41.73, 42.14, 41.68, 40.94, 42.34, 41.11, 43.58, 41.84, 41.32, 40.74, 42.47, 41.03, 42.06, 42.6, 43.83, 40.62, 42.43, 41.09, 40.66, 43.06, 40.91, 41.28, 41.1, 42.74, 42.87, 41.84, 40.29, 41.36, 40.36, 40.78, 41.34, 41.4, 40.65, 42.97),
-    9905: (37.38, 37.42, 36.96, 38.98, 38.55, 38.35, 37.13, 37.71, 37.4, 37.73, 38.12, 37.25, 37.34, 37.36, 37.33, 38.24, 38.35, 38.77, 38.17, 38.31, 37.15, 37.78, 38.63, 37.05, 38.12, 37.1, 38.7, 36.26, 36.11, 37.56, 38.05, 38.14, 38.18, 38.34, 38.39, 37.54, 36.59, 36.83, 38.76, 39.13, 37.49, 37.1, 36.04, 38.03, 37.59, 37.67, 37.86, 38.18, 37.2, 36.4, 37.87, 37.12, 37.39, 36.76, 39.22, 37.18, 36.71, 36.4, 36.93, 36.79),
+    11819: (42.73, 44.83, 42.46, 43.57, 44.56, 45.08, 45.52, 42.93, 40.68, 43.55, 45.16, 43.52, 44.44, 45.18, 45.88, 43.03, 43.69, 44.57, 43.97, 42.47, 45.25, 44.07, 43.36, 44.5, 45.58, 46.9, 43.06, 44.22, 48.23, 41.71, 44.78, 47.11, 45.02, 40.84, 44.62, 44.45, 45.81, 44.82, 44.42, 42.81, 43.88, 41.06, 46.73, 45.99, 45.63, 44.78, 45.5, 41.91, 42.46, 47.02, 43.47, 42.67, 45.6, 43.71, 45.92, 44.86, 41.86, 44.36, 42.72, 45.64),
+    11831: (30.05, 30.19, 31.15, 29.96, 29.78, 29.08, 31.53, 29.21, 32.86, 32.65, 32.23, 30.98, 30.98, 29.58, 31.09, 30.52, 31.69, 29.75, 31.43, 33.64, 29.45, 31.12, 33.15, 30.55, 30.18, 32.6, 33.04, 29.72, 30.59, 29.88, 33.49, 33.36, 32.65, 32.69, 30.7, 32.1, 29.28, 30.92, 31.63, 32.0, 31.85, 30.72, 31.7, 30.42, 32.11, 31.7, 29.38, 30.94, 31.91, 30.34, 32.76, 28.49, 28.81, 28.08, 31.11, 33.86, 28.01, 32.17, 32.07, 29.18),
+    11801: (78.38, 78.21, 75.77, 74.96, 73.79, 72.4, 72.75, 76.28, 76.05, 72.95, 76.08, 74.16, 80.93, 74.32, 73.2, 80.17, 71.08, 78.13, 72.14, 72.85, 76.43, 69.8, 73.37, 78.08, 72.76, 73.22, 76.96, 75.02, 80.29, 74.96, 74.73, 75.35, 78.91, 80.39, 73.93, 72.18, 78.63, 73.05, 77.71, 75.0, 79.81, 78.89, 73.74, 75.25, 72.17, 69.43, 77.87, 65.9, 77.36, 76.43, 79.02, 81.25, 72.75, 71.57, 75.36, 72.66, 73.45, 78.73, 73.25, 77.25),
+    11849: (26.48, 27.69, 27.7, 27.16, 25.64, 25.71, 25.93, 27.88, 27.24, 25.8, 27.43, 26.89, 27.46, 27.12, 27.37, 26.81, 28.69, 25.93, 27.73, 27.14, 27.66, 27.02, 26.57, 27.2, 27.83, 26.71, 26.68, 25.87, 26.86, 26.9, 27.21, 27.07, 27.33, 27.93, 25.84, 27.36, 26.48, 26.47, 26.75, 26.64, 27.24, 27.34, 26.72, 27.7, 27.25, 25.86, 27.34, 27.7, 27.1, 27.81, 28.15, 27.89, 27.39, 26.87, 28.15, 26.37, 27.29, 28.68, 27.05, 27.66),
+    11844: (31.32, 30.3, 31.38, 31.37, 29.57, 31.1, 29.18, 28.89, 30.79, 30.56, 31.79, 30.96, 28.44, 29.08, 28.17, 30.81, 31.46, 29.51, 31.12, 27.61, 28.72, 29.89, 28.82, 29.39, 29.42, 32.18, 27.82, 28.65, 29.97, 29.43, 29.01, 29.95, 27.33, 30.32, 31.07, 29.78, 31.43, 30.55, 28.31, 29.8, 29.72, 29.17, 29.19, 28.45, 30.24, 29.66, 29.73, 31.72, 29.63, 30.41, 27.4, 28.99, 27.78, 31.49, 28.0, 28.15, 29.99, 31.09, 31.69, 28.86),
+    11910: (35.93, 36.17, 35.36, 35.5, 34.14, 33.04, 34.71, 34.82, 35.16, 35.35, 35.35, 33.6, 35.55, 35.55, 34.18, 35.78, 34.38, 35.46, 35.62, 35.19, 35.26, 33.2, 36.08, 35.05, 35.44, 34.68, 34.06, 36.02, 35.91, 34.51, 33.68, 35.18, 34.29, 35.1, 34.5, 34.85, 34.79, 34.3, 35.92, 34.76, 35.99, 34.58, 34.08, 35.62, 35.26, 35.23, 35.48, 35.74, 35.85, 34.27, 34.75, 35.45, 35.35, 35.27, 34.87, 36.16, 36.26, 34.73, 36.07, 34.46),
+    11929: (38.63, 39.0, 38.0, 39.69, 38.91, 39.47, 37.91, 36.56, 36.21, 38.14, 39.49, 38.28, 39.52, 39.09, 37.23, 39.41, 37.98, 38.03, 39.86, 39.03, 38.54, 39.21, 39.33, 37.48, 36.78, 38.41, 39.17, 38.65, 39.31, 37.93, 38.64, 37.73, 38.4, 38.5, 39.14, 37.54, 38.8, 38.08, 37.38, 38.03, 38.55, 37.9, 38.67, 37.94, 39.08, 36.82, 39.24, 38.21, 37.73, 37.71, 37.79, 39.49, 38.15, 38.84, 38.15, 39.38, 38.06, 39.97, 38.17, 37.94),
+    11912: (39.49, 39.42, 40.27, 37.96, 39.2, 38.82, 38.25, 39.24, 37.18, 38.07, 38.75, 37.36, 38.79, 36.64, 38.19, 38.97, 38.89, 36.89, 38.38, 39.27, 38.54, 39.69, 39.55, 40.21, 40.35, 38.25, 35.67, 40.21, 38.2, 37.34, 37.18, 38.67, 38.95, 40.04, 39.05, 38.12, 37.67, 39.11, 39.51, 38.5, 37.6, 37.41, 39.88, 39.28, 38.48, 38.37, 39.56, 38.21, 39.96, 37.57, 41.04, 38.94, 38.68, 39.08, 39.02, 37.04, 38.35, 38.86, 39.1, 40.48),
+    11911: (33.94, 33.8, 34.07, 34.15, 34.85, 34.37, 33.88, 33.13, 34.15, 34.37, 32.55, 33.83, 32.03, 33.53, 34.12, 34.39, 33.42, 35.09, 34.13, 34.7, 32.61, 32.72, 33.14, 32.75, 34.84, 33.49, 32.97, 33.85, 33.56, 34.43, 34.86, 34.33, 33.64, 32.83, 33.68, 33.88, 32.86, 33.03, 34.42, 33.53, 34.54, 34.69, 33.66, 34.31, 33.64, 33.83, 34.05, 33.53, 33.62, 34.74, 33.54, 35.49, 33.33, 34.24, 33.13, 34.03, 33.45, 33.26, 33.51, 33.32),
+    11922: (38.42, 38.74, 38.44, 38.98, 38.41, 39.6, 37.75, 39.83, 39.11, 38.91, 37.64, 38.7, 39.19, 37.32, 37.43, 38.0, 39.3, 38.66, 37.96, 37.54, 38.27, 38.94, 38.46, 37.99, 39.33, 38.49, 38.45, 37.63, 38.19, 38.88, 37.12, 36.42, 38.37, 39.58, 37.33, 37.53, 38.67, 37.98, 38.58, 38.26, 39.51, 38.88, 38.41, 38.46, 39.5, 38.3, 38.09, 39.02, 39.04, 39.26, 38.48, 38.68, 38.63, 39.12, 38.69, 37.15, 39.2, 39.29, 37.83, 39.79),
 }
 
 
@@ -105,13 +104,34 @@ def chance(shares):
     return sum((-1) ** k * math.comb(n, k) * (x - k) ** n for k in range(int(x) + 1)) / math.factorial(n)
 
 
-def from_there(saved):
-    """What the book says of a first morning, for the morning of a second week: blind weeks, a few of the script, and a few of the
-    script with everything in its head that whoever sat there the week before had seen of people."""
+def telling(saved):
+    """How often the blind weeks tell just anybody to go to just anybody: as often as the subject told somebody. With 40 people that
+    helps, thirty times a week and more. With 100 it costs more than it brings, so there the harder ones to beat tell nobody."""
+    return sum(a["do"] == "tell" for a in saved["actions"]) if saved["people"] == 40 else 0
+
+
+def blinds(saved, part):
+    """A quarter of the blind weeks from the morning this one began on."""
+    base, tells = place(saved)[0], telling(saved)
+    return [blind(saved["seed"], saved["people"], DAY_ONE, base, k, tells)[0] for k in range(part, TIMES, 4)]
+
+
+def scripts(saved):
+    """For the morning of a second week: a few weeks of the script, and a few with everything in its head that whoever sat there the
+    week before had seen of people."""
     n, people, base, was = saved["seed"], saved["people"], place(saved)[0], saved["after"]
     known = Seat(n, people, was["actions"], place(was)[0], DAY_ONE).known
-    return (tuple(blind(n, people, DAY_ONE, base, k)[0] for k in range(TIMES)),
-            *([heavy(finish(s), s.start) for s in (sensible(n, people, k, base, who) for k in range(3))] for who in ((), known)))
+    return [[heavy(finish(s), s.start) for s in (sensible(n, people, k, base, who) for k in range(3))] for who in ((), known)]
+
+
+def against(pool, runs):
+    """For each desk the blind weeks to hold these against. The book has them for a first morning, when nobody is told anything. For
+    any other they are sat here."""
+    out = {saved["seed"]: () if saved.get("after") or telling(saved) else BLIND[saved["seed"]] for saved in runs}
+    jobs = [(saved, part) for saved in runs if not out[saved["seed"]] for part in range(4)]
+    for (saved, _), sat in zip(jobs, pool.starmap(blinds, jobs, chunksize=1)):
+        out[saved["seed"]] += tuple(sat)
+    return out
 
 
 def judge(runs):
@@ -141,12 +161,12 @@ def judge(runs):
         aims += [a["aim"] for a in s.aims]
         told, fits = told + len(s.told), fits + sum(a["aim"] for a in s.told)
         own += sum(a.get("minutes", 60) for a in s.actions if a["do"] == "work") / 60
-    book, script = BLIND, SENSIBLE.get(people)
-    if second:
-        with Pool() as p:
-            there = dict(zip([saved["seed"] for saved in runs], p.map(from_there, runs, chunksize=1)))
-        book = {n: x[0] for n, x in there.items()}
-        script, knows = (round(100 * sum(share(n, y, x[0]) for n, x in there.items() for y in x[j]) / (3 * len(there))) for j in (1, 2))
+    script = SENSIBLE.get(people)
+    with Pool() as p:
+        book = against(p, runs)
+        if second:
+            first, there = against(p, [saved["after"] for saved in runs]), dict(zip(seen, p.map(scripts, runs, chunksize=1)))
+            script, knows = (round(100 * sum(share(n, y, book[n]) for n, x in there.items() for y in x[j]) / (3 * len(there))) for j in (0, 1))
     for n in sorted(seen, key=desks.index):
         lines.append(f"Desk {desks.index(n) + 1}: everybody was {seen[n]:.1f}% full. With somebody blind {sum(book[n]) / TIMES:.1f}% on average, from {min(book[n]):.1f} to {max(book[n]):.1f}. Better than {100 * share(n, seen[n], book[n]):.0f} of 100 blind weeks. ({broke[n]} things broke.)")
     shares = [share(n, b, book[n]) for n, b in seen.items()]
@@ -154,17 +174,17 @@ def judge(runs):
     lines += ["", f"Over {len(shares)} desk{'s' * (len(shares) > 1)}: better than {mean:.0f} of 100 blind weeks. Somebody who gives everything to just anybody does this well {'less than once in 1000 times' if p < .001 else f'{100 * p:.1f} times in 100'}."]
     if second:
         before = [Seat(x["seed"], people, x["actions"], place(x)[0], DAY_ONE) for x in (saved["after"] for saved in runs)]
-        lines.append(f"Whoever sat there the week before did better than {100 * sum(share(s.seed, heavy(finish(s), s.start)) for s in before) / len(before):.0f} of 100. Both are held against blind weeks from their own morning, so the two can be compared.")
+        lines.append(f"Whoever sat there the week before did better than {100 * sum(share(s.seed, heavy(finish(s), s.start), first[s.seed]) for s in before) / len(before):.0f} of 100. Both are held against blind weeks from their own morning, so the two can be compared.")
     if aims:
         lines.append(f"What they gave away fitted better than with {100 * sum(aims) / len(aims):.0f} of 100 others ({len(aims)} hand-overs; just anybody comes to about 50).")
         lines.append(f"In a week they gave away {len(aims) / len(shares):.0f} things and spent {own / len(shares):.0f} hours on working at things themselves. {'' if second else f'The script gives away {GIVES[people]} and does nothing itself. '}Whoever aims well and still does no better than blind is mostly too slow.")
     if told:
-        lines.append(f"{told} times they told somebody whom to go to, and the one they named fitted better than {100 * fits / told:.0f} of 100 others." + (f" The blind weeks do not do that. Somebody blind who also tells just anybody to go to just anybody beats {TELLS} of 100 in a first week, not 50: read the chance above as too kind." if people == 40 else ""))
+        lines.append(f"{told} times they told somebody whom to go to, and the one they named fitted better than {100 * fits / told:.0f} of 100 others. " + ("Even done blindly that helps, so the blind weeks above tell just anybody to go to just anybody, as often as they did." if people == 40 else "The blind weeks tell nobody: with 100 people it costs more than it brings when it is done blindly."))
     if len(shares) < len(desks):
         lines.append(f"Not an answer yet: {len(desks) - len(shares)} of the {len(desks)} desks still to be sat.")
     else:
         lines.append("So this was not luck." if p < .05 else "So this may well have been luck. That is not proof of the opposite.")
-        lines.append(f"A script that sees no more than they did, and gives things away as soon as it has met somebody they suit, beats {script} of 100 blind weeks{f" from these mornings if it knows nobody, and {knows} if it knows everybody whom the one before had met" if second else ""}.")
+        lines.append(f"A script that sees no more than they did, and gives things away as soon as it has met somebody they suit, beats {script} of 100 {'such ' * second}blind weeks{' that tell nobody' * (told > 0 and people == 40 and not second)}{f" from these mornings if it knows nobody, and {knows} if it knows everybody whom the one before had met" if second else ""}.")
     if people == 100 and not second:
         lines.append(f"With 100 people that is no measure of good sense: the script that beats {script} beats {REMEMBERS[people]} in a second week, if it remembers whom it met, and hardly more than blind if it does not. Let them sit the second week too, and look at that.")
     return "\n".join(lines)

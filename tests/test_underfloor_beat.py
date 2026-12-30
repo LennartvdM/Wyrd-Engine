@@ -187,6 +187,16 @@ def test_after_the_last_day_there_is_nothing_more_to_do_and_the_subject_is_told(
         raise AssertionError(bad)
 
 
+def test_a_break_always_lets_something_out():
+    """Somebody full of crumbs, each too light to be noticed, once had the same one break every ten minutes for days."""
+    w = Beat(5, 40)
+    for weight in (3, .15, .1, .04):
+        b = w.b[0]
+        b.weight = weight
+        w.snap(b)
+        assert 0 < b.weight <= min(beat.NOTICE, weight / 2) and b.at == b.home
+
+
 def test_the_desk_hears_it_when_something_it_gave_away_breaks():
     s = Seat(3, 40)
     n, b = next(iter(s.mine().items()))
@@ -507,7 +517,9 @@ def test_nothing_in_the_law_can_be_missed():
         runs = [[e for e in Beat(s, 60, off=off).run(119).events if e[0] >= 63 * DAY] for s in range(1, 13)]
         return [st.median(sum(e[1] == what for e in r) for r in runs) for what in ("break", "pass")]
     broke, went = month(())
-    assert all(month((x,))[0] > 2 * broke for x in ("room", "home", "learn"))
+    assert all(month((x,))[0] > 2 * broke for x in ("home", "learn"))
+    broke_, went_ = month(("room",))              # half of what breaks more is as light as a crumb. What the rule is for: things go round as in the mail (NOTES, 0.58.0)
+    assert broke_ > 1.4 * broke and went_ < .92 * went
     assert month(("heard",))[1] > 1.4 * went and month(("moved",))[1] < .7 * went
 
 

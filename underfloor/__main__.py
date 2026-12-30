@@ -112,7 +112,7 @@ def main():
         print(a.out)
     elif a.cmd == "exam" and a.judge:
         from .exam import judge
-        print("Reading the weeks. For second weeks, sixty blind ones are sat from each of those mornings: a few minutes.", file=sys.stderr)
+        print("Reading the weeks. For second weeks, and where somebody was told whom to go to, sixty blind weeks are sat for each: a few minutes.", file=sys.stderr)
         try:
             print(judge([json.loads(f.read_text()) for f in a.judge]))
         except (OSError, ValueError, KeyError) as e:

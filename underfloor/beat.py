@@ -30,7 +30,7 @@ import random
 from dataclasses import dataclass, field
 
 DAY, STEP = 1440, 10
-LAW = 10                            # goes up when the law changes. A saved week can only be run by the law it was sat under
+LAW = 11                            # goes up when the law changes. A saved week can only be run by the law it was sat under
 DUST = .02                          # what is left of a finished thing
 NOTICE = .1                         # lighter than this and nobody looks at it
 TRIES = 60                          # minutes before somebody sees that they get nowhere with it
@@ -251,7 +251,7 @@ class Beat:
         c = self.c[b.at]
         self.log("break", b, None, b.at)
         self.learn(b)
-        b.weight, b.tried, b.at, b.path, b.way, b.no = NOTICE, 0, b.home, [b.home], b.first, set()       # it lets the pressure out. The cause stays
+        b.weight, b.tried, b.at, b.path, b.way, b.no = min(NOTICE, b.weight / 2), 0, b.home, [b.home], b.first, set()       # it lets at least half of the pressure out. The cause stays
 
     def run(self, days):
         end = self.now + days * DAY

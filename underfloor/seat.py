@@ -453,13 +453,23 @@ def beside(seed, people, day, base=None):
     return out
 
 
-def blind(seed, people, day, base, k):
+def blind(seed, people, day, base, k, tells=0):
     """How full everybody was, and how much broke, with somebody who gives the heaviest thing to just anybody, again and again. k: another roll of the dice.
     When that one does not take it they ask the next at once. Of all ways to understand nothing this is the best: to wait a little is
-    as good with 40 people and worse with 100, and to wait longer or to keep things is worse everywhere (NOTES, 0.47.0)."""
-    r, s = random.Random(k), Seat(seed, people, (), base, day)
+    as good with 40 people and worse with 100, and to wait longer or to keep things is worse everywhere (NOTES, 0.47.0).
+    tells: so many times, and as early as they can, they tell whoever came with something to go to just anybody with it. That helps too."""
+    r, s, heard = random.Random(k), Seat(seed, people, (), base, day), set()
     while s.w.now < s.end:
         mine = s.mine()
+        new = [n for n in mine if n not in heard and s.where[n]["from"] != "yourself"] if len(s.told) < tells else ()
+        if new:
+            heard.add(new[0])
+            to = s.where[new[0]]["from"]
+            try:
+                s.act({"do": "tell", "to": to, "id": new[0], "who": r.choice([j for j in range(1, people) if j != to])}, look=False)
+            except Refused:
+                pass
+            continue
         for to in r.sample(range(1, people), people - 1) if mine else ():         # till somebody takes it
             try:
                 s.act({"do": "hand", "id": max(mine, key=lambda n: mine[n].weight), "to": to}, look=False)

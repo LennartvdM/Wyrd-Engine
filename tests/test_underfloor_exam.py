@@ -165,7 +165,7 @@ def test_the_story_does_not_say_two_things_at_once():
 
 
 def test_the_judge_says_how_often_they_told_somebody_whom_to_go_to():
-    """The blind weeks never do that, and it helps even when it is done blindly."""
+    """It helps even when it is done blindly, so the blind weeks do it as often."""
     s = Seat(DESKS[0], PEOPLE, (), Beat(DESKS[0], PEOPLE).run(26 * 7 + DAY_ONE), DAY_ONE)
     b = max((b for b in s.mine().items() if s.where[b[0]]["from"] != "yourself"), key=lambda x: x[1].weight)
     a = s.where[b[0]]["from"]
@@ -173,7 +173,22 @@ def test_the_judge_says_how_often_they_told_somebody_whom_to_go_to():
     while s.w.now < s.end:
         s.act({"do": "wait"})
     said = judge([{"law": LAW, "seed": DESKS[0], "people": PEOPLE, "day": DAY_ONE, "actions": s.actions}])
-    assert "1 times they told somebody whom to go to" in said and "beats 63 of 100 in a first week, not 50" in said
+    assert "1 times they told somebody whom to go to" in said and "as often as they did" in said
+
+
+class NoPool:
+    starmap = staticmethod(lambda f, jobs, chunksize: [f(*x) for x in jobs])
+
+
+def test_telling_everybody_anything_does_not_pass_for_understanding():
+    """With 40 people it helps even when done blindly: such weeks beat 77 of 100 that tell nobody. So the judge lets the blind ones tell as well."""
+    from underfloor.exam import against, telling
+    saved = {"law": LAW, "seed": DESKS[0], "people": 40, "day": DAY_ONE, "actions": [{"do": "tell"}] * 100}
+    assert telling(saved) == 100 and telling({**saved, "people": 100}) == 0 
+    assert against(NoPool, [{**saved, "actions": []}]) == {DESKS[0]: BLIND[DESKS[0]]}, "whoever tells nobody is held against the book"
+    base = place({**saved, "actions": []})[0]
+    told = [blind(DESKS[0], 40, DAY_ONE, base, k, 100)[0] for k in range(8)]
+    assert sum(share(DESKS[0], x) for x in told) / 8 > .65
 
 
 def test_a_second_week_is_held_against_blind_weeks_from_its_own_morning():
@@ -239,7 +254,7 @@ def test_nothing_of_any_weight_lies_on_the_desk_without_a_name():
     """At these desks a crumb of somebody else's lies there on the first morning, too light to notice. When it grows, it is seen."""
     from underfloor.beat import NOTICE
     grew = 0
-    for seed in (2, 3, 6):
+    for seed in (2, 7, 6):
         s = Seat(seed, 40)
         crumbs = {b.id for b in s.w.b if b.at == 0 and b.home and b.weight <= NOTICE and b.pace > 0}
         assert crumbs and not crumbs & set(s.names.values())
