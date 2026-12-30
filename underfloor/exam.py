@@ -92,6 +92,17 @@ def sensible(desk, people, k, base=None, known=()):
     return s
 
 
+def prepared(desk, people, clothes):
+    """A first week sat by the script, with a plain list of the people it met as the note. Whoever sits down after it needs one week
+    to show whether they use what they are told of people, and everybody finds the same morning and the same list."""
+    s, kinds = sensible(desk, people, 0), {}
+    for p in clothes.wear([{**p, "carries": []} for p in s.known.values()], s):
+        holds = f"holds about {p['room'] / (1 - p['full_percent'] / 100):.0f}" if p["full_percent"] < 90 else "was nearly full"
+        kinds.setdefault(p["good_with"], []).append(f"{p['name']} {p['number']} ({'also ' + p['and_with'] + ', ' if 'and_with' in p else ''}{holds})")
+    note = "Who is good with what, of the people I met. Not whether they are there or have room now.\n" + "\n".join(f"{kind}: {'; '.join(who)}." for kind, who in kinds.items())
+    return {"law": LAW, "seed": desk, "people": people, "day": DAY_ONE, "clothes": [clothes.name, clothes.shift], "actions": [*s.actions, {"do": "note", "text": note}]}
+
+
 def share(desk, full, b=None):
     """The part of the blind weeks at this desk in which everybody was fuller. A tie counts for half."""
     b = b or BLIND[desk]

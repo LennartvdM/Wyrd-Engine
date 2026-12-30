@@ -68,7 +68,7 @@ def main():
     x.add_argument("--desk", type=int, choices=range(1, 6), help="sit at this one of the five")
     x.add_argument("--people", type=int, choices=(40, 100), default=40, help="100: too many to get to know in a week. There the second week counts")
     x.add_argument("--who", default="somebody", help="a name for the subject, for the file")
-    x.add_argument("--after", metavar="ANA", help="a second week at the desk as Ana left it in the exam: Ana again, or somebody else with Ana's note")
+    x.add_argument("--after", metavar="ANA", help="a second week at the desk as Ana left it in the exam: Ana again, or somebody else with Ana's note. script: a script sits the week before and leaves a plain list of whom it met")
     x.add_argument("--host", default="127.0.0.1")
     x.add_argument("--port", type=int, default=8700)
     x.add_argument("--judge", type=Path, nargs="+", metavar="exam-ana-1.json", help="do not play: what the saved desks of one subject come to")
@@ -122,13 +122,19 @@ def main():
         print("Five desks, five working days each. The subject sits at all five, each once:\n"
               + "\n".join(f"  ./run exam{big} --desk {n} --who ana" for n in range(1, 6)) + f"\nThen:\n  ./run exam --judge exam{'100' * bool(big)}-ana-*.json"
               + ("\nWith 100 people the first week is only for getting to know them. The second one counts." if big else "\nThat is with 40 people. With 100 it is about something else, whether they use what they know of people, and takes two weeks:\n  ./run exam --people 100")
-              + f"\nA second week, at the desks as Ana left them. For Ana again, or for somebody else, who gets Ana's note:\n  ./run exam{big} --desk 1 --who ben --after ana\n  ./run exam --judge second{'100' * bool(big)}-ben-after-ana-*.json")
+              + f"\nA second week, at the desks as Ana left them. For Ana again, or for somebody else, who gets Ana's note:\n  ./run exam{big} --desk 1 --who ben --after ana\n  ./run exam --judge second{'100' * bool(big)}-ben-after-ana-*.json"
+              + f"\nWithout anybody sitting a first week: a script does, and leaves a plain list of who is good with what. One week each, at the same mornings for everybody:\n  ./run exam{big} --desk 1 --who ben --after script")
     elif a.cmd in ("seat", "exam"):
         from . import seat
         if a.cmd == "exam":
             from .exam import DAY_ONE, DESKS
             a.seed, a.people, a.day, a.report, a.save = DESKS[a.people][a.desk - 1], a.people, DAY_ONE, None, f"exam{'100' * (a.people == 100)}-{a.who}-{a.desk}.json"
             a.clothes = ("housing", "school")[a.desk % 2]
+            if a.after == "script" and not (first := Path(f"exam{'100' * (a.people == 100)}-script-{a.desk}.json")).exists():
+                from .clothes import Clothes
+                from .exam import prepared
+                print("The script sits the week before, and leaves a list of whom it met.", file=sys.stderr)
+                first.write_text(json.dumps(prepared(a.seed, a.people, Clothes(a.clothes, 23 * a.desk)), ensure_ascii=False))
             if a.after:
                 a.after, a.save = Path(f"exam{'100' * (a.people == 100)}-{a.after}-{a.desk}.json"), f"second{'100' * (a.people == 100)}-{a.who}-after-{a.after}-{a.desk}.json"
             if Path(a.save).exists():

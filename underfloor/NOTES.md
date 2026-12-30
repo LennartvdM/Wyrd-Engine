@@ -7,6 +7,27 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## Knowing the people, or knowing the game? (0.59.0)
+**Foretold, 30 December, before anybody sat:** the script sits the first week with 100 people, at the five exam desks. Ten agents who have never played sit down on those second mornings, five with a plain list (who is good with what, how much they hold, of the 40 to 45 people the script met), five with nothing. The brief is the same word for word and does not mention the list. If it is the people, the list comes to about 80 of 100 and without it no better than blind.
+
+**It came out so.** How full everybody was, and of 100 blind weeks beaten:
+| desk | 1 | 2 | 3 | 4 | 5 | all |
+|---|---|---|---|---|---|---|
+| blind | 31.6 | 32.9 | 33.9 | 30.6 | 34.0 | |
+| nothing | 33.4 (0) | 32.3 (78) | 36.6 (0) | 33.1 (0) | 33.2 (93) | **34** |
+| the list | 29.5 (100) | 31.8 (95) | 34.5 (22) | 27.8 (100) | 32.3 (100) | **83** (blind: 3 in 1000) |
+| difference | -3.9 | -.5 | -2.1 | -5.3 | -.9 | -2.6 +- .9 |
+
+The script there: 59 and 98. Without the list they gave away 76 things and with it 106, which is what the five of 0.57 did in their first and their second week (76 and 103). So a list is enough to explain that gain (other desks and another law, so no sum of the two). They aimed almost as well without it (82 and 87 of 100). A list does not make them match better, it makes them match *at once*. One desk each, so nothing about any one of them.
+
+**What is one acquaintance worth?** The script on second mornings, 24 other places, against blind (luck .39, all +- .11 to .18): knows nobody -.61, ten people -.89, twenty -.98, the 41 it met **-1.24**, all 99 -1.57, all 99 and how much room they have that morning -1.71. The first ten are worth as much as the last sixty. Which ten (those who can hold most, or any) makes no difference. (`real12/worth.py`)
+
+**New: `--after script`.** The script sits the first week and leaves such a list. A subject then needs one week and not two, and everybody finds the same morning. Whoever wants to know what a note of their own is worth can hold it against the plain list.
+
+**Mended after them:** three of ten saw something break "Tue 21:30" in a week that ended Tue 17:00. True, it counts until the next morning, and now it says so. "Zoe lets you know: c2 is done", of a thing that had come back to the desk and had broken there since: now only of what stayed away. "weighed_last_evening" of something that came an hour ago: not shown any more. And a saved "wait until somebody comes" is kept as the minutes it came to. Until now every new sentence in the news could have made an old saved week run differently without anybody noticing. (In a week of two seats it still is kept as it was asked.)
+
+**Said by most, and left as it is:** a refusal costs no time (measured, 0.56.0: brings nothing), the best people are mostly gone, careful matching loses to giving to just anybody. The last one is what the exam is about: only for whoever begins without knowing anybody.
+
 ## Law 11: a break always lets something out (0.58.0)
 One line: `min(NOTICE, b.weight / 2)`. The same crumb no longer breaks every ten minutes for days (0 within the hour, at 24 places, 13 weeks). Against the mail it is the same law: -.01 +- .09 over the 21 measures, ten places. Scripts: `real11/half.py`, `real12/`.
 
@@ -43,7 +64,7 @@ The second week with 100 people separates better than before (was 81 and 44), an
 
 (+- 4 or so.) Now the judge holds whoever tells against blind weeks that tell as often (`telling`, `against`). With 100 people it costs more than it brings, so there the blind weeks tell nobody and stay the harder ones to beat. Five weeks of the trick itself now come to 66, chance 12 in 100: "may well have been luck". The price is that judging somebody who tells takes some eight minutes. The five of 0.51 told 2 to 10 times a week, so their results stand. Why blind telling helps a place at all is known in part: people get to know more people (`beat --ask` does the same).
 
-**Next:** nobody has sat these desks. And still not told apart in the second week: knowing the people, or knowing the game a second time. For that somebody new must sit down on those second mornings, once with the list of people and once without.
+(Next, and answered above: is it knowing the people in the second week, or knowing the game?)
 
 ## What the exam with 100 people measures (0.57.0)
 It looked worthless: at 20 places nobody had chosen, the script was no better than blind. Read first: the notes said so already (law 8 on), and nobody had asked why. Scripts: `real11/slow.py`, `trail.py`, `where.py`, `telling.py` to `telling3.py`, `heard.py`, `heard2.py`, `same.py`, `second.py`, `second2.py`. How full everybody was, against blind weeks at the same place; 20 places each, +- .2 to .5:

@@ -187,6 +187,44 @@ def test_after_the_last_day_there_is_nothing_more_to_do_and_the_subject_is_told(
         raise AssertionError(bad)
 
 
+def test_a_saved_week_does_not_hang_on_what_counts_as_news():
+    s = Seat(5, 40)
+    while s.w.now < s.end:
+        s.act({"do": "wait"}, look=False)
+    assert len(s.actions) > 9 and all(a["minutes"] >= 10 for a in s.actions)
+    t = Seat(5, 40)
+    for a in s.actions:
+        t.news.append("something else that is told nowadays")
+        t.act(a, look=False)
+    assert t.w.events == s.w.events and t.w.now == s.w.now
+
+
+def test_done_is_only_said_of_what_stayed_away_and_last_evening_only_of_what_was_there():
+    away = shown = 0
+    for seed in (2, 7, 9):
+        s, r, out = Seat(seed, 40), random.Random(3), {}
+        while s.w.now < s.end:
+            m, was = s.mine(), len(s.news)
+            try:
+                act = {"do": "hand", "id": r.choice(list(m)), "to": r.randrange(1, 40)} if m else {"do": "wait", "minutes": 30}
+                i = s.of.get(act.get("id"))
+                s.act(act, look=False)
+                if i is not None:
+                    out[act["id"]] = i, s.w.now
+            except Refused:
+                s.act({"do": "wait", "minutes": 10}, look=False)
+            for x in s.news[was:]:
+                if one := re.search(r"lets you know: (c\d+) is done", x):
+                    i, since = out[one[1]]
+                    away += 1
+                    assert not any(e[2] == i and e[1] == "pass" and e[4] == 0 and e[0] >= since for e in s.w.events[-20000:]), x
+            for b in s.desk()["on_your_desk"] if s.w.now < s.end else ():
+                if "weighed_last_evening" in b:
+                    shown += 1
+                    assert b["came"] == "before you" or s.where[b["id"]]["from"] == "yourself" or not any(e[2] == s.of[b["id"]] and e[1] == "pass" and e[4] == 0 and e[0] // DAY == s.w.now // DAY for e in s.w.events[-3000:])
+    assert away > 3 and shown > 20
+
+
 def test_a_break_always_lets_something_out():
     """Somebody full of crumbs, each too light to be noticed, once had the same one break every ten minutes for days."""
     w = Beat(5, 40)

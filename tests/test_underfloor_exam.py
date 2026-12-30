@@ -250,6 +250,19 @@ def test_the_script_can_begin_with_what_somebody_knew_of_people():
     assert {i: p["good_at_point"] for i, p in one.known.items()} == met, "and does not spoil what it was given"
 
 
+def test_a_script_can_sit_the_first_week_and_leave_a_list():
+    from underfloor.clothes import Clothes
+    from underfloor.exam import prepared
+    clothes = Clothes("housing", 46)
+    first = prepared(DESKS[1], PEOPLE, clothes)
+    base, note = place({**first, "actions": [], "after": first})
+    s = Seat(DESKS[1], PEOPLE, first["actions"], week(DESKS[1]), DAY_ONE)
+    assert note == s.note and len(s.known) > 20 and base.now == s.start + 7 * DAY
+    for p in clothes.wear([{**p, "carries": []} for p in s.known.values()], s):
+        line = next(x for x in note.split("\n") if f"{p['name']} {p['number']} (" in x)
+        assert line.startswith(p["good_with"] + ": ")
+
+
 def test_nothing_of_any_weight_lies_on_the_desk_without_a_name():
     """At these desks a crumb of somebody else's lies there on the first morning, too light to notice. When it grows, it is seen."""
     from underfloor.beat import NOTICE

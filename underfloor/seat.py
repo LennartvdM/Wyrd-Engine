@@ -76,7 +76,7 @@ class Seat:
         self.past = defaultdict(list)       # what happened to each thing, for people to tell about
         for e in self.w.events:
             self.past[e[2]].append(e)
-        self.evening = {}                   # what everything weighed when the desk went home
+        self.evening, self.went = {}, 0     # what everything weighed when the desk went home, and when that was
         self.felt = set()           # what the desk has worked on itself, and so knows at first hand
         self.known = {}             # who has been visited, and what was seen there last
         self.end = self.start + (6 if day else 4) * DAY + SHUT        # five working days
@@ -191,6 +191,8 @@ class Seat:
             self.past[e[2]].append(e)
         for t, what, i, a, z, _ in w.events[self.read:]:
             b = w.b[i]
+            if what == "pass" and z == me:               # back on the desk, so not done by whoever got it
+                self.given.pop(i, None)
             if what == "pass" and z == me and self.taking:
                 self._came(b, a, t + STEP)
             elif what == "pass" and z == me:
@@ -213,6 +215,8 @@ class Seat:
                 self.news.append(f"{when(t + STEP)}  Number {self._n(a)} lets you know: {self.given.pop(i)} is done.")
             if what in ("break", "done") or what == "pass" and a != me:      # it is no longer with the one who got it from the desk
                 self.given_to.pop(i, None)
+            if what in ("break", "done"):                 # what comes after that is another round
+                self.given.pop(i, None)
             if what in ("break", "done") and b.home == me:        # your own things come round again, and then they are new
                 self.names.update({n: None for n, x in self.names.items() if x == i})
         for b in w.b:
@@ -262,7 +266,7 @@ class Seat:
                                 "broke_in_the_whole_place": len(breaks(w, self.start)), "what_did_most_harm": story}
             over = {"verdict": self.verdict}
         return {**over, **({"note_of_the_one_before_you": self.notes} if self.notes else {}), "now": when(self.w.now), "over": self.w.now >= self.end, "holding": round(100 * sum(b.weight for b in self.w.b if b.at == me) / holds),
-                "on_your_desk": [{**self.where[n], "weight": round(100 * b.weight / holds, 1), **({"weighed_last_evening": round(100 * self.evening[b.id] / holds, 1)} if b.id in self.evening else {})} for n, b in mine.items()],
+                "on_your_desk": [{**self.where[n], "weight": round(100 * b.weight / holds, 1), **({"weighed_last_evening": round(100 * self.evening[b.id] / holds, 1)} if b.id in self.evening and not any(e[1] == "pass" and e[4] == me and e[0] >= self.went for e in self.past[b.id]) else {})} for n, b in mine.items()],
                 "asleep": [{**self.where[n], "weight": round(100 * b.weight / holds, 1)} for n, b in self.asleep().items()],
                 "and_small_things": sum(b.at == me for b in self.w.b) - len(mine) - len(self.asleep()),
                 "news": self.news[-12:], "visited": list(self.known.values()), "people": f"1 to {self.people - 1}" if not me else f"1 to {self.people}. You are number {me}, and number {self.people} has the front desk", **({"said_to_you": self.heard[-6:]} if self.table else {}), "until": f"{LONG[(self.day + 4) % 5]} 17:00"}
@@ -283,18 +287,19 @@ class Seat:
             self._step()
 
     def _pass_time(self, minutes, stop=lambda: False):
-        """Minutes at the desk. The night does not count, and goes by."""
-        left = max(STEP, int(minutes) // STEP * STEP)
+        """Minutes at the desk. The night does not count, and goes by. Returns how many it came to."""
+        left, took = max(STEP, int(minutes) // STEP * STEP), 0
         while left > 0 and self.w.now < self.end and not stop():
             self._step()
-            left -= STEP
+            left, took = left - STEP, took + STEP
             if self.w.now % DAY >= SHUT and self.w.now < self.end:
-                self.hands, self.evening = None, {b.id: b.weight for b in self.w.b if b.at == self.me}
+                self.hands, self.went, self.evening = None, self.w.now, {b.id: b.weight for b in self.w.b if b.at == self.me}
                 morning = self.w.now // DAY + 1
                 self._until((morning + (7 - morning % 7 if morning % 7 > 4 else 0)) * DAY + OPEN)
                 if self.w.now < self.end:
                     self.news.append(f"{when(self.w.now)}  You are back at the desk.")
                 left = 0
+        return took
 
     def _who(self, n):
         if not isinstance(n, int) or isinstance(n, bool) or not 1 <= n < self.people + bool(self.me):
@@ -402,7 +407,9 @@ class Seat:
             minutes = a.get("minutes")
             if minutes is not None and (not isinstance(minutes, int) or not 10 <= minutes <= 2400):
                 raise Refused("minutes: 10 to 2400, or leave it out.")
-            self._pass_time(minutes or 2400, lambda: minutes is None and len(self.news) > seen)
+            took = self._pass_time(minutes or 2400, lambda: minutes is None and len(self.news) > seen)
+            if minutes is None and not self.table:        # kept as what it came to, so that a saved week does not hang on what counts as news
+                a = {**a, "minutes": took}
             said = "Time passes."
         else:
             raise Refused(f"do: work, hand, visit, take, tell, wait{', say' if self.table else ''} or note.")
@@ -518,10 +525,11 @@ def tale(w, start, taken=()):
             say.append(f"Then it went to {on[0]}." if len(on) == 1 else f"Then it went from hand to hand: {', '.join(on[-8:])}.")
         if len(chain) > 1:
             say.append(f"{at(chain[-1][0])}  It came to {one(first[4], chain[-1][0])}.")
-    say.append(f"{when(first[0] + STEP)}  It broke with {one(first[4])}.")
+    late = lambda e: ", after you had gone home for the last time" * (e[0] + STEP > start + (6 if start // DAY % 7 else 4) * DAY + SHUT)       # the count goes on to the next morning
+    say.append(f"{when(first[0] + STEP)}{late(first)}  It broke with {one(first[4])}.")
     itself = [e for e in broke if e[2] == first[2] and e is not first]
     if itself:
-        say.append(f"It broke {'one other time' if len(itself) == 1 else f'{len(itself)} other times'} this week: {', '.join(when(e[0] + STEP) for e in itself[:6])}{' and later' * (len(itself) > 6)}.")
+        say.append(f"It broke {'one other time' if len(itself) == 1 else f'{len(itself)} other times'} this week: {', '.join(when(e[0] + STEP) + late(e) for e in itself[:6])}{' and later' * (len(itself) > 6)}.")
     if w.b[first[2]].home and not any(0 in (e[3], e[4]) for e in ev if e[1] == "pass") and not any(e[4] == 0 for e in ev if e[1] == "break"):
         say.append("You never had it on your desk.")
     return first[2], [re.sub(r"(^|  )([a-z])", lambda m: m[1] + m[2].upper(), x, count=1) for x in say]
