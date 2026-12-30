@@ -212,7 +212,7 @@ class Seat:
             elif what == "break" and b.home == me:
                 self.news.append(f"{when(t + STEP)}  {next(n for n, x in self.own.items() if x == i)}, which is your own, broke with number {self._n(z)}, and is back with you.")
             elif what == "done" and a != me and i in self.given and abs(w.c[a].ties.get(me, 0)) > .6:
-                self.news.append(f"{when(t + STEP)}  Number {self._n(a)} lets you know: {self.given.pop(i)} is done.")
+                self.news.append(f"{when(t + STEP)}  Number {self._n(a)} lets you know: {self.given.pop(i)} is done." + (f" You had given it to number {self._n(to)}, and it went on from there." if (to := next(x["to"] for x in reversed(self.aims) if x["thing"] == i)) != a else ""))
             if what in ("break", "done") or what == "pass" and a != me:      # it is no longer with the one who got it from the desk
                 self.given_to.pop(i, None)
             if what in ("break", "done"):                 # what comes after that is another round
@@ -525,7 +525,7 @@ def tale(w, start, taken=()):
             on = [one(e[4], e[0]) for e in chain[1:-1]]
             say.append(f"Then it went to {on[0]}." if len(on) == 1 else f"Then it went from hand to hand: {', '.join(on[-8:])}.")
         if len(chain) > 1:
-            say.append(f"{at(chain[-1][0])}  It came to {one(first[4], chain[-1][0])}.")
+            say.append(f"{at(chain[-1][0])}  It {"was back with" if chain[-1][4] == chain[0][3] else "came to"} {one(first[4], chain[-1][0])}.")
     late = lambda e: ", after you had gone home for the last time" * (e[0] + STEP > start + (6 if start // DAY % 7 else 4) * DAY + SHUT)       # the count goes on to the next morning
     say.append(f"{when(first[0] + STEP)}{late(first)}  It broke with {one(first[4])}.")
     itself = [e for e in broke if e[2] == first[2] and e is not first]

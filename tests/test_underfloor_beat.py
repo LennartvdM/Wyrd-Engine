@@ -214,6 +214,8 @@ def test_done_is_only_said_of_what_stayed_away_and_last_evening_only_of_what_was
             except Refused:
                 s.act({"do": "wait", "minutes": 10}, look=False)
             for x in s.news[was:]:
+                who, to = re.search(r"Number (\d+) lets you know", x), re.search(r"You had given it to number (\d+)", x)
+                assert not to or who[1] != to[1]
                 if one := re.search(r"lets you know: (c\d+) is done", x):
                     i, since = out[one[1]]
                     away += 1

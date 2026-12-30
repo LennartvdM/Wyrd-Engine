@@ -52,7 +52,24 @@ Presumably: a thing given to the right one used to lie among trifles they were a
 They did the same as those before them, with the same brief, and it now shows. So the 55 said less about the agents than about the place. (Other desks and other agents, so not a clean pair; the .2 to 1.6 above is, and says the same.) One of them put the new rule to use by itself: "preferably tipping them past a quarter full so they began". The one who came to 55 "spent many 20-minute rounds on 2-weight items": the most hours of own work.
 Mended after it: work that ran into the night said "it gets heavier", and two read that as being of no use; working on something asleep said "not on your desk". Heard again: the end says how many things broke and tells of one.
 
-**Next:** the oldest fault is now the only one that is far off in the owner's table: endless. And the same five with 100 people.
+**Foretold before anybody sat** (30 December): five agents who have never played, a first week with 100 people, the usual brief: about 70 of 100. The script 78; five under law 11 beat 13.
+
+**What came of it: 44** (51, 2, 0, 72, 98), no better than blind. Foretold far too high, though better than the 13. They aim as well as with 40 people; what differs is this:
+| a week, means of five | gives away | of those in the first two days | weight given in all | fits better than | beats |
+|---|---|---|---|---|---|
+| agents, 40 people | 43 | 13 | 204 | 87 | 91 |
+| the script, 40 | 89 | 38 | 358 | 84 | 96 |
+| agents, 100 people | 60 | **17** | 300 | 87 | **44** |
+| the script, 100 | 121 | **53** | 541 | 78 | 78 |
+| blind, 100 | 194 | 80 | 901 | 50 | 50 |
+
+With 100 people two or three times as much passes over the desk. At a quiet desk careful and slow is good enough, at a busy one it is not: fitting better than 87 of 100 does not make up for giving away a third of what blind does. Agents also spend 12 hours on own work and hardly fetch (4, the script 31). All five were surprised, and two called it unfair. It is not: the script sees no more than they do.
+
+**Endless, once more, and again not.** Under law 12 it is 1138 rows in eight places; in 91% of the hand-overs in them one of the two is whose it is, in a third nearly opposite to the other. So it looked plain: the owner knows nobody better, cannot refuse, and asks the same one again who has long done their part. The law has half a rule for that (whoever gave it *straight* back is not asked again). Widened to **whoever has had it is not asked again**, but for whose it is: endless **.17 to .23**, breaks **24 to 90**. After two times: .20 and 65. After four: .15 and 42. Until it has turned: .12 and 43. All 33 measures no better than luck (-.04 to -.11 +- .07). So what I took for the cause is not it: when the one thing cannot go round any more, the two find another way of handing things to and fro, not looked into which. `real13/ends.py`, `had.py`. **This is at least the tenth mend that failed. Do not try an eleventh of the same kind (whom to ask, how often); look first at what else in life ends such a thing.**
+
+**Mended:** "Gita lets you know: c35 is done" when it had been given to Cato, says now that it went on from there. And the tale at the end said "It came to number 31" of whom had just given it away: "was back with".
+
+**Next:** what does a note do for speed? Agents are slow, not blind: let the one who comes after be told only that ("give away in the first two days three times as much as seems careful") and see if 100 people still beat them.
 
 ## People begin late and then clear the lot: how law 12 was found (after 0.60.0)
 **The question was** what makes people busy together in life, if not trifles. **Sittings.** What did somebody do in the hour before they pass something on, times what the shuffled record gives (`before.py`)?
