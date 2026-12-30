@@ -284,6 +284,24 @@ def test_everything_they_tell_happened():
     assert told > 5
 
 
+def test_when_what_you_gave_makes_something_else_break_you_are_told():
+    said = 0
+    for seed in (1, 5, 6):
+        s, r = Seat(seed, 40), random.Random(1)
+        while s.w.now < s.end:
+            m = s.mine()
+            try:
+                s.act({"do": "hand", "id": max(m, key=lambda n: m[n].weight), "to": r.randrange(1, 40)} if m else {"do": "wait"}, look=False)
+            except Refused:
+                s.act({"do": "wait", "minutes": 10}, look=False)
+        for x in s.news:
+            if one := re.search(r"With what you gave number (\d+) it was too much: something else broke there", x):
+                said += 1
+                z = int(one[1])
+                assert any(e[1] == "break" and e[4] == z and e[0] >= s.start and any(f[1:5] == ("pass", f[2], 0, z) and 0 <= e[0] - f[0] <= 10 and f[2] != e[2] for f in s.w.events[-9000:]) for e in s.w.events[-9000:])
+    assert said > 3
+
+
 def test_what_they_say_became_of_what_you_gave_them_is_what_became_of_it():
     heard = Counter()
     for seed in range(2, 12):

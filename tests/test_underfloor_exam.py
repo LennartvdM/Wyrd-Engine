@@ -219,8 +219,20 @@ def test_the_orderly_script_does_what_the_verdict_says_of_it():
         assert abs(100 * sum(got) / 5 - SENSIBLE[people]) < 30         # the mean of five weeks is off by .13 or so
         said = judge(runs)
         assert f"beats {SENSIBLE[people]} of 100" in said
+        assert ("no measure of good sense" in said) == (people == 100)
         gave = int(re.search(r"they gave away (\d+) things and spent 0 hours", said)[1])
         assert abs(gave - GIVES[people]) < 25
+
+
+def test_the_script_can_begin_with_what_somebody_knew_of_people():
+    from underfloor.exam import sensible
+    base = week(DESKS[0])
+    one = sensible(DESKS[0], PEOPLE, 1, base)
+    met = {i: p["good_at_point"] for i, p in one.known.items()}
+    two = sensible(DESKS[0], PEOPLE, 1, base, one.known)
+    first = next(a for a in two.actions if a["do"] in ("hand", "visit"))
+    assert len(met) > 20 and first["do"] == "hand", "it need not go and look first"
+    assert {i: p["good_at_point"] for i, p in one.known.items()} == met, "and does not spoil what it was given"
 
 
 def test_nothing_of_any_weight_lies_on_the_desk_without_a_name():

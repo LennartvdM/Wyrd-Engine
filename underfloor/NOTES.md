@@ -7,6 +7,43 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## What the exam with 100 people measures (0.57.0)
+It looked worthless: at 20 places nobody had chosen, the script was no better than blind. Read first: the notes said so already (law 8 on), and nobody had asked why. Scripts: `real11/slow.py`, `trail.py`, `where.py`, `telling.py` to `telling3.py`, `heard.py`, `heard2.py`, `same.py`, `second.py`, `second2.py`. How full everybody was, against blind weeks at the same place; 20 places each, +- .2 to .5:
+| | 40 people | 100 people |
+|---|---|---|
+| the script | -2.8 | -.3 |
+| the same and keeps less (to 40, 20, 0 percent) | -2.7, -2.6, -2.4 | -.3, -.2, -.1 |
+| the same and **never fetches anything** | **-.2** | +.4 |
+| the same, and an angel tells it where most is stuck | -3.1 | -.4 |
+| knows everything, but only gives away what comes to the desk | -1.1 | -1.5 |
+| knows everything and tells people whom to go to, 7 and 17 times | -7.6 | **-8.5** |
+
+- Not too slow, then. In a place of 40 all of the script's lead is in *going to get* what is stuck. In 100 one pair of hands makes no dent, not even when an angel points.
+- There is an enormous prize in seventeen short pieces of advice, and no way to earn it in a week: who needs them has to be found, and so does whom to name.
+
+**Tried and out: people tell what broke.** With whom something broke last week, 2.4 times the usual lies stuck. Whoever hears of it (from those who had had the thing in their own hands) and goes there first was .6 ahead of the same script without (20 places), then .45 +- .12 (32 places, the fair version). Written cleanly: .04 +- .09. The half of it was that most people told only one thing; mended, and at 48 places nobody had used: **.08 +- .08**, and .02 +- .17 with 40. So it was luck twice, 3.8 spreads of it, in a comparison picked from several. The rule "hold the clean one against the old one again" caught it, and new places did. The patch is not in the repository.
+
+**The second week is where it is.** From the morning the script left behind, against blind weeks from that same morning (24 new places):
+| | 40 people | 100 people |
+|---|---|---|
+| a script that knows nobody | -1.0 +- .2 | -.4 +- .1 |
+| **one that remembers whom it met** | -1.1 +- .3 | **-.9 +- .2** |
+
+Luck is only .4 there. At the exam desks, of 100 blind weeks beaten (four times each): first week 32, second knowing nobody 44, **second remembering 81**. With 40: 78, 74, 92. Knowing people pays most where one cannot know them all. So the exam with 100 is no harder version of the one with 40; it asks something else, whether somebody uses what they know, and it takes two weeks. It says so now, and the judge of a second week also lets the script sit there with everything in its head that the one before had seen of people: that is what their knowledge was worth to somebody orderly.
+
+**Five strong agents, both weeks, one at each desk** (30 December, exam desks with 100 people). Of 100 blind weeks beaten:
+| desk | 1 | 2 | 3 | 4 | 5 | all |
+|---|---|---|---|---|---|---|
+| first week | 38 | 0 | 21 | 7 | 0 | **13** |
+| second week | 88 | 100 | 100 | 100 | 0 | **78** (blind does that 1.4 times in 100) |
+
+It was foretold by the script before they sat down, and it is stronger with them. In the first week they were *worse* than blind (that far below by luck: 1 in 1000): about 35 visits, 76 things given away, 7 hours of work of their own. In the second 103 and 1 hour. All five say the same of it: a list of names, and hand out from the first minute. An orderly script with everything in its head that they had seen of people beats 92 there, one that knows nobody 58. Not told apart: knowing the people, and knowing the game a second time. For that somebody would have to begin at those mornings new.
+They named whom to go to 23 to 26 times, and well (86 and 89 of 100).
+
+**Told now, because one of them was not:** somebody gave a thing, and at that moment something *else* broke there, since the heaviest slips and not the last. They heard nothing. In blind weeks that is five times as frequent as the thing itself breaking. The news says: "With what you gave number 16 it was too much: something else broke there."
+
+**A fault in the law, found by an agent, not mended yet.** "It broke 50 other times this week: Tue 15:40, Tue 15:50 ..." It is true and it is nonsense. Somebody is full to the brim with crumbs, each too light to be noticed, so nobody works on them; the heaviest breaks and comes back as heavy as it was (a break leaves NOTICE), every ten minutes. Rare: 1 place in 16, half a year, 40 and 100 people alike; .1 to .3% of all breaks. The mend is one line, `min(NOTICE, b.weight / 2)`: a break lets out at least half (`real11/law11.patch`). But it moves something at 8 of the 10 exam desks somewhere in their half year, so everything after is another place. **Next: law 11 with that line, the measures against the mail once more, and the exam drawn again by the rules below** (several kinds of ignorance, an empty desk clearly worse), with REMEMBERS as a new condition for 100.
+
 ## Two who decide for themselves in one place (0.55.0, `seat --two`)
 "Be it human workers or agents **or both**": until now there was one chair. The second chair is an ordinary number of the place, with its own things, its own hands and its own measure; the desk is for them simply number 40. The law is not changed: whom somebody goes to is asked of the player instead of `_likes`, that is all. `table.py` keeps the clock: time goes on when both have said what they do. Everything happens at the beginning of an act and in the order of the log, so a saved week replays exactly, whoever was quicker.
 

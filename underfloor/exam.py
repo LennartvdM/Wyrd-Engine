@@ -9,6 +9,9 @@ BLIND says how full everybody was in sixty blind weeks at each. A subject's week
 are worth a half on average, so five of them say how likely it is that somebody who understands nothing does as well.
 Whoever knows everything beats all of them, and an empty desk none.
 
+With 100 people a first week tells nothing about good sense: an orderly script that sees what a subject sees does worse than blind
+in it, and in a second week no better, unless it remembers whom it met. Then it beats 81 of 100. So there it is the second week that counts.
+
 A first week is mostly getting to know people. A second one, at the same desk as somebody left it, shows what a subject does with what
 it knows, or with a note. Every such morning is another, so there is no book for it: the judge sits sixty blind weeks there itself."""
 import math
@@ -23,6 +26,7 @@ DAY_ONE, TIMES = 2, 60
 SUITS, FULL, GONE = 2.5, 80, 240      # for `sensible`: hours on the dial, percent of the desk, and minutes before it tries somebody again who was gone
 SENSIBLE = {40: 80, 100: 30}          # of 100 blind weeks, what `sensible` beats on average (60 weeks each)
 TELLS = 63                            # what somebody blind beats who also tells just anybody to go to just anybody (40 people)
+REMEMBERS = {40: 92, 100: 81}         # what it beats in a second week if it still knows whom it met in the first (20 weeks each)
 GIVES = {40: 96, 100: 119}            # how many things it gives away in a week
 BLIND = {
     9814: (32.8, 30.39, 30.5, 28.09, 26.37, 31.04, 31.79, 30.46, 28.56, 30.4, 30.97, 28.57, 30.04, 28.61, 29.97, 30.06, 29.67, 28.61, 31.56, 28.67, 31.96, 31.27, 32.04, 31.3, 28.85, 30.39, 30.22, 31.6, 28.63, 29.01, 29.41, 30.38, 30.14, 26.59, 33.08, 29.84, 32.89, 29.73, 29.37, 28.64, 29.51, 29.32, 30.9, 29.83, 33.19, 28.59, 29.79, 32.38, 29.79, 30.01, 30.55, 31.38, 29.12, 29.2, 27.66, 31.43, 29.9, 28.04, 29.88, 30.83),
@@ -38,12 +42,14 @@ BLIND = {
 }
 
 
-def sensible(desk, people, k, base=None):
+def sensible(desk, people, k, base=None, known=()):
     """A script that sees no more than a subject. The heaviest first, to whoever it has met who suits it best and had room for it.
     What suits nobody it has met stays, as long as the desk is not nearly full; then it goes to somebody it does not know yet. With
     nothing to give it fetches what lies with somebody it does not suit, if it knows somebody it does. Else it goes to see somebody.
-    A subject that does no better has not shown more than good order. Returns the seat, at the end."""
+    A subject that does no better has not shown more than good order. known: whom somebody met there the week before, to begin with.
+    Returns the seat, at the end."""
     s = Seat(desk, people, (), base or Beat(desk, people).run(WEEKS * 7 + DAY_ONE), DAY_ONE)
+    s.known = {i: {**p, "carries": []} for i, p in dict(known).items()}
     dice, given, seen, last, fetched, shut, w = random.Random(k), {}, {}, {}, set(), {}, s.w
     order = dice.sample(range(1, people), people - 1)
     while s.w.now < s.end:
@@ -100,10 +106,12 @@ def chance(shares):
 
 
 def from_there(saved):
-    """What the book says of a first morning, for the morning of a second week: blind weeks, and a few of the script."""
-    n, people, base = saved["seed"], saved["people"], place(saved)[0]
+    """What the book says of a first morning, for the morning of a second week: blind weeks, a few of the script, and a few of the
+    script with everything in its head that whoever sat there the week before had seen of people."""
+    n, people, base, was = saved["seed"], saved["people"], place(saved)[0], saved["after"]
+    known = Seat(n, people, was["actions"], place(was)[0], DAY_ONE).known
     return (tuple(blind(n, people, DAY_ONE, base, k)[0] for k in range(TIMES)),
-            [heavy(finish(s), s.start) for s in (sensible(n, people, k, base) for k in range(3))])
+            *([heavy(finish(s), s.start) for s in (sensible(n, people, k, base, who) for k in range(3))] for who in ((), known)))
 
 
 def judge(runs):
@@ -138,7 +146,7 @@ def judge(runs):
         with Pool() as p:
             there = dict(zip([saved["seed"] for saved in runs], p.map(from_there, runs, chunksize=1)))
         book = {n: x[0] for n, x in there.items()}
-        script = round(100 * sum(share(n, y, x[0]) for n, x in there.items() for y in x[1]) / (3 * len(there)))
+        script, knows = (round(100 * sum(share(n, y, x[0]) for n, x in there.items() for y in x[j]) / (3 * len(there))) for j in (1, 2))
     for n in sorted(seen, key=desks.index):
         lines.append(f"Desk {desks.index(n) + 1}: everybody was {seen[n]:.1f}% full. With somebody blind {sum(book[n]) / TIMES:.1f}% on average, from {min(book[n]):.1f} to {max(book[n]):.1f}. Better than {100 * share(n, seen[n], book[n]):.0f} of 100 blind weeks. ({broke[n]} things broke.)")
     shares = [share(n, b, book[n]) for n, b in seen.items()]
@@ -156,5 +164,7 @@ def judge(runs):
         lines.append(f"Not an answer yet: {len(desks) - len(shares)} of the {len(desks)} desks still to be sat.")
     else:
         lines.append("So this was not luck." if p < .05 else "So this may well have been luck. That is not proof of the opposite.")
-        lines.append(f"A script that sees no more than they did, and gives things away as soon as it has met somebody they suit, beats {script} of 100 blind weeks{" from these mornings, without any note" if second else ""}.")
+        lines.append(f"A script that sees no more than they did, and gives things away as soon as it has met somebody they suit, beats {script} of 100 blind weeks{f" from these mornings if it knows nobody, and {knows} if it knows everybody whom the one before had met" if second else ""}.")
+    if people == 100 and not second:
+        lines.append(f"With 100 people that is no measure of good sense: the script that beats {script} beats {REMEMBERS[people]} in a second week, if it remembers whom it met, and hardly more than blind if it does not. Let them sit the second week too, and look at that.")
     return "\n".join(lines)

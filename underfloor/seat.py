@@ -205,6 +205,8 @@ class Seat:
                 self.news.append(f"{when(t + STEP)}  {n} slips from your hands and breaks. It was too much altogether.")
             elif what == "break" and self.given_to.get(i) == z:
                 self.news.append(f"{when(t + STEP)}  Number {self._n(z)} comes by, and is not pleased: {self.given.pop(i)}, which you gave them, broke." + (" It is your own, so it is back with you." if b.home == me else ""))
+            elif what == "break" and any(0 <= t - g <= STEP for _, g in self.gave.get(z, {}).values()):       # the heaviest slips, not the last
+                self.news.append(f"{when(t + STEP)}  With what you gave number {self._n(z)} it was too much: something else broke there." + (f" It was {next(n for n, x in self.own.items() if x == i)}, which is your own, and it is back with you." if b.home == me else ""))
             elif what == "break" and b.home == me:
                 self.news.append(f"{when(t + STEP)}  {next(n for n, x in self.own.items() if x == i)}, which is your own, broke with number {self._n(z)}, and is back with you.")
             elif what == "done" and a != me and i in self.given and abs(w.c[a].ties.get(me, 0)) > .6:
