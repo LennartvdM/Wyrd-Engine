@@ -1,9 +1,10 @@
 """The law held against a record of who handed something to whom."""
 import random
+import re
 
 import pytest
 
-from underfloor.life import MEASURES, against, measure, passes, read, shuffled
+from underfloor.life import MEASURES, REAL, against, measure, passes, read, shuffled
 
 
 def by_chance(n=6000, people=20, seed=1):
@@ -67,6 +68,8 @@ def test_a_record_is_read_and_a_poor_one_is_refused(tmp_path):
     assert log == sorted(log, key=lambda e: e[0]) and all(a != b for _, a, b in log)
     said = against(log, seeds=(11,))
     assert all(what in said for what in MEASURES.values())
+    assert set(REAL) == {*MEASURES, "lasts"} and all(lo <= hi for lo, hi, _ in REAL.values())
+    assert re.search(r"less than an hour ago .* 51% to 65% +53%", said), "two real places stand next to it"
     one = "".join(f"{i // 10},a{i // 10 % 9},b{i % 10}\n" for i in range(6000))
     f.write_text("when,from,to\n" + one)
     assert len(read(f)) == 600, "one mail to ten people is one mail"

@@ -33,8 +33,13 @@ MEASURES = {                        # how each is told to the owner
     "endless": "between two it goes back and forth more than ten times in a row",
     "new": "in the second half, between two who never had to do with each other",
 }
+REAL = {                            # the same in the mail of two real places, half a year each: four departments of a research institute (from, to), and a factory
+    "gets": (.14, .20, .23), "sends": (.19, .24, .21), "pair": (.18, .25, .19), "memory": (.07, .10, .13), "day": (1.11, 1.31, 1.09),
+    "week": (1.00, 1.21, 1.01), "month": (.99, 1.02, 1.03), "wakes": (.88, 1.03, 1.11), "top": (.28, .43, .40), "favourite": (.37, .46, .32),
+    "same": (.28, .38, .25), "back": (.31, .40, .37), "soon": (.51, .65, .53), "both": (.64, .79, .75), "endless": (.01, .02, .04),
+    "new": (.03, .20, .04), "lasts": (.48, .86, .68)}
 LATER = {"day": 1, "week": 5, "month": 20}
-SHARES = ("top", "favourite", "same", "back", "soon", "both", "endless", "new")
+SHARES = ("top", "favourite", "same", "back", "soon", "both", "endless", "new", "lasts")
 
 
 def read(file):
@@ -212,12 +217,13 @@ def against(log, seeds=(11, 12, 13)):
     law = [measure(r) for r in runs]
     say = lambda k, x: "-" if x is None else f"{100 * x:.0f}%" if k in SHARES else f"{x:.2f}"
     out = [f"The record: {len(log)} hand-overs between {n} people. The law: {len(seeds)} places of {size} people, half a year each.", "",
-           f"{'':68}{'record':>8}{'shuffled':>10}{'the law':>16}"]
+           f"{'':68}{'record':>8}{'shuffled':>10}{'the law':>16}{'an institute':>16}{'a factory':>11}"]
+    known = lambda k: f"{f'{say(k, REAL[k][0])} to {say(k, REAL[k][1])}':>16}{say(k, REAL[k][2]):>11}"
     for k, what in MEASURES.items():
         have = [m[k] for m in law if m[k] is not None]
         span = f"{say(k, min(have))} to {say(k, max(have))}" if have else "-"
         near = have and real[k] is not None and min(have) - .1 <= real[k] <= max(have) + .1
-        out.append(f"{what:68}{say(k, real[k]):>8}{say(k, chance[k]):>10}{span:>16}" + ("" if near or real[k] is None or not have else "   far off"))
+        out.append(f"{what:68}{say(k, real[k]):>8}{say(k, chance[k]):>10}{span:>16}{known(k)}" + ("" if near or real[k] is None or not have else "   far off"))
     here, there = circles(log), [circles(r, len(log) / n) for r in runs]            # as much said by each, or it is no comparison
     for k, (what, far) in enumerate((("with how many somebody has to do", 1.5), ("how often two of those have to do with each other, times chance", 2))):
         have = [x[k] for x in there if x[k]]
@@ -225,5 +231,5 @@ def against(log, seeds=(11, 12, 13)):
             out.append(f"{what:68}{here[k]:>8.1f}{'':>10}{f'{min(have):.1f} to {max(have):.1f}':>16}" + ("" if min(have) / far <= here[k] <= max(have) * far else "   far off"))
     here, there = lasts(log, 86400), [x for r in runs if (x := lasts(r)) is not None]
     if here is not None and there:
-        out.append(f"{'it goes to one they already had to do with twenty weeks before':68}{f'{100 * here:.0f}%':>8}{'':>10}{f'{100 * min(there):.0f}% to {100 * max(there):.0f}%':>16}" + ("" if min(there) - .1 <= here <= max(there) + .1 else "   far off"))
-    return "\n".join(out + ["", "Bursts: 0 is as chance would have it, 1 is all at once. Times what chance gives: 1 is chance. Shuffled: the same hand-overs at each other's moments.", "Far off: more than .1, or 10 of 100, outside what the places under the law come to."])
+        out.append(f"{'it goes to one they already had to do with twenty weeks before':68}{f'{100 * here:.0f}%':>8}{'':>10}{f'{100 * min(there):.0f}% to {100 * max(there):.0f}%':>16}{known('lasts')}" + ("" if min(there) - .1 <= here <= max(there) + .1 else "   far off"))
+    return "\n".join(out + ["", "An institute, a factory: the mail of four departments of a research institute, and of a company that makes things (160 people). Two real places, to see how far apart those lie.", "Bursts: 0 is as chance would have it, 1 is all at once. Times what chance gives: 1 is chance. Shuffled: the same hand-overs at each other's moments.", "Far off: more than .1, or 10 of 100, outside what the places under the law come to."])

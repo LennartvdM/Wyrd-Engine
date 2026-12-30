@@ -7,6 +7,33 @@ agents or both. A well-oiled transparent engine to the owner, a jagged wicked me
 **Corrected on 27 December 2026, and this comes before everything below:** "my intention is to create an algorithm that simulate all the stuff we otherwise keep tacking on. Rather than a set of discrete activities in a day, find the thing that has that same beat without knowing what the activities are."
 So: no more situations, letters, people or answers written by hand. The two weeks stay as something to compare with. The work is `beat.py`.
 
+## A second real place: the law was judged by one, and that one was the odd one out (0.60.0)
+Every measure of life until now came from one research institute (and a hospital without hours). New: nine months of mail in a mid-sized company that makes things, 160 people, times to the second (Michalski and others 2011; `https://networks.skewed.de/net/email_company`). The law had never seen it. Same reading as the institute: one mail to many is one, half a year. Scripts: `real12/fac.py`, `between.py`, `dials*.py`, `refs.py`.
+
+**How far apart are they?** 27 measures, in spreads between the five real records, one single place against one single record (no means of many places, they are smoother):
+| | all 27 | without endless |
+|---|---|---|
+| department and department | .95 (.47 to 1.15) | .99 |
+| department and factory | 1.04 (.81 to 1.42) | 1.05 |
+| **a place under the law and the factory** (16 places of 150) | **.98** (.62 to 1.36) | **.85** |
+| a place under the law and a department | 1.29 (1.00 to 1.61) | 1.15 |
+
+So it is as near to a company it has never seen as a real department is. Part may be size: the places have 150 people, the factory 160, the departments 78 to 269.
+
+**Correction to four or five rounds.** "Too many acquaintances" and "no circles" were called faults of the law, and much was tried against them. In the factory: 20 people each (law 18, institute 9), circles 2.0 times chance (law 1.4, institute 6.0), of 100 hand-overs 5.7 between two who met once (law 5.1, institute 3.2). Those are not faults, that is the institute. **Do not mend the law towards one record.**
+
+**What is wrong against both:** the answer within the hour (law .32 to .47, all five records .51 to .65), endless (.11 to .27, records .01 to .04), after a silence people begin by giving too seldom (.62 to 1.00, records .88 to 1.11), new pairs late in the record (.01 to .03, records .03 to .20).
+
+**Can one number of the law carry it from the one to the other?** Sixteen changes, 4 places: forgetting in 90 days instead of 30 seemed to bring the factory from 1.72 to 1.10; 5 other places 1.44 to 1.11; then 16 new ones, paired: **-.07 +- .09**. Luck again, twice in a row. What does hold in all three sets: HEARD, how much people learn from hearing who did it. At .05 instead of .12: contacts 18 to 10, circles 1.5 to 2.2, still together after twenty weeks .54 to .67, all towards the institute. But three times as much breaks and endless goes up, so in the sum nothing is gained (+.02 +- .11). Not in.
+
+**What the endless rows are made of** (new, `rows.py`): trifles. Median weight .11, just above what anybody notices, 87% below .2, every 40 to 70 minutes, one same thing for 58%. Two mends for that, both one sentence, both bad:
+- *What comes back no heavier than when you gave it away can wait.* The place clogs: breaks 39 to 133 a week, finished 857 to 178. Each time to and fro takes a sliver off. Left alone it grows. The to and fro is what keeps trifles small.
+- *Never mind: a trifle that comes back to who had already given it away is let go.* Answers within the hour and waking become right (.41 to .51-.65, .87 to 1.0-1.2), but the bursts go (gets .25 to .04-.14), more breaks, and endless does not fall as a share. On the fourth time: .51, .98, gets .22, day 1.28, endless .19, breaks 29 to 51. One place each, so a hint only.
+
+So the trifles going to and fro also carry part of the bursts, and in life something else does. That is the best question this leaves: **what makes people busy together in life, if not trifles?** Whoever goes on: judge against all five records, and see `REAL` in `life.py`.
+
+**In the package:** `beat --against` shows the institute and the factory next to the owner's own record.
+
 ## Knowing the people, or knowing the game? (0.59.0)
 **Foretold, 30 December, before anybody sat:** the script sits the first week with 100 people, at the five exam desks. Ten agents who have never played sit down on those second mornings, five with a plain list (who is good with what, how much they hold, of the 40 to 45 people the script met), five with nothing. The brief is the same word for word and does not mention the list. If it is the people, the list comes to about 80 of 100 and without it no better than blind.
 
